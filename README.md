@@ -20,7 +20,7 @@
   <a href="docs/placement.md">Game integration</a> ·
   <a href="docs/facade.md">Facade ornament</a> ·
   <a href="docs/roof.md">Tiled roofs</a> ·
-  <a href="docs/paving.md">Laid paving</a> ·
+  <a href="docs/castle.md">Castle walls</a> ·
   <a href="docs/plaster.md">Render and plaster</a> ·
   <a href="https://maxliebscher.github.io/KonstruktJS/example.html">Minimal scene</a> ·
   <a href="LICENSE">MIT license</a>

@@ -366,10 +366,14 @@ import { TileRoof, roofPalettes, tileKinds } from 'konstruktjs/roof'
 const tileRoof = new TileRoof({ detail: 'low' })
 tileRoof.plane([[0, 0, 0], [4, 0, 0], [4, 3, -3], [0, 3, -3]], { kind: 'diamond', palette: roofPalettes.slate, skip: (along, up) => up > tileKinds.diamond.gauge * 4 })
 tileRoof.ridge([0, 3, -3], [4, 3, -3], { mortar: null }).turned([[2, 0], [0, 3]], { centre: [8, 0, 0], sides: 8, ribs: true })
-import { createPaving, createPavingMaterial, pavingKinds } from 'konstruktjs/paving'
-const kerbStones = createPaving({ kind: 'kerb', line: [[0, 0], [8, 0]], band: [0, .3], height: x => x * .01, material: createPavingMaterial({ bump: .3 }) })
-const laidSetts = createPaving({ kind: { ...pavingKinds.setts, gap: .02 }, line: [[0, 0], [8, 0]], look: (x, z, r) => ({ tone: .9 + r * .1, damp: z > 0 ? .5 : 0 }) })
-const laidCount: number = kerbStones.count + laidSetts.stones.length
+import { Stonework, brokenCrown, createCastleMaterials, curtainWall, polygonTower, ring, roundMap } from 'konstruktjs/castle'
+const castleWork = new Stonework()
+polygonTower(castleWork, { outline: ring([0, 0], 4, 8), base: -1, top: 12, sides: [[{ u: 1.5, v: 2, w: .2, h: 1.2, back: 'void' }]] })
+castleWork.cut = (x, z) => 4 + Math.sin(x + z)
+curtainWall(castleWork, { line: [[4, 0], [20, 0]], t: 2, top: 8, base: -1, openings: { 0: [{ u: 5, v: 0, w: 2, h: 3, head: 'pointed' }] } })
+brokenCrown(castleWork, ring([0, 0], 4), { cut: castleWork.cut, bottom: 0 })
+castleWork.battlement('stone', roundMap([0, 0], 3), 0, 6, 8, { merlon: 1 })
+castleWork.toGroup(createCastleMaterials())
 import { createPlaster, createPlasterSet, createPlasterWall, createSillStreaks, pickPlasters, plasterRelief, wallUVs, type PlasterName } from 'konstruktjs/plaster'
 const plasterSet = createPlasterSet({ seed: 2 }), suited: PlasterName = pickPlasters({ year: 1900, use: 'tenement', sure: true })[0].name
 const render = createPlaster({ finish: suited, weathering: 'moderate', age: { loss: 0 }, detail: 'low', shared: plasterSet, colour: 0xccbb99, side: 2 })

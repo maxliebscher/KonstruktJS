@@ -19,7 +19,7 @@ scene.add(roof.toGroup({ tile: plain(0xffffff), slate: plain(0xffffff), bed: pla
 ```
 
 - **Planes** · Corners are `[x, y, z]` in metres and may run either way round. Courses start at the lowest corner. The polygon may be concave. `skip(along, up)` leaves tiles out, for example under a chimney or where tiles are missing. `sag` in metres lets an old roof wave.
-- **Kinds** · `beaver` is the plain tile with a rounded tip, laid in double lap. `diamond` and `square` are slates. `tileKinds` holds their spacing.
+- **Kinds** · `beaver` is the plain tile with a rounded tip, laid in double lap. `diamond` and `square` are slates. `roman` pairs flat pans with hollow covers, `hollow` uses hollow tiles above and below, both in straight files that taper on a turned roof. `tileKinds` holds their spacing.
 - **Ridges and hips** · `ridge` takes the lower end first. Pass the mean direction away from both planes as `up` on a hip. `mortar: null` lays the tiles dry.
 - **Turned roofs** · `profile` lists `[radius, height]` from the eave upwards. `sides` gives flat facets and `ribs` covers their edges. `from` and `to` limit the angle, anticlockwise from +x seen from above.
 - **Colours** · `roofPalettes.clay` and `.slate` mix base, weathered and replaced tiles. Pass your own with the same fields. Each tile gets one instance colour.
