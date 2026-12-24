@@ -56,8 +56,8 @@ The years are rough, for picking a plausible finish. **≈** marks an approximat
 | `nested` | Nesterputz | Blobs of mortar 10 to 15 mm thick rubbed together: flat islands, raw hollows between | Offered by a render maker in 1930 |
 | `rodBeaten` | Rutenschlägerputz, Besenschlagputz | A coarse broom of birch or hazel twigs struck into the wet coat, blow over blow: short lying gashes with torn lips | A special form of Stippputz, in villages near Leipzig until the 1930s [1]; brooms of twigs were popular from the 1870s to Art Nouveau [4] |
 | `broomThrown` | Besenwurf, Besenspritzputz | Mortar struck off a short broom against a stick: uneven drops | Old rural practice on rubble and timber framing |
-| `stippled` | Stippputz | Ends of a twig bundle or broom pressed in: hole beside hole | 18th century, again about 1900 |
-| `nailBoard` | Nagelbrettputz | A board of nails pressed in: rows of small holes, board beside board | About 1880 to 1915 |
+| `stippled` | Stippputz | Ends of a twig bundle or broom pressed in: deep hole beside hole, thin torn ridges between | 18th century, again about 1900 |
+| `nailBoard` | Nagelbrettputz | A board of nails pressed in: staggered rows of round holes, board beside board | About 1880 to 1915 |
 | `scratched` | Kratzputz | Coloured render scraped after 12 to 36 hours; grains jump out and leave pits | Factory-made from the 1890s, common 1905 to 1960. Not the ornamental Hessian Kratzputz |
 | `stoneFaced` | Steinputz | Hard render with visible stone grit, tooled by a mason: here bush-hammered, with level hollows like shell limestone and fine false joints in long blocks | About 1900 to 1960, plinths, surrounds, department stores |
 | `lambsTail` | Lämmerschwanzputz, Lämmer- or Zopfputz | A coarse comb led down in small steps: leaning upright ribs of thin layers with a ledge at every halt | From the late 19th century [1] |

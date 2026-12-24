@@ -121,15 +121,19 @@ const work = {
     f.noise(300, 300, .0004).sand(.0007).fbm(5, 4, .045, f.tone)
   },
   stippled(f) {
-    // Ends of a bundle of twigs pressed in again and again: hole beside hole, the mortar pushed up between them.
-    f.fbm(6, 3, .0014); f.scatter(17000, (x, y) => { const a = f.r.range(.0017, .0034), force = f.r.range(.5, 1.1); f.stamp(x, y, a * 2.1, a * f.r.range(1.6, 2.1), f.r() * 3, (u, v, k) => { const d = (u * u + v * v) * 4; f.z[k] += force * a * (.42 * Math.exp(-((Math.sqrt(d) - 1.3) ** 2) * 6) - .85 * Math.exp(-d * 1.5)) }) }, .9)
-    f.scatter(700, (x, y) => { const a = f.r.range(.0011, .002); f.drop(x, y, a, a, 0, a * 1.1, .95) }); f.sand(.0006).fbm(5, 4, .04, f.tone)
+    // Blunt ends of a bundle of twigs pressed in again and again: deep hole beside deep hole, thin torn ridges between them, some pulled up where the bundle came away.
+    const { z, n, r } = f, torn = new Float32Array(n * n); f.noise(170, 170, 1, torn).noise(330, 330, .7, torn); f.fbm(6, 3, .0022)
+    f.scatter(9400, (x, y) => { const a = r.range(.0019, .0034), deep = a * r.range(.9, 1.6); f.stamp(x, y, a * 2.2, a * r.range(1.8, 2.2), r() * 3, (u, v, k) => { const d = Math.hypot(u, v) * 2.1 + torn[k] * .32; z[k] += deep * (.3 * Math.exp(-((d - 1.4) ** 2) * 6) - smooth(1.6, 0, d)) }) }, .8)
+    f.scatter(1300, (x, y) => { const h = r.range(.0008, .003); f.stamp(x, y, r.range(.005, .016), r.range(.0016, .0036), 1.45 + r.bell() * .4, (u, v, k) => { z[k] += h * smooth(1, .2, Math.hypot(u, v) + torn[k] * .2) }) })
+    for (let k = 0; k < n * n; k++) z[k] += .0007 * torn[k]
+    f.sand(.0006).fbm(5, 4, .04, f.tone)
   },
   nailBoard(f) {
-    f.fbm(5, 3, .001); rough(f, .0005); const cx = 7, cy = 10
-    for (let j = 0; j < cy; j++) for (let i = 0; i < cx; i++) { const x = (i + .5 + f.r.bell() * .13) * f.w / cx, y = (j + .5 + f.r.bell() * .1) * f.h / cy, t = f.r.bell() * .13, deep = f.r.range(.0014, .0036)
-      for (let q = -3; q < 4; q++) for (let p = -5; p < 6; p++) { const a = p * .0143 * f.w / 1.1 + f.r.bell() * .0008, b = q * .0156 * f.h / 1.1 + f.r.bell() * .0008, hole = f.r.range(.0019, .0025), d1 = deep * f.r.range(.75, 1.1)
-        f.stamp(x + a * Math.cos(t) - b * Math.sin(t), y + a * Math.sin(t) + b * Math.cos(t), hole * 2.2, hole * 2.2, 0, (u, v, k) => { const d = Math.hypot(u, v) * 2.2; f.z[k] += d1 * (.32 * Math.exp(-((d - 1.35) ** 2) * 9) - smooth(1.15, .7, d)) }) } }
+    // A board of nails pressed in, board beside board: clear round holes in staggered rows on a grainy rubbed skin.
+    f.fbm(5, 3, .0012); rough(f, .0005, 150); const cx = 7, cy = 10
+    for (let j = 0; j < cy; j++) for (let i = 0; i < cx; i++) { const x = (i + .5 + f.r.bell() * .13) * f.w / cx, y = (j + .5 + f.r.bell() * .1) * f.h / cy, t = f.r.bell() * .13, deep = f.r.range(.0032, .0056)
+      for (let q = -3; q < 4; q++) for (let p = -5; p < 6; p++) { const a = (p + (q & 1) / 2 - .25) * .0143 * f.w / 1.1 + f.r.bell() * .0008, b = q * .0156 * f.h / 1.1 + f.r.bell() * .0008, hole = f.r.range(.0021, .003), d1 = deep * f.r.range(.75, 1.1)
+        f.stamp(x + a * Math.cos(t) - b * Math.sin(t), y + a * Math.sin(t) + b * Math.cos(t), hole * 2.2, hole * 2.2, 0, (u, v, k) => { const d = Math.hypot(u, v) * 2.2; f.z[k] += d1 * (.16 * Math.exp(-((d - 1.35) ** 2) * 9) - smooth(1.2, .6, d)) }) } }
     f.sand(.00035).fbm(5, 4, .04, f.tone)
   },
   scratched(f) {
