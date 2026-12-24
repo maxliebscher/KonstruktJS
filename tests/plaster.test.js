@@ -56,6 +56,26 @@ test('Wedges replace the level blocks round an arch', () => {
   }
   assert.throws(() => plasterRelief({ frame: front, outline: rect(4, 4), plaster: make({ finish: 'ashlar' }), arches: [{ s: 2, y: 2, r: 0 }] }), RangeError)
 })
+test('Pointed arches meet in an upright joint and hairlines are cut round arches', () => {
+  const o = { s: 2, y: .5, w: 1, h: 2, head: 'pointed' }, hole = openingOutline(o), arches = [{ s: 2, y: 2.5 - .87, r: .5, rise: .87, width: .4 }], size = Math.abs(hole.reduce((a, p, i) => { const q = hole[(i + 1) % hole.length]; return a + (p[0] * q[1] - q[0] * p[1]) / 2 }, 0)), sum = v => { let a = 0; for (let i = 0; i < v.length; i += 3) a += v[i + 1].clone().sub(v[i]).cross(v[i + 2].clone().sub(v[i])).z / 2; return a }
+  for (const finish of ['ashlar', 'diamondAshlar', 'scoredAshlar']) {
+    const plaster = make({ finish }); near(sum(points(plasterRelief({ frame: front, outline: rect(4, 4), holes: [hole], plaster, arches }).geometry)), 16 - size, 1e-3)
+    const wall = createPlasterWall({ frame: front, outline: rect(4, 4), holes: [hole], plaster, arches, reveal: 0 }); assert.ok(wall.group.getObjectByName('plaster-arches'))
+  }
+  assert.throws(() => plasterRelief({ frame: front, outline: rect(4, 4), plaster: make({ finish: 'ashlar' }), arches: [{ s: 2, y: 2, r: .5, rise: .3 }] }), RangeError)
+})
+test('Lost render opens gaps near the camera and shows a wall set back round corners', () => {
+  const camera = new PerspectiveCamera(), corners = [{ s: 4, normal: [1, 0, 0] }], look = z => { camera.position.set(2, 1.6, z); camera.updateMatrixWorld(); return camera }
+  for (const [finish, depth] of [['smooth', .016], ['trowelThrown', .016], ['ashlar', .034]]) {
+    const plaster = make({ finish, weathering: 'new' }), wall = createPlasterWall({ frame: front, outline: rect(4, 4), holes: [rect(1, 1).map(([s, y]) => [s + 1, y + 1])], plaster, corners }), core = wall.group.getObjectByName('plaster-core'), face = wall.group.getObjectByName('plaster-face')
+    const v = points(core.geometry); near(Math.max(...v.map(p => p.x)), 4 - depth, 1e-6); near(Math.min(...v.map(p => p.x)), 0, 1e-6); assert.ok(v.every(p => Math.abs(p.z + depth) < 1e-6))
+    const mark = core.geometry.attributes.plasterEdge; for (let i = 0; i < mark.count; i++) assert.equal(mark.getZ(i), 0)
+    wall.update(look(3)); assert.equal(core.visible, false); const whole = face.material
+    plaster.setAge({ loss: .4 }); wall.update(look(3)); assert.equal(core.visible, true); if (finish !== 'ashlar') assert.notEqual(face.material, whole)
+    wall.update(look(40)); assert.equal(face.material, whole)
+    wall.group.traverse(m => { if (m.isMesh) for (const k of ['plasterFace', 'plasterEdge']) assert.ok(m.geometry.attributes[k].array.every(Number.isFinite)) }); wall.dispose()
+  }
+})
 test('Rough edges stay outside the wall', () => {
   const plaster = make({ finish: 'trowelThrown' }), mesh = plasterEdges(plaster, [{ path: [[0, 0, 0], [0, 1, 0]], a: [0, 0, 1], b: [1, 0, 0] }], { cell: .02 }), v = points(mesh.geometry); let out = 0
   for (const p of v) { assert.ok(p.toArray().every(Number.isFinite)); assert.ok(Math.max(p.x, p.z) > -.0013); out = Math.max(out, p.x, p.z) } assert.ok(out > .002 && out < .04)

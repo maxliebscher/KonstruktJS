@@ -8,6 +8,8 @@ export const plasterDetail = {
   medium: { size: 512, age: 512, steps: 0, near: 0 },
   low: { size: 256, age: 256, steps: 0, near: 0 }
 }
+/** Thickness of the lost render in metres. */
+export const lost = .016
 const none = { cracks: 0, patches: 0, loss: 0, damp: 0, runoff: 0, soot: 0, fade: 0 }
 /** Ready mixtures of the ageing controls, each from 0 to 1. */
 export const plasterWeathering = {
@@ -33,6 +35,9 @@ const vertexHead = `#include <common>
 varying vec3 vPlWorld; varying vec3 vPlNormal; varying vec2 vPlWall; uniform vec3 plOrigin; uniform float plUnit;
 #ifdef PL_GROUND
 attribute float plasterGround; varying float vPlGround;
+#endif
+#ifdef PL_FACE
+attribute vec4 plasterFace; attribute vec3 plasterEdge; varying vec4 vPlFace; varying vec3 vPlEdge; uniform float plClear;
 #endif`
 const vertexBody = `#include <project_vertex>
 {
@@ -46,6 +51,9 @@ const vertexBody = `#include <project_vertex>
     vPlWall = uv;
   #else
     vPlWall = vec2( dot( vPlWorld - plOrigin, t ), dot( vPlWorld - plOrigin, cross( vPlNormal, t ) ) );
+  #endif
+  #ifdef PL_FACE
+    vPlFace = plasterFace; vPlEdge = plasterEdge;
   #endif
   #ifdef PL_GROUND
     vPlGround = plasterGround;
@@ -78,10 +86,25 @@ vec3 plBlock( vec2 w ) {
   return vec3( max( face, 0. ) * ( 1. - cut ) - plAshlar.w * cut, cut, row * 17.3 + col * 5.1 );
 }
 #endif
+#ifdef PL_FACE
+// Place on the front, distances to both corners; one number for each corner, depth behind the face.
+varying vec4 vPlFace; varying vec3 vPlEdge; uniform float plSink;
+#endif
 #ifdef PL_LOSS
+vec2 plGx, plGy; // Fixed gradients: this is read inside branches and after parallax.
+float plLost( vec2 w ) { return textureGrad( plAge, w / ${ageTile.width}., plGx / ${ageTile.width}., plGy / ${ageTile.width}. ).g + ( textureGrad( plAge, w * 1.31 + .4, plGx * 1.31, plGy * 1.31 ).g - .5 ) * .035; }
 // How much render is gone. Edges stay sharp up close and soften with distance.
 float plGone( vec2 w, float bias ) {
-  float f = texture2D( plAge, w / ${ageTile.width}. ).g + ( texture2D( plAge, w * 1.31 + .4 ).g - .5 ) * .035, cut = plAgeA.z * .42 + bias; 
+  float f, cut = plAgeA.z * .42 + bias;
+  #ifdef PL_FACE
+  if ( vPlEdge.z < plSink ) {
+    // Towards a corner both walls follow one pattern, so the gaps meet.
+    vec2 q = vPlFace.xy + w - vPlWall, d = max( vPlFace.zw + vec2( w.x - vPlWall.x, vPlWall.x - w.x ), 0. ); f = plLost( q );
+    if ( d.x < .3 ) f = mix( plLost( vec2( vPlEdge.x + d.x, q.y ) ), f, smoothstep( .06, .3, d.x ) );
+    if ( d.y < .3 ) f = mix( plLost( vec2( vPlEdge.y + d.y, q.y ) ), f, smoothstep( .06, .3, d.y ) );
+  } else
+  #endif
+  f = plLost( w );
   float e = .006 + plPx * .1; return cut <= .001 ? 0. : smoothstep( cut + e, cut - e, f );
 }
 float plBias;
@@ -93,7 +116,13 @@ float plHeight( vec2 w ) {
     vec3 b = plBlock( w ); h = h * ( 1. - .7 * b.y ) + b.x;
   #endif
   #ifdef PL_LOSS
-    h -= .016 * plGone( w, plBias );
+    #if defined( PL_CORE )
+      h = mix( h, plMeasure.z * .5 - plSink, plGone( w, plBias ) );
+    #elif defined( PL_CUT )
+      if ( vPlEdge.z >= plSink ) h -= ${lost} * plGone( w, plBias );
+    #else
+      h -= ${lost} * plGone( w, plBias );
+    #endif
   #endif
   return h;
 }
@@ -139,16 +168,26 @@ const fragmentBody = `#include <color_fragment>
   #endif
   #ifdef PL_LOSS
     plBias = plAgeA.z * ( .16 * smoothstep( 1.4, 0., above ) + ( broad.a - .5 ) * .3 );
+    plGx = dFdx( vPlWall ); plGy = dFdy( vPlWall );
+    #ifdef PL_CUT
+      if ( vPlEdge.z < plSink && plGone( w, plBias ) > .5 ) discard;
+    #endif
   #endif
   #if PL_STEPS > 0
   {
     // Parallax: walk along the view into the relief.
     vec3 eye = normalize( vViewPosition ); float n = max( dot( eye, plN ), .12 ), close = ( 1. - smoothstep( float( PL_NEAR ) * .35, float( PL_NEAR ) * .7, length( vViewPosition ) ) ) * smoothstep( .3, .15, plFine / plPitch );
-    if ( close > 0. && plMeasure.z > .003 ) { vec2 run = -vec2( dot( eye, plT ), dot( eye, plB ) ) / n * close; float total = plTop, at = 0., was = 0., gap = 0.;
+
+    #if defined( PL_CORE ) && defined( PL_LOSS )
+      bool walk = true; float sink = plSink;
+    #else
+      bool walk = plMeasure.z > .003; const float sink = 0.;
+    #endif
+    if ( close > 0. && walk ) { vec2 run = -vec2( dot( eye, plT ), dot( eye, plB ) ) / n * close; float total = plTop, at = 0., was = 0., gap = 0.;
       #ifdef PL_ASHLAR
         total += plAshlar.w;
       #endif
-      float middle = plMeasure.z * .5, stride = total / float( PL_STEPS );
+      float middle = plMeasure.z * .5 - sink; total = max( total, plTop - middle ); float stride = total / float( PL_STEPS );
       for ( int k = 0; k <= PL_STEPS; k++ ) { float depth = stride * float( k ), h = plHeight( w + run * ( depth - ( plTop - middle ) ) ); if ( h >= plTop - depth ) { float d = h - ( plTop - depth ); at = depth - stride * ( k == 0 ? 0. : d / max( d + gap, 1e-6 ) ); break; } gap = plTop - depth - h; at = depth; }
       plAt = w + run * ( at - ( plTop - middle ) ); }
   }
@@ -195,7 +234,11 @@ const fragmentBody = `#include <color_fragment>
   #endif
   #ifdef PL_LOSS
   {
-    plBare = plGone( w, plBias ); float e = max( .0022, plPx ); vec2 g = vec2( plGone( w + vec2( e, 0. ), plBias ) - plGone( w - vec2( e, 0. ), plBias ), plGone( w + vec2( 0., e ), plBias ) - plGone( w - vec2( 0., e ), plBias ) ) / ( 2. * e );
+    plBare = plGone( w, plBias );
+    #ifdef PL_CUT
+      if ( vPlEdge.z < plSink ) plBare = 0.; // The wall behind shows through the gap.
+    #endif
+    float e = max( .0022, plPx ); vec2 g = vec2( plGone( w + vec2( e, 0. ), plBias ) - plGone( w - vec2( e, 0. ), plBias ), plGone( w + vec2( 0., e ), plBias ) - plGone( w - vec2( 0., e ), plBias ) ) / ( 2. * e );
     vec4 m = texture2D( plMason, w / plMasonSize.xy ); float stone = smoothstep( .22, .5, m.b ), rim = plGone( w, plBias + .022 ) - plBare; float smear = smoothstep( .5, .85, fine.g * .75 + texture2D( plAge, w * 2.3 ).a * .4 ); vec3 wall = mix( plMortar, mix( plMasonColor * ( 1. + ( mid.a - .5 ) * .4 ), plMortar, .12 + .6 * smear ), stone ) * ( m.a + .5 ); 
     // A thin rim of undercoat shows between finish and bare wall.
     c = mix( c, plBase * .86 * tone, clamp( rim * 1.2, 0., 1. ) * .8 ); c = mix( c, wall * ( .86 + .3 * fine.a ), plBare ); plSlope = mix( plSlope, ( m.rg * 255. - 128. ) / 127. * plMasonSize.z, plBare ) - clamp( g * .016, -1.6, 1.6 ); hollow = mix( hollow, .5, plBare );
@@ -245,7 +288,7 @@ export function createPlaster({ finish = 'smooth', colour, base = 0xb5a78e, weat
     plTile: { value: t.texture }, plAge: { value: set.age(D.age) }, plSand: { value: set.sand() }, plMason: { value: null }, plMasonSize: { value: new Vector4(1, 1, 1, .01) },
     plMeasure: { value: new Vector4(t.width, t.height, t.relief, t.slope) }, plRows: { value: new Vector2(t.rows || 1024, t.columns || 1024) }, plTurn: { value: new Vector4(Math.cos(angle), Math.sin(angle), r() * 9, r() * 9) }, plSpread: { value: t.spread }, plPitch: { value: t.pitch }, plVary: { value: variation },
     plAgeA: { value: new Vector4() }, plAgeB: { value: new Vector4() }, plBase: { value: new Color(base) }, plMasonColor: { value: new Color(masonColour ?? (masonry === 'brick' ? 0x8a5b48 : 0x8f8475)) }, plMortar: { value: new Color(mortarColour) },
-    plAshlar: { value: new Vector4(1, 1, 0, 0) }, plBond: { value: new Vector4() }, plGround: { value: ground }, plOrigin: { value: new Vector3(...origin) }, plUnit: { value: 1 / unit }
+    plAshlar: { value: new Vector4(1, 1, 0, 0) }, plBond: { value: new Vector4() }, plGround: { value: ground }, plOrigin: { value: new Vector3(...origin) }, plUnit: { value: 1 / unit }, plSink: { value: lost + (blocks?.depth ?? 0) }, plClear: { value: lost + (blocks?.depth ?? 0) + (blocks?.rise ?? 0) }
   }
   if (blocks) uniforms.plAshlar.value.set(blocks.length, blocks.course, blocks.joint, blocks.depth)
   const made = new Map()
@@ -257,14 +300,16 @@ export function createPlaster({ finish = 'smooth', colour, base = 0xb5a78e, weat
   }
   refresh()
   const build = kind => {
-    const m = new MeshStandardMaterial({ color: colour ?? F.colour, roughness: 1, metalness: 0, ...options }), uv = kind === 'plain' || kind === 'curved', joints = blocks && kind !== 'plain'
+    const m = new MeshStandardMaterial({ color: colour ?? F.colour, roughness: 1, metalness: 0, ...options }), face = ['wall', 'gaps', 'skin', 'core'].includes(kind), uv = face || kind === 'plain' || kind === 'curved', joints = blocks && kind !== 'plain' && kind !== 'skin'
     m.name = `plaster-${finish}${kind === 'material' ? '' : '-' + kind}`
     const bond = blocks && new Vector4(blocks.bond, blocks.upright && kind !== 'reveal' ? 1 : 0, blocks.bevel, kind === 'reveal' ? 0 : blocks.rise)
-    const head = () => [uv && 'PL_UV', joints && 'PL_ASHLAR', groundAttribute && 'PL_GROUND', ...[...on].map(k => features[k])].filter(Boolean).map(k => `#define ${k}\n`).join('') + `#define PL_STEPS ${D.steps}\n#define PL_NEAR ${D.near}\n#define PL_LOW ${detail === 'low' ? 1 : 0}\n`
+    const head = () => [uv && 'PL_UV', joints && 'PL_ASHLAR', groundAttribute && 'PL_GROUND', face && 'PL_FACE', (kind === 'gaps' || kind === 'skin') && 'PL_CUT', kind === 'core' && 'PL_CORE', ...[...on].map(k => features[k])].filter(Boolean).map(k => `#define ${k}\n`).join('') + `#define PL_STEPS ${D.steps}\n#define PL_NEAR ${D.near}\n#define PL_LOW ${detail === 'low' ? 1 : 0}\n`
     m.onBeforeCompile = s => {
       Object.assign(s.uniforms, uniforms, blocks ? { plBond: { value: bond } } : {})
       if (uv) s.defines = { ...s.defines, USE_UV: '' }
       s.vertexShader = head() + s.vertexShader.replace('#include <common>', vertexHead).replace('#include <project_vertex>', vertexBody)
+      // The wall behind reads the shadow map in front of the render, whose thickness is finer than the map.
+      if (kind === 'core') s.vertexShader = s.vertexShader.replace('#include <shadowmap_vertex>', `#if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS + NUM_SPOT_LIGHT_COORDS + NUM_POINT_LIGHT_SHADOWS > 0\nworldPosition.xyz += normalize( mat3( modelMatrix ) * objectNormal ) * plClear;\n#endif\n#include <shadowmap_vertex>`)
       s.fragmentShader = head() + s.fragmentShader.replace('#include <common>', fragmentHead).replace('#include <color_fragment>', fragmentBody)
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor *= plRough;')
         .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize( normal - plT * plSlope.x - plB * plSlope.y );')
@@ -284,6 +329,8 @@ export function createPlaster({ finish = 'smooth', colour, base = 0xb5a78e, weat
     get curved() { return get('curved') },
     /** UVs in metres and no drawn joints: the skin of `plasterRelief` and `plasterEdges`. */
     get plain() { return get('plain') },
+    /** Materials of `createPlasterWall`, where lost render opens real gaps: `wall` is only drawn, `gaps` and `skin` are cut open, `core` is the bare wall behind. */
+    face: kind => get(kind),
     get age() { return { ...state } },
     /** Changes ageing while the scene runs. */
     setAge(change) { check(change); Object.assign(state, change); refresh() },
