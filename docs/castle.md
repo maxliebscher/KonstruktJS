@@ -24,8 +24,25 @@ scene.add(s.toGroup(createCastleMaterials()))
 - **Towers** · `polygonTower` takes any outline, `drumCluster` joins round drums and builds only the outside of the union, `roundTurret` sits on a roof or on corbels.
 - **Walls** · `curtainWall` has a walk, merlons and a battered foot. `boundaryWall` follows the ground in steps.
 - **Ruins** · Set `s.cut` to a height by position before a call. Everything above is cut away and the core, the inner face and an uneven crown are added. `s.hollow` opens windows to the sky, `s.roofless` leaves out the roofs of `ridgedHouse`.
+- **Laid stones** · `StoneFacing` lays real quarry stones on a wall face for close views, on flat and round maps. See [below](#laid-stones).
 - **Earth and rubble** · `earthwork` raises a bank along a line, `rubbleHeap` drops loose blocks on a heap.
 - **Materials** · `createCastleMaterials` draws all textures in the browser. Stains below copings and moss at the foot come from the `wear` attribute, height above the foot and distance below the top. Any other material works too, by the same names.
 - **Cost** · One mesh per material and `Stonework`. A tower has about 2,000 to 8,000 triangles.
 
 The parts have no interiors, floors or collision surfaces.
+
+## Laid stones
+
+```js
+import { StoneFacing, planeMap, roundMap } from 'konstruktjs/castle'
+
+const f = new StoneFacing(), window = { u: 3, v: 1, w: .9, h: 1.4 }
+f.lay(planeMap([0, 0], [6, 0]), { v: [0, 4], openings: [window], seed: 7 })
+f.lay(roundMap([10, 0], 2), { v: [0, 6], course: [.05, .1], length: [.2, .5], fill: [.8, .92] })
+scene.add(new THREE.Mesh(f.geometry(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95 })))
+```
+
+- Each stone is a low slab with broken corners and worn edges. The wall behind it is the mortar, so draw that too.
+- `course` and `length` are the sizes in metres, `fill` the share of a course that a stone takes up (above 1 they press together), `proud` how far it stands out. `keep` below 1 leaves gaps of bare mortar.
+- Stones are cut at `openings`. `inside(u, v)` limits the field, for example below a gable.
+- A stone has 24 triangles. A square metre takes about 26 stones with the default sizes. Use it for walls within some 25 metres of the camera and leave the rest to the material.
