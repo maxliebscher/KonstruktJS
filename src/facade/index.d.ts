@@ -32,11 +32,19 @@ export class FacadeMesh {
   toGroup(materials: Readonly<Record<string, Material>>, options?: { name?: string; scale?: number }): Group
 }
 
-export interface Opening { s: number; y: number; w: number; h: number; head?: 'flat' | 'round' | 'segment'; rise?: number; n?: number }
+export type GothicHead = 'pointed' | 'ogee' | 'trefoil'
+export interface Opening { s: number; y: number; w: number; h: number; head?: 'flat' | 'round' | 'segment' | GothicHead; rise?: number; n?: number }
 interface Placed { d?: number; zone?: Zone }
 type Profile = [number, number][]
 
 export function arc(cx: number, cy: number, r: number, from: number, to: number, n?: number, ry?: number): [number, number][]
+/** Arch heads run from the left springing over the crown to the right one; the middle of the springing line is [0, 0]. */
+export function pointedArch(half: number, rise: number, n?: number): [number, number][]
+export function ogeeArch(half: number, rise: number, options?: { turn?: number; n?: number }): [number, number][]
+export function trefoilArch(half: number, rise: number, options?: { cusp?: number; height?: number; n?: number }): [number, number][]
+/** Closed outlines. `lobe` and `inner` are shares of r. */
+export function foil(cx: number, cy: number, r: number, options?: { count?: number; turn?: number; lobe?: number; n?: number }): [number, number][]
+export function starOutline(cx: number, cy: number, r: number, options?: { points?: number; inner?: number; turn?: number }): [number, number][]
 export function openingOutline(opening: Opening): [number, number][]
 export function surround(mesh: FacadeMesh, frame: Frame, opening: Opening, options?: { width?: number; depth?: number; zone?: Zone; ears?: number; sill?: boolean }): void
 export function ledge(mesh: FacadeMesh, frame: Frame, s0: number, s1: number, y: number, profile: readonly (readonly [number, number])[], zone?: Zone, d?: number): void
@@ -48,7 +56,7 @@ export const profiles: {
 }
 export function dentils(mesh: FacadeMesh, frame: Frame, s0: number, s1: number, y: number, options?: Placed & { width?: number; height?: number; depth?: number; pitch?: number; console?: boolean }): void
 export function quoins(mesh: FacadeMesh, frame: Frame, s: number, y0: number, y1: number, options?: { side?: 1 | -1 | number; height?: number; pitch?: number; long?: number; short?: number; depth?: number; zone?: Zone }): void
-export function balustrade(mesh: FacadeMesh, frame: Frame, s0: number, s1: number, y: number, options?: Placed & { height?: number; depth?: number; pitch?: number; detail?: Detail }): void
+export function balustrade(mesh: FacadeMesh, frame: Frame, s0: number, s1: number, y: number, options?: Placed & { height?: number; depth?: number; pitch?: number; detail?: Detail; baluster?: 'turned' | 'colonnette' }): void
 export function pier(mesh: FacadeMesh, frame: Frame, s: number, y: number, options?: Placed & { width?: number; height?: number; cap?: number }): void
 export function obelisk(mesh: FacadeMesh, frame: Frame, s: number, y: number, options?: Placed & { width?: number; height?: number; ball?: boolean }): void
 export function sphere(mesh: FacadeMesh, position: Vector3, r: number, zone?: Zone, sides?: number): void
@@ -66,6 +74,16 @@ export function scrolledGable(mesh: FacadeMesh, frame: Frame, options: { s: numb
 export function windowLights(mesh: FacadeMesh, frame: Frame, opening: Opening, options?: { d?: number; cols?: number | readonly number[]; rows?: number | readonly number[]; mullion?: number; transom?: number; stone?: Zone; sash?: Zone; glass?: Zone; room?: Zone; curtain?: Zone | null; bars?: number; stoneDepth?: number; frameWidth?: number; detail?: Detail }): void
 export function hoodedDormer(mesh: FacadeMesh, frame: Frame, s: number, y: number, options?: { width?: number; height?: number; depth?: number; roof?: number; wall?: Zone; slate?: Zone; spikeHeight?: number }): void
 export function chimney(mesh: FacadeMesh, position: Vector3, options?: { width?: number; depth?: number; height?: number; turn?: number; zone?: Zone; cap?: Zone; panels?: boolean }): void
+
+type GothicOpening = Omit<Opening, 'head'> & { head: GothicHead }
+export function hoodMould(mesh: FacadeMesh, frame: Frame, opening: GothicOpening, options?: Placed & { width?: number; depth?: number; gap?: number; drop?: number }): void
+/** `twist` is the height of one full turn of a rope moulding; 0 leaves the shaft plain. */
+export function colonnette(mesh: FacadeMesh, position: Vector3, options?: { height?: number; radius?: number; capital?: number; base?: number; leaves?: number; twist?: number; strands?: number; turn?: number; zone?: Zone; detail?: Detail }): void
+/** `spring`, `rise` and `top` are measured from y. Returns the outlines of all openings. */
+export function tracery(mesh: FacadeMesh, frame: Frame, s0: number, s1: number, y: number, options?: Placed & { lights?: number; spring?: number; rise?: number; top?: number; shaft?: number; head?: GothicHead; foils?: 'between' | 'above' | null; foilRadius?: number; thickness?: number; bar?: number; ends?: boolean; detail?: Detail }): [number, number][][]
+export function piercedParapet(mesh: FacadeMesh, frame: Frame, s0: number, s1: number, y: number, options?: Placed & { height?: number; depth?: number; pitch?: number; motif?: 'star' | 'quatrefoil' | 'trefoil'; coping?: number; detail?: Detail }): void
+export function balcony(mesh: FacadeMesh, frame: Frame, s0: number, s1: number, y: number, options?: { depth?: number; slab?: number; height?: number; consoles?: number; console?: { width?: number; height?: number }; baluster?: 'turned' | 'colonnette'; pitch?: number; zone?: Zone; detail?: Detail }): void
+export function billets(mesh: FacadeMesh, frame: Frame, path: readonly FrontPoint[], options?: Placed & { width?: number; pitch?: number; depth?: number; closed?: boolean }): void
 
 /** Colours are sRGB hex values. */
 export function createFacadeFinishes(options?: { brick?: number; mortar?: number; stone?: number; plinth?: number; slate?: number; metal?: number; wood?: number; sash?: number; size?: number; seed?: number }): { materials: Record<string, MeshStandardMaterial>; dispose(): void }

@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import * as F from 'konstruktjs/facade'
+import { gothicBay } from './gothic.js'
 
 /** One made-up gabled bay that shows every ornament of the facade module. */
 export function sampleBay() {
@@ -51,10 +52,10 @@ scene.background = new THREE.Color(0xb9c4cc)
 scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), .04).texture; scene.environmentIntensity = .55
 const sun = new THREE.DirectionalLight(0xfff0d8, 3.4); sun.position.set(-14, 22, 18); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.normalBias = .03
 Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 20, bottom: -10, far: 70 }); scene.add(sun)
-const finishes = F.createFacadeFinishes(), bay = sampleBay()
+const q = new URLSearchParams(location.search), finishes = F.createFacadeFinishes(), bay = q.get('bay') === 'gothic' ? gothicBay() : sampleBay()
 scene.add(bay.toGroup(finishes.materials))
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(80, 80).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x8c8678 })); ground.receiveShadow = true; scene.add(ground)
-const q = new URLSearchParams(location.search), eye = (q.get('eye') ?? '-9,8,33').split(',').map(Number), look = (q.get('look') ?? '1.5,9,0').split(',').map(Number)
+const eye = (q.get('eye') ?? '-9,8,33').split(',').map(Number), look = (q.get('look') ?? '1.5,9,0').split(',').map(Number)
 camera.position.set(...eye); controls.target.set(...look)
 function size() { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix() }
 addEventListener('resize', size); size()

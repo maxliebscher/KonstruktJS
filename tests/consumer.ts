@@ -352,7 +352,9 @@ createGateRig(wall)
 pivot.dispose();opening.dispose();shrine.dispose();post.dispose();arcade.dispose();flight.dispose();wall.dispose()
 model.dispose()
 finishes.dispose()
-import { FacadeMesh, Frame, createFacadeFinishes, openingOutline, scrolledGable } from 'konstruktjs/facade'
+import { FacadeMesh, Frame, createFacadeFinishes, hoodMould, openingOutline, scrolledGable, tracery } from 'konstruktjs/facade'
 const facadeMesh = new FacadeMesh(), facadeFront = new Frame([0, 0], [6, 0])
 scrolledGable(facadeMesh, facadeFront, { s: 3, half: [[2, 0], [0, 3]], holes: [openingOutline({ s: 3, y: 1, w: .6, h: 1, head: 'round' })] })
+facadeMesh.face(facadeFront, [[0, 0], [6, 0], [6, 5], [0, 5]], 'stone', { holes: tracery(facadeMesh, facadeFront, 1, 5, 1, { head: 'ogee', foils: null }) })
+hoodMould(facadeMesh, facadeFront, { s: 3, y: 1, w: 1, h: 2, head: 'pointed' }, { drop: .2 })
 facadeMesh.toGroup(createFacadeFinishes({ size: 64 }).materials, { scale: 1 })
