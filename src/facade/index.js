@@ -3,4 +3,4 @@ export { arc, pointedArch, ogeeArch, trefoilArch, foil, starOutline } from './ar
 export * from './ornament.js'
 export * from './interior.js'
 export * from './gothic.js'
-export { createFacadeFinishes, createAshlar, tileMaps, noiseField } from './finishes.js'
+export { createFacadeFinishes, createAshlar, tileMaps, tileSteps, noiseField } from './finishes.js'
