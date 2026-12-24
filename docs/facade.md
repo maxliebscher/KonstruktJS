@@ -35,7 +35,11 @@ A `Frame` is a vertical plane. Three numbers place everything: `s` runs from lef
 
 ## Gables
 
-`scrolledGable` takes the measured right half of the outline from the foot to the crown, `[distance from the axis, y]`. It mirrors the outline, cuts the openings and lays the coping. Volutes, finials and cornices are separate calls, because their places differ from gable to gable.
+`scrolledGable` takes the measured right half of the outline from the foot to the crown, `[distance from the axis, y]`. It mirrors the outline, cuts the openings and lays the coping. Volutes, obelisks, `finial` and cornices are separate calls, because their places differ from gable to gable.
+
+## Windows and finishes
+
+`windowLights` draws stone mullions (`cols`, `rows`), horizontal glazing bars (`bars`) and thin vertical ones (`uprights`) in one opening. `createFacadeFinishes({ variation })` sets how much single bricks differ: 1 is lively hand-made brick, 0 one even firing.
 
 ## Limits
 

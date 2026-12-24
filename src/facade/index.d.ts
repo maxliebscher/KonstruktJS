@@ -53,6 +53,7 @@ export function pier(mesh: FacadeMesh, frame: Frame, s: number, y: number, optio
 export function obelisk(mesh: FacadeMesh, frame: Frame, s: number, y: number, options?: Placed & { width?: number; height?: number; ball?: boolean }): void
 export function sphere(mesh: FacadeMesh, position: Vector3, r: number, zone?: Zone, sides?: number): void
 export function ballFinial(mesh: FacadeMesh, frame: Frame, s: number, y: number, options?: Placed & { width?: number; height?: number }): void
+export function finial(mesh: FacadeMesh, frame: Frame, s: number, y: number, options?: Placed & { width?: number; height?: number; ball?: boolean }): void
 export function spike(mesh: FacadeMesh, position: Vector3, options?: { height?: number; radius?: number; zone?: Zone; vane?: boolean }): void
 export function volute(mesh: FacadeMesh, frame: Frame, options: Placed & { cx: number; cy: number; r: number; turns?: number; start?: number; dir?: number; width?: number; depth?: number; eye?: number; plate?: Zone | null }): void
 export function ringsFacing(frame: Frame, cx: number, cy: number, profile: readonly (readonly [number, number])[], sides?: number, ry?: number): Vector3[][]
@@ -63,12 +64,12 @@ export function column(mesh: FacadeMesh, position: Vector3, options?: { height?:
 export function cartouche(mesh: FacadeMesh, frame: Frame, cx: number, cy: number, w: number, h: number, options?: Placed & { depth?: number; field?: Zone; crest?: boolean; oval?: number }): void
 export function headMedallion(mesh: FacadeMesh, frame: Frame, cx: number, cy: number, r: number, options?: Placed & { depth?: number }): void
 export function scrolledGable(mesh: FacadeMesh, frame: Frame, options: { s: number; half: readonly FrontPoint[]; wall?: Zone; zone?: Zone; thickness?: number; coping?: number; reach?: number; holes?: readonly (readonly FrontPoint[])[]; reveal?: number; revealZone?: Zone; breaks?: readonly number[] }): void
-export function windowLights(mesh: FacadeMesh, frame: Frame, opening: Opening, options?: { d?: number; cols?: number | readonly number[]; rows?: number | readonly number[]; mullion?: number; transom?: number; stone?: Zone; sash?: Zone; glass?: Zone; room?: Zone; curtain?: Zone | null; bars?: number; stoneDepth?: number; frameWidth?: number; detail?: Detail }): void
+export function windowLights(mesh: FacadeMesh, frame: Frame, opening: Opening, options?: { d?: number; cols?: number | readonly number[]; rows?: number | readonly number[]; mullion?: number; transom?: number; stone?: Zone; sash?: Zone; glass?: Zone; room?: Zone; curtain?: Zone | null; bars?: number; uprights?: number; stoneDepth?: number; frameWidth?: number; detail?: Detail }): void
 export function hoodedDormer(mesh: FacadeMesh, frame: Frame, s: number, y: number, options?: { width?: number; height?: number; depth?: number; roof?: number; wall?: Zone; slate?: Zone; spikeHeight?: number }): void
 export function chimney(mesh: FacadeMesh, position: Vector3, options?: { width?: number; depth?: number; height?: number; turn?: number; zone?: Zone; cap?: Zone; panels?: boolean }): void
 
 /** Colours are sRGB hex values. */
-export function createFacadeFinishes(options?: { brick?: number; mortar?: number; stone?: number; plinth?: number; slate?: number; metal?: number; wood?: number; sash?: number; size?: number; seed?: number }): { materials: Record<string, MeshStandardMaterial>; dispose(): void }
+export function createFacadeFinishes(options?: { brick?: number; mortar?: number; stone?: number; plinth?: number; slate?: number; metal?: number; wood?: number; sash?: number; variation?: number; size?: number; seed?: number }): { materials: Record<string, MeshStandardMaterial>; dispose(): void }
 /** Repeating colour, normal and roughness maps from one function; it returns [r, g, b, height in metres, roughness] with r, g, b from 0 to 255. */
 export function tileMaps(size: number, width: number, height: number, paint: (u: number, v: number) => readonly number[]): { map: Texture; normalMap: Texture; roughnessMap: Texture; roughness: number }
 /** Repeating value noise from 0 to 1 with n cells per tile. */

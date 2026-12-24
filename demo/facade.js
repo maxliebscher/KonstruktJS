@@ -35,7 +35,7 @@ export function sampleBay() {
   F.scrolledGable(m, f, { s: c, half, holes: [F.openingOutline(attic)] }); F.windowLights(m, f, attic, { cols: 2, rows: [.6] }); F.surround(m, f, attic, { sill: true })
   for (const k of [-1, 1]) { F.volute(m, f, { cx: c + k * 3.4, cy: 10.75, r: .8, dir: k, start: Math.PI / 2 + k * 1.1 }); F.ballFinial(m, f, c + k * 2.75, 12, { height: 1.3, d: -.2 }); F.obelisk(m, f, c + k * 4.1, 9.7, { d: -.2, height: 2.2 }) }
   F.ring(m, f, c, 13.6, .55); F.ledge(m, f, c - 1.75, c + 1.75, 14.2, F.profiles.cornice(.25, .25))
-  F.pediment(m, f, c, 16.1, 2, 1, { type: 'round', back: -.25, depth: .5 }); F.obelisk(m, f, c, 17, { height: 1.8, d: -.1 })
+  F.pediment(m, f, c, 16.1, 2, 1, { type: 'round', back: -.25, depth: .5 }); F.finial(m, f, c, 17, { height: 2.3, d: -.1 })
   const g = new F.Frame([5.5, 1], [10.5, 1])
   m.box(g, 0, 5, 0, .5, -.3, .3, 'plinth'); F.balustrade(m, g, .3, 4.7, .5); F.pier(m, g, .15, .5, { height: .95 }); F.pier(m, g, 4.85, .5, { height: .95 })
   F.chimney(m, new THREE.Vector3(7, 0, -2), { height: 5 }); F.hoodedDormer(m, new F.Frame([8, -1.5], [10, -1.5]), 1, .5); F.spike(m, new THREE.Vector3(11, 0, -2), {})
