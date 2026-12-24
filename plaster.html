@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KonstruktJS: render and plaster</title>
+<link rel="stylesheet" href="./demo/plaster.css">
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/","konstruktjs/plaster":"./src/plaster/index.js","konstruktjs/facade":"./src/facade/index.js"}}</script>
+</head>
+<body>
+<form id="panel" aria-label="Wall controls">
+  <label>Finish <select name="finish"></select></label>
+  <p id="about"></p>
+  <label>View <select name="view"><option value="eye">Eye level</option><option value="near">Close, window edge</option><option value="corner">Corner</option><option value="far">Across the street</option><option value="row">Distance test, 60 m of wall</option><option value="all">All finishes</option></select></label>
+  <label>Light <select name="light"><option value="day">Day</option><option value="graze">Grazing sun</option></select></label>
+  <label>Detail <select name="detail"><option>high</option><option>medium</option><option>low</option></select></label>
+  <fieldset><legend>Age</legend><label>Mixture <select name="weathering"><option>new</option><option>light</option><option>moderate</option><option>heavy</option></select></label><div id="ages"></div></fieldset>
+  <output id="cost"></output>
+</form>
+<script type="module" src="./demo/plaster.js"></script>
+</body>
+</html>

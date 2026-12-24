@@ -48,6 +48,10 @@
       "types": "./src/roof/index.d.ts",
       "import": "./src/roof/index.js"
     },
+    "./plaster": {
+      "types": "./src/plaster/index.d.ts",
+      "import": "./src/plaster/index.js"
+    },
     "./webgpu": {
       "types": "./src/terrain/webgpu.d.ts",
       "import": "./src/terrain/webgpu.js"
