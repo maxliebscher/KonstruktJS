@@ -2,7 +2,7 @@
 
 `konstruktjs/facade` builds the recurring parts of brick and stone fronts from the sixteenth to the early twentieth century: scrolled gables, volutes, obelisks, balustrades, quoins, cornices, columns, shell and strapwork ornament, stone cross windows, dormers and chimneys. It is a separate entry point, so garden scenes do not load it.
 
-Run `npm run dev` and open `/facade.html` to see one made-up bay with every part, `/facade.html?bay=gothic` for the pointed ones or `/facade.html?bay=chapel` for the larger parts of `konstruktjs/gothic`.
+Run `npm run dev` and open `/facade.html` to see one made-up bay with every part, `/facade.html?bay=gothic` for the pointed ones `/facade.html?bay=chapel` for the larger parts of `konstruktjs/gothic` or `/facade.html?bay=glass` for painted windows.
 
 ## Quick start
 
@@ -98,6 +98,26 @@ G.pinnacle(mesh, [-4, 9, 0], { size: .6, shaft: 1.6, spire: 2.6 })
 - `portal` sets a doorway back through moulded orders and returns the innermost opening. `ogeeHood`, `oriel` and `blindPanels` complete a front.
 - For rooms: `fan`, `rib` and `boss` build vaults, `timberTruss` an open roof, `tudorArch` with `archMoulding` a four-centred archway, `pierced` a balustrade that may climb. `inward` turns a plan into frames that look into the room.
 - Zones beyond the finishes of the facade module: `lead`, `glass`, `dark`, `vault`, `timber`.
+
+## Painted glass
+
+Pictures are described in metres, painted on one sheet and shown in the lights of a window.
+
+```js
+const arms = { quarterly: ['gules', ['chequy', 'or', 'azure'], ['chequy', 'or', 'azure'], 'gules'], charges: [['bordure', 'argent']] }
+const sheet = G.glassSheet({
+  abbot: { w: .6, h: 1.2, paint: p => G.figurePanel(p, { robe: 0x3a3a44, head: 'tonsure', left: 'crozier', right: 'book' }) },
+  arms: { w: .6, h: .9, paint: p => G.armsPanel(p, arms, { crest: 'eagle' }) }
+})
+const grid = G.window(mesh, south, light, { lights: 2, transoms: [.4] })
+G.glaze(mesh, south, grid, sheet, ({ eye, row }) => eye !== undefined ? null : row ? 'abbot' : 'arms', { d: -.38, zone: 'picture' })
+```
+
+- `window` and `traceryWindow` return their lights and foils. `glaze` puts a picture behind each; `back` turns them to the room behind the front.
+- `paintSheet(sheet, { coarse: 4 })` is a generator that pauses after every picture and returns the texture. Use it as `map` and `emissiveMap`.
+- `figurePanel`, `armsPanel`, `quarryPanel` and `eyePanel` are ready panels. `mellow` adds the unevenness of old glass. `Painting` draws your own shapes.
+- A coat is a tincture or `{ field, charges, quarterly, impaling, over }`. `CHARGES` and `TINCTURES` list what is known; an unknown name throws.
+- Figures are small stock types, told apart by dress and by what they hold. Inscriptions are only hinted at.
 
 ## Rooms
 

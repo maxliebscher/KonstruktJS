@@ -1,4 +1,4 @@
-import type { Vector3 } from 'three'
+import type { DataTexture, Vector3 } from 'three'
 import type { FacadeMesh, Frame } from '../facade/index.js'
 
 type Zone = string
@@ -13,6 +13,11 @@ export interface GothicOpening { s: number; y: number; w: number; h: number; hea
 export interface TraceryOptions { lights?: number; transoms?: readonly number[]; bar?: number; depth?: number; d?: number; zone?: Zone; glass?: Zone; inside?: Zone | null; light?: 'pointed' | 'ogee' | 'trefoil'; foils?: boolean | 'packed'; bead?: boolean }
 export interface BattlementOptions { solid?: number; merlon?: number; width?: number; gap?: number; thickness?: number; d?: number; zone?: Zone; string?: boolean; pierced?: boolean }
 
+/** One light of a tracery window, counted from the left and from the bottom. */
+export interface WindowLight { col: number; row: number; cols: number; rows: number; s0: number; s1: number; y0: number; y1: number }
+/** Lights and round foils as [s, y, radius]. */
+export interface WindowGrid { lights: WindowLight[]; eyes: [number, number, number][] }
+
 export function rect(x0: number, z0: number, x1: number, z1: number): [number, number][]
 export function ngon(cx: number, cz: number, half: number, n?: number, turn?: number): [number, number][]
 export function sides(plan: Plan): Frame[]
@@ -20,8 +25,8 @@ export function offset(plan: Plan, d: number): [number, number][]
 export function prism(mesh: FacadeMesh, frame: Frame, s0: number, s1: number, profile: readonly FrontPoint[], zone?: Zone): void
 export function floor(mesh: FacadeMesh, plan: Plan, y: number, zone: Zone, options?: { up?: boolean; holes?: readonly Plan[] }): void
 export function wall(mesh: FacadeMesh, frame: Frame, y0: number, y1: number, openings?: readonly GothicOpening[], options?: { zone?: Zone; s0?: number; s1?: number; reveal?: number; outline?: readonly FrontPoint[]; d?: number; revealZone?: Zone }): void
-export function traceryWindow(mesh: FacadeMesh, frame: Frame, opening: GothicOpening, options?: TraceryOptions): void
-export function window(mesh: FacadeMesh, frame: Frame, opening: GothicOpening, options?: TraceryOptions & { hood?: boolean; sill?: boolean; order?: boolean; label?: boolean }): void
+export function traceryWindow(mesh: FacadeMesh, frame: Frame, opening: GothicOpening, options?: TraceryOptions): WindowGrid
+export function window(mesh: FacadeMesh, frame: Frame, opening: GothicOpening, options?: TraceryOptions & { hood?: boolean; sill?: boolean; order?: boolean; label?: boolean }): WindowGrid
 export function labelMould(mesh: FacadeMesh, frame: Frame, opening: GothicOpening, options?: { zone?: Zone; width?: number; depth?: number; drop?: number }): void
 export function battlement(mesh: FacadeMesh, frame: Frame, s0: number, s1: number, y: number, options?: BattlementOptions): void
 export function crown(mesh: FacadeMesh, plan: Plan, y: number, options?: BattlementOptions & { profile?: readonly FrontPoint[] }): void
@@ -52,3 +57,48 @@ export function fan(mesh: FacadeMesh, foot: Vector3, ends: readonly Vector3[], o
 export function boss(mesh: FacadeMesh, position: Position, radius: number, zone?: Zone): void
 export function timberTruss(mesh: FacadeMesh, frame: Frame, s: number, options?: { half?: number; foot?: number; plate?: number; ridge?: number; hammer?: number; collar?: number; thickness?: number; zone?: Zone }): void
 export function pierced(mesh: FacadeMesh, frame: Frame, from: FrontPoint, to: FrontPoint, options?: { height?: number; count?: number; thickness?: number; zone?: Zone }): void
+
+/** Heraldic tincture by name or a colour like 0xaa2030. */
+export type Tincture = string | number
+export type Shape = readonly FrontPoint[]
+export type Paint = Tincture | ((x: number, y: number) => readonly number[])
+export const TINCTURES: Record<string, number>
+export const CHARGES: Record<string, (painting: Painting, tincture: Paint, detail?: Paint) => void>
+/** Picture of w x h units with y up. */
+export class Painting {
+  constructor(w: number, h: number, scale: number)
+  w: number; h: number; scale: number; nx: number; ny: number; data: Uint8Array
+  /** Several shapes at once cut holes into each other. */
+  fill(shapes: Shape | readonly Shape[], colour: Paint, share?: number): this
+  clip(shapes: Shape | readonly Shape[], draw: (painting: Painting) => void): this
+  place(x: number, y: number, size: number, draw: (painting: Painting) => void, flip?: 1 | -1): this
+  zoom(w: number, draw: (painting: Painting) => void): this
+  line(points: Shape, width: number, colour: Paint, options?: { closed?: boolean; share?: number }): this
+}
+export function limb(points: Shape, widths: readonly number[], steps?: number): [number, number][]
+export type Field = Tincture | readonly [string, Tincture, Tincture, (number | Tincture)?]
+/** [name, tincture, number or places as [x, y, size], detail]. */
+export type Charge = readonly [string, Tincture, (number | readonly Position[])?, Paint?]
+export interface CoatOptions { field?: Field; quarterly?: readonly Coat[]; grid?: readonly [number, number]; of?: readonly Coat[]; impaling?: Coat | null; over?: Coat; charges?: readonly Charge[] }
+export type Coat = Field | CoatOptions
+export function coat(painting: Painting, coat: Coat, rect: readonly [number, number, number, number]): void
+export function escutcheon(x: number, y: number, w: number): [number, number][]
+export function shieldOf(painting: Painting, coat: Coat, x: number, y: number, w: number, options?: { line?: number }): Painting
+export interface GlassFigure { robe?: Tincture; mantle?: Tincture; lining?: Tincture; collar?: Tincture; trim?: Tincture; hair?: Tincture; beard?: number; head?: 'mitre' | 'crown' | 'cowl' | 'tonsure' | 'hat' | 'veil' | 'helm'; halo?: Tincture; left?: Held; right?: Held; turn?: number; girdle?: Tincture; stole?: Tincture }
+export type Held = 'book' | 'crozier' | 'cross' | 'sceptre' | 'sword' | 'scroll' | 'pen' | 'dove' | 'child' | 'bless'
+export function figure(painting: Painting, figure?: GlassFigure): void
+export function hatched(painting: Painting, x0: number, y0: number, x1: number, y1: number, pitch?: number): void
+export function borders(painting: Painting, options?: { width?: number; tie?: number; a?: Paint; b?: Paint }): number
+export function canopy(painting: Painting, x: number, y: number, w: number, h: number): void
+export function figurePanel(painting: Painting, figure: GlassFigure, options?: { ground?: Tincture; above?: Tincture; pedestal?: Tincture; top?: number; name?: boolean }): void
+export function armsPanel(painting: Painting, coat: Coat, options?: { helm?: boolean; crest?: string | null; at?: number; cap?: number; metal?: Tincture }): void
+export function quarryPanel(painting: Painting, options?: { pitch?: number; tones?: readonly Tincture[]; sign?: string | null; signs?: readonly Tincture[]; strewn?: readonly [string, Tincture]; border?: readonly [Tincture, Tincture, Tincture]; width?: number }): void
+export function eyePanel(painting: Painting, coat: Coat, options?: { leaf?: Tincture; ground?: Tincture; count?: number }): void
+export function mellow(painting: Painting, seed?: number, amount?: number): Painting
+export interface GlassPicture { w: number; h: number; scale?: number; paint: (painting: Painting) => void }
+export interface GlassCell extends GlassPicture { name: string; x: number; y: number; nx: number; ny: number; uv: [number, number, number, number] }
+export interface GlassSheet { width: number; height: number; cells: Record<string, GlassCell> }
+export function glassSheet(pictures: Record<string, GlassPicture>, options?: { scale?: number; gap?: number }): GlassSheet
+export function paintSheet(sheet: GlassSheet, options?: { coarse?: 1 | 2 | 4 }): Generator<undefined, DataTexture, unknown>
+export function pane(mesh: FacadeMesh, frame: Frame, rect: readonly [number, number, number, number], cell: GlassCell, options?: { d?: number; back?: boolean; zone?: Zone; outline?: readonly FrontPoint[] }): void
+export function glaze(mesh: FacadeMesh, frame: Frame, grid: WindowGrid, sheet: GlassSheet, pick: (light: { col?: number; row?: number; cols?: number; rows?: number; eye?: number }) => string | null | undefined, options?: { back?: boolean; d?: number; zone?: Zone; overlap?: number }): void
