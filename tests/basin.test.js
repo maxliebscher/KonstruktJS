@@ -69,6 +69,42 @@ test('centre jets displace water and retain their socket after placement',()=>{
   }finally{m.dispose()}
 })
 
+test('a raised bowl is hollow, sheds its water into the basin and follows placement',()=>{
+  for(const detail of ['full','low'])for(const shape of ['round','octagon','rectangle','capsule','apse']){
+    const m=buildStructure('basin',endpoints,{shape,source:'bowl',detail,width:1.9,depth:.4,bowlHeight:.8,bowlRatio:.7},grade)
+    const rig=createAssemblyRig(m)
+    try{
+      const {bowl,holes,center,depth}=m.plan.basin
+      const spout=m.plan.connectors.find(c=>c.id==='spout').position
+      const water=createBasinWater(m.plan)
+      assert.ok(bowl.levelY<center.y+depth+.8&&bowl.levelY>center.y+depth)
+      near(spout.x,bowl.center.x);near(spout.z,bowl.center.z)
+      assert.ok(spout.y>bowl.levelY)
+      assert.equal(holes.length,1)
+      assert.equal(water.waterAt(bowl.center.x,bowl.center.z),null)
+      m.group.updateMatrixWorld(true)
+      const hit=r=>new Raycaster(new Vector3(bowl.center.x+r,9,bowl.center.z),new Vector3(0,-1,0)).intersectObject(m.group,true)[0]
+      assert.ok(hit(bowl.radius*.4).point.y<bowl.levelY-.05,'the bowl holds water')
+      const rim=hit(bowl.radius-.012)
+      near(rim.point.y,center.y+depth+.8,1e-3)
+      assert.ok(rim.face.normal.y>.9,'the rim faces up')
+      assert.ok(hit(bowl.radius+.03).point.y<=center.y+1e-6)
+      assert.notEqual(water.waterAt(bowl.center.x+bowl.radius+.03,bowl.center.z),null)
+      for(const p of bowl.waterline)assert.ok(Math.hypot(p.x-bowl.center.x,p.z-bowl.center.z)<bowl.radius)
+      const matrix=new Matrix4().makeRotationY(.7).setPosition(5000,12,-90)
+      const placed=describePlacement(m.plan,matrix).basin.bowl
+      near(new Vector3().copy(bowl.center).applyMatrix4(matrix).distanceTo(placed.center),0)
+      near(placed.levelY,bowl.levelY+12)
+      assert.notEqual(placed.waterline[0],bowl.waterline[0])
+      assert.ok(m.stats.batches<=2)
+      rig.setProgress(1)
+      assert.equal(rig.placed,rig.total)
+    }finally{rig.dispose();m.dispose()}
+  }
+  for(const o of [{slotDrain:true},{bowlHeight:.1},{bowlRatio:1},{width:.78,shape:'rectangle',rimWidth:.24}])
+    assert.throws(()=>buildStructure('basin',endpoints,{source:'bowl',...o}),RangeError)
+})
+
 test('tap and wall spouts terminate above the wet footprint',()=>{
   for(const source of ['tap','wall']){
     const m=buildStructure('basin',endpoints,{shape:'rectangle',width:1.3,source,entry:true},grade)

@@ -125,6 +125,7 @@ crossingSpan.dispose()
 const glass=buildStructure('greenhouse',path,{profile:'arched',width:4.7,roofVents:true})
 const thresholdY:number|undefined=describePlacement(glass.plan).greenhouse?.door?.threshold.y
 glass.dispose()
+const bowlLevel:number|undefined=buildStructure('basin',path,{source:'bowl',bowlHeight:.7,bowlRatio:.5}).plan.basin?.bowl?.levelY
 const fountain=buildStructure('basin',path,{shape:'octagon',source:'jet',depth:.25,fill:.6})
 const pond:BasinWater=createBasinWater(describePlacement(fountain.plan),.4)
 const flooded=createWalkSurface({heightAt:()=>0,waterAt:pond.waterAt})

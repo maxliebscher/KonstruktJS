@@ -224,6 +224,8 @@ export function describePose(plan, matrix=new Matrix4(), include=()=>true, displ
     ...(plan.timberBridge ? {timberBridge:bridge(plan.timberBridge)} : {}),
     ...(plan.basin ? {basin:{...plan.basin,center:at(plan.basin.center),up:direction({x:0,y:1,z:0}),
       outline:plan.basin.outline.map(at),holes:plan.basin.holes.map(h=>h.map(at)),
+      ...(plan.basin.bowl?{bowl:{...plan.basin.bowl,center:at(plan.basin.bowl.center),
+        levelY:at(plan.basin.bowl.center).y,waterline:plan.basin.bowl.waterline.map(at)}}:{}),
       ...(plan.basin.drain?{drain:{...plan.basin.drain,...mapped(plan.basin.drain,['from','to']),
         barIds:[...plan.basin.drain.barIds]}}:{})}} : {}),
     ...(plan.streetDetails ? {streetDetails:{up:direction({x:0,y:1,z:0}),
