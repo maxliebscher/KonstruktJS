@@ -143,7 +143,7 @@ G.glaze(mesh, south, grid, sheet, ({ eye, row }) => eye !== undefined ? null : r
 ```
 
 - `window` and `traceryWindow` return their lights and foils. `glaze` puts a picture behind each; `back` turns them to the room behind the front.
-- `paintSheet(sheet, { coarse: 4 })` is a generator that pauses after every picture and returns the texture. Use it as `map` and `emissiveMap`.
+- `paintSheet(sheet, { coarse: 4 })` is a generator that pauses after every picture and returns the texture. A `paint` that takes long may be a generator itself; the sheet then pauses wherever it does. Use it as `map` and `emissiveMap`.
 - `figurePanel`, `armsPanel`, `quarryPanel` and `eyePanel` are ready panels. `mellow` adds the unevenness of old glass. `Painting` draws your own shapes.
 - A coat is a tincture or `{ field, charges, quarterly, impaling, over }`. `CHARGES` and `TINCTURES` list what is known; an unknown name throws.
 - Figures are small stock types, told apart by dress and by what they hold. Inscriptions are only hinted at.
