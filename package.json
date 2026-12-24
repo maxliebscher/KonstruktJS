@@ -48,6 +48,10 @@
       "types": "./src/roof/index.d.ts",
       "import": "./src/roof/index.js"
     },
+    "./ruin": {
+      "types": "./src/ruin/index.d.ts",
+      "import": "./src/ruin/index.js"
+    },
     "./plaster": {
       "types": "./src/plaster/index.d.ts",
       "import": "./src/plaster/index.js"

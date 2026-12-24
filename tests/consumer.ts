@@ -384,3 +384,9 @@ plasterRelief({ frame: facadeFront, outline: [[0, 0], [2, 0], [2, 3]], plaster: 
 createSillStreaks([{ frame: facadeFront, s: 3, y: 1, w: 1.1 }]).setStrength(.4)
 // @ts-expect-error Finish names are checked.
 createPlaster({ finish: 'stucco' })
+import { breakGroup, debris, heap } from 'konstruktjs/ruin'
+const rubble = heap([[0, 0, 2, 5], [3, 1, 1, 4, .8]])
+const brokenHouse = breakGroup(facadeMesh.toGroup(createFacadeFinishes({ size: 64 }).materials), (x, y) => 4 - y, { thick: .5, walls: /^stone/ })
+brokenHouse.add(debris(rubble, [-6, -6, 8, 6], [{ size: [.4, .3, .3], count: 100, colours: [0xb9aa88] }], { seed: 3 }))
+// @ts-expect-error The break needs a distance function.
+breakGroup(brokenHouse, 4)
