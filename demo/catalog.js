@@ -43,7 +43,7 @@ const list=[
  ['arborGate','Pergola gate',timber,1.58,[choice('gate','Gate','single','single','double','none'),choice('style','Infill','board','board','picket','stake'),range('gateAngle','First leaf',0,-90,90,5,'°'),range('secondAngle','Second leaf',0,-90,90,5,'°'),range('gateHeight','Leaf height',1.04,.7,1.48,.02),range('depth','Side depth',.86,.58,1.8,.02),range('height','Clear height',2.2,1.85,3.2),range('spacing','Rafter pitch',.43,.22,.85,.01),range('gap','Paling gaps',.03,.005,.12,.005),toggle('braces','Side crosses',true)]],
  ['timberBridge','Timber bridge',timber,6.8,[choice('style','Frame','covered','covered','truss','deck'),width(2,3,.8),range('deckRise','Deck lift',.38,.12,1.6,.02),range('bay','Bay length',1.7,.75,2.4),side('railing','Railings','both'),toggle('roof','Pitched roof',true),range('trussHeight','Truss height',1.25,.7,2.2),count('supportBents','Trestles',0,0,4),toggle('stairs','Approach steps'),range('plankWidth','Plank width',.18,.1,.32,.01),range('gap','Joint gap',.012,.006,.06,.002)]],
  ['greenhouse','Greenhouse',timber,5.6,[choice('profile','Frame','gable','gable','arched','tunnel'),choice('skin','Covering','glass','glass','film'),width(3.6,10,2),range('height','Ridge height',3.35,2.7,6),range('eaveHeight','Eaves',2.3,1.7,2.95),range('bay','Bay length',1.2,.6,3),range('plinthHeight','Plinth',.32,0,.8,.02),choice('door','Door','open','open','leaf','none'),choice('doorAt','Entrance','start','start','end'),range('doorAngle','Door angle',0,0,95,1,'°'),toggle('roofVents','Roof vent'),range('ventAngle','Vent angle',0,0,45,1,'°')]],
- ['basin','Stone basin',stone,3.8,[choice('shape','Basin shape','rectangle','round','octagon','rectangle','capsule','apse'),choice('source','Fitting','jet','none','wall','jet','tap'),range('width','Width',1.8,.8,6,.05),range('depth','Water depth',.29,.12,.65,.01),range('fill','Fill',.68,0,1,.01,''),choice('stone','Stone','limestone','limestone','sandstone','slate'),range('rimWidth','Rim width',.17,.1,.24,.01),toggle('entry','Entry steps'),choice('tapAt','Tap position','side','side','start','end'),toggle('slotDrain','Slot drain'),toggle('timberCoping','Timber insets'),range('courseHeight','Course height',.25,.09,.45,.01)]],
+ ['basin','Stone basin',stone,3.8,[choice('shape','Basin shape','rectangle','round','octagon','rectangle','capsule','apse'),choice('source','Fitting','jet','none','wall','jet','tap','bowl'),range('width','Width',1.8,.8,6,.05),range('depth','Water depth',.29,.12,.65,.01),range('fill','Fill',.68,0,1,.01,''),choice('stone','Stone','limestone','limestone','sandstone','slate'),range('rimWidth','Rim width',.17,.1,.24,.01),toggle('entry','Entry steps'),choice('tapAt','Tap position','side','side','start','end'),toggle('slotDrain','Slot drain'),toggle('timberCoping','Timber insets'),range('bowlHeight','Bowl height',.62,.35,1.2,.01),range('bowlRatio','Bowl size',.6,.3,.85,.01,''),range('courseHeight','Course height',.25,.09,.45,.01)]],
  ['roundabout','Roundabout',stone,9,[count('arms','Approaches',4,3,4),range('width','Approach width',3.4,1.8,5.2,.1),range('islandRadius','Island radius',2.1,.85,3),range('laneWidth','Ring width',3.35,2.4,4.2),choice('island','Island','gravel','gravel','paved','open'),choice('markings','Markings','zebra','zebra','none'),range('cornerRadius','Corner radius',1.65,.95,2.8),range('shoulderWidth','Shoulder',.45,0,1.125,.075)]],
  ['driveway','Twin-track driveway',stone,6.4,[range('trackWidth','Track width',.62,.4,1,.02),range('trackSpacing','Track centres',1.42,1.1,2,.02),range('slabLength','Slab length',1.25,.55,2.5),range('jointGap','Joint gap',.014,.004,.04,.002),range('thickness','Thickness',.14,.07,.30,.01),range('clearance','Lift',.012,.006,.06,.002)],.56],
  ['pergola','Pergola',timber,7.8,[width(2.2,5,1.8),range('height','Clear height',2.5,2.2,3.4),bay(2.6,1.6,3.2),range('spacing','Roof spacing',.7,.28,.9,.02),choice('canopy','Canopy','none','none','cloth'),choice('fabricColor','Fabric','terracotta','terracotta','sand','ivory','sage'),range('clothSagM','Cloth sag',.22,.08,.38,.01),toggle('stonePiers','Stone piers'),side('trellis','Trellis','left'),side('plinth','Plinth','left'),choice('braces','Braces','all','all','alternate','ends','none'),{...panels[0],value:1},panels[1],range('plinthHeight','Plinth height',.5,.45,1.15)]],
@@ -140,9 +140,10 @@ export function modelOptions({kind,points,options}) {
     return rest
   }
   if(kind==='basin'){
-    const {tapAt,slotDrain,...rest}=options
+    const {tapAt,slotDrain,bowlHeight,bowlRatio,...rest}=options
     if(rest.source==='tap')rest.tapAt=tapAt
-    if(rest.source!=='jet')rest.slotDrain=slotDrain
+    if(rest.source==='bowl')Object.assign(rest,{bowlHeight,bowlRatio})
+    else if(rest.source!=='jet')rest.slotDrain=slotDrain
     return rest
   }
   if(kind==='timberBridge'&&options.style!=='covered')return {...options,roof:false}
@@ -229,7 +230,8 @@ export const visible = (field,o) => {
     if(field.key==='railing')return o.style!=='truss'
   }
   if(field.key==='tapAt')return o.source==='tap'
-  if(field.key==='slotDrain')return o.source!=='jet'
+  if(field.key==='slotDrain')return !['jet','bowl'].includes(o.source)
+  if(['bowlHeight','bowlRatio'].includes(field.key))return o.source==='bowl'
   if(o.rimWidth!==undefined&&['width','entry'].includes(field.key))return !['round','octagon'].includes(o.shape)
   if(field.key==='sidewalk')return o.profile==='street'
   if(['sidewalkWidth','sidewalkPattern'].includes(field.key))return o.profile==='street'&&o.sidewalk!=='none'

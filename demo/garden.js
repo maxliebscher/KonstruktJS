@@ -174,8 +174,9 @@ function showSpout(surface,plan) {
   const port=plan.connectors.find(c=>c.id==='spout')
   if(!port)return
   const {position:p,direction,boreDiameter}=port
-  const high=direction.y>0, y=plan.waterline[0].y
-  const radius=Math.min(.76,...plan.basin.outline.map(q=>Math.hypot(q.x-p.x,q.z-p.z)*.73))
+  const {bowl}=plan.basin
+  const high=direction.y>0, y=bowl?bowl.levelY:plan.waterline[0].y
+  const radius=bowl?bowl.radius*.6:Math.min(.76,...plan.basin.outline.map(q=>Math.hypot(q.x-p.x,q.z-p.z)*.73))
   const rise=high?Math.min(.62,radius*.65):0
   const speed=Math.sqrt(2*9.81*rise)
   const time=(speed+Math.sqrt(speed*speed+2*9.81*(p.y-y)))/9.81
@@ -194,6 +195,23 @@ function showSpout(surface,plan) {
       positions.push(...g.attributes.position.array)
       for(const k of g.index.array)indices.push(k+start)
       g.dispose()
+    }
+  }
+  if(bowl){
+    // The filled bowl and the threads that leave its level rim.
+    const merge=g=>{
+      const start=positions.length/3
+      positions.push(...g.attributes.position.array)
+      for(const k of g.index.array)indices.push(k+start)
+      g.dispose()
+    }
+    const {x,z}=bowl.center,pool=plan.waterline[0].y,drop=bowl.levelY-pool
+    merge(new T.ShapeGeometry(new T.Shape(bowl.waterline.map(p=>new T.Vector2(p.x,-p.z)))).rotateX(-Math.PI/2).translate(0,y,0))
+    for(let i=0;i<14;i++){
+      const a=Math.PI*2*i/14,c=Math.cos(a),s=Math.sin(a)
+      const at=t=>new T.Vector3(x+c*(bowl.radius+.004+.05*t),bowl.levelY+.015-drop*t*t,z+s*(bowl.radius+.004+.05*t))
+      merge(new T.TubeGeometry(new T.CatmullRomCurve3([0,.2,.45,.7,1].map(at)),8,.0045,5,false))
+      merge(new T.RingGeometry(.05,.057,18).rotateX(-Math.PI/2).translate(x+c*(bowl.radius+.054),pool+.002,z+s*(bowl.radius+.054)))
     }
   }
   const geo=new T.BufferGeometry()

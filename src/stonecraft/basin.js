@@ -61,14 +61,14 @@ function survey(points,o,ground){
   const {shape='round',stone='limestone',source='none',entry=false}=o
   if(!['round','octagon','rectangle','capsule','apse'].includes(shape))throw new RangeError('Unknown basin shape.')
   if(!Object.hasOwn(stoneColors,stone)||typeof stone!=='string')throw new RangeError('Choose limestone, sandstone or slate.')
-  if(!['none','jet','wall','tap'].includes(source))throw new RangeError('Choose none, jet, wall or tap.')
+  if(!['none','jet','wall','tap','bowl'].includes(source))throw new RangeError('Choose none, jet, wall, tap or bowl.')
   if(typeof entry!=='boolean')throw new TypeError('Choose true or false for entry steps.')
   const {tapAt='side',slotDrain=false,timberCoping=false}=o
   if(!['side','start','end'].includes(tapAt)||tapAt!=='side'&&source!=='tap')
     throw new RangeError('Choose a tap fitting for a start or end tapAt.')
   if(typeof slotDrain!=='boolean'||typeof timberCoping!=='boolean')
     throw new TypeError('Choose true or false for slotDrain and timberCoping.')
-  if(slotDrain&&source==='jet')throw new RangeError('The jet pedestal would cover the slot drain.')
+  if(slotDrain&&(source==='jet'||source==='bowl'))throw new RangeError('The centre pedestal would cover the slot drain.')
   const courseHeight=value(o.courseHeight,.25,.085,.45,'courseHeight')
   const radial=shape==='round'||shape==='octagon'
   const width=radial?length:value(o.width,1.4,.78,6,'width')
@@ -78,6 +78,9 @@ function survey(points,o,ground){
   const L=length/2-rim,W=width/2-rim
   if((shape==='capsule'&&length-width<.35-1e-8)||(shape==='apse'&&2*L-W<.25))
     throw new RangeError('Leave a straight run between basin ends or use a round basin.')
+  const bowlHeight=value(o.bowlHeight,.62,.35,1.2,'bowlHeight')
+  const bowlRadius=value(o.bowlRatio,.6,.3,.85,'bowlRatio')*Math.min(W,L)
+  if(source==='bowl'&&bowlRadius<.16)throw new RangeError('Use a wider basin or a larger bowlRatio for the raised bowl.')
   const x=vec((b.x-a.x)/length,0,(b.z-a.z)/length), z=vec(-x.z,0,x.x)
   const center=vec((a.x+b.x)/2,0,(a.z+b.z)/2)
   const at=(s,t,y)=>center.clone().addScaledVector(x,s).addScaledVector(z,t).setY(y)
@@ -123,7 +126,7 @@ function survey(points,o,ground){
   if(base< -1e5||top+1.5>1e5||floor-base>6)throw new RangeError('Move the basin onto a level terrace.')
   const tone=stoneColors[stone]
   return {x,z,at,edges,ring,base,floor,top,contact,shape,source,entry,stone,tone,
-    length,width,depth,fill,rim,L,W,front,rear,centreX,halfStep,steps,tapAt,slotDrain,timberCoping,courseHeight}
+    length,width,depth,fill,rim,L,W,front,rear,centreX,halfStep,steps,tapAt,slotDrain,timberCoping,courseHeight,bowlHeight,bowlRadius}
 }
 
 const centreOf=points=>points.reduce((p,q)=>p.add(q),vec(0,0,0)).divideScalar(points.length)
@@ -191,6 +194,34 @@ function solid(m,role,colour,lo,hi,material='stone'){
     for(const [i,p] of hi.entries()){
       const j=(i+1)%hi.length
       face(batch,p,hi[j],lo[j],lo[i],p.distanceTo(hi[j]),p.y-lo[i].y,.88)
+    }
+  })
+}
+
+// Revolve a closed stone profile of [radius, height] pairs about an upright
+// axis. Shallow turns share a normal, sharper ones keep a crisp arris.
+function turned(m,role,colour,profile,at,sides){
+  const cuts=profile.slice(1).map(([r,y],j)=>{
+    const dr=r-profile[j][0],dy=y-profile[j][1],d=Math.hypot(dr,dy)
+    return {n:[dy/d,-dr/d],d}
+  })
+  const blend=(a,b)=>{
+    if(!b||a.n[0]*b.n[0]+a.n[1]*b.n[1]<.8)return a.n
+    const x=a.n[0]+b.n[0],y=a.n[1]+b.n[1],d=Math.hypot(x,y)
+    return [x/d,y/d]
+  }
+  const centre=at(0,0,0)
+  return m.add(role,'stone',colour,{center:xyz(at(0,0,profile[0][1]))},batch=>{
+    let run=0
+    for(const [j,cut] of cuts.entries()){
+      const rows=[[profile[j],blend(cut,cuts[j-1])],[profile[j+1],blend(cut,cuts[j+1])]].map(([[r,y],[nr,ny]],e)=>
+        Array.from({length:sides+1},(_,i)=>{
+          const a=tau*(i%sides)/sides,out=at(Math.cos(a),Math.sin(a),0).sub(centre)
+          const p=at(r*Math.cos(a),r*Math.sin(a),y)
+          return batch.vertex(p,out.multiplyScalar(nr).setY(ny),tau*Math.max(r,.05)*i/sides,run+e*cut.d,.9+.1*ny)
+        }))
+      for(let i=0;i<sides;i++)batch.quad(rows[0][i],rows[1][i],rows[1][i+1],rows[0][i+1])
+      run+=cut.d
     }
   })
 }
@@ -278,6 +309,29 @@ function fittings(m,f) {
     return [foot.map(xyz)]
   }
 
+  if(source==='bowl'){
+    // One turned foot carries a hollow bowl. The rim is level, so water
+    // that fills it spills evenly into the basin below.
+    const R=f.bowlRadius,rimY=top+f.bowlHeight,wall=Math.min(.055,R*.16)
+    const body=Math.min(.32,R*.5,f.bowlHeight*.55),foot=Math.min(.34,R*.55),seat=rimY-body
+    const mid=(s,t,y)=>at(u+s,t,y),sides=m.full?36:12,arc=m.full?8:3
+    const base=top+.02,stem=seat-base
+    turned(m,'bowl-pedestal',tone,[[0,floor],[foot,floor],[foot,base],[foot*.84,base+stem*.1],[foot*.62,base+stem*.2],
+      [foot*.46,base+stem*.4],[foot*.44,base+stem*.6],[foot*.58,base+stem*.82],[foot*.8,base+stem*.94],[foot*.8,seat],[0,seat]],mid,sides)
+    const curve=(r0,r1,y0,y1)=>Array.from({length:arc+1},(_,i)=>{
+      const a=i*Math.PI/2/arc
+      return [r0+(r1-r0)*Math.sin(a),y1-(y1-y0)*Math.cos(a)]
+    })
+    const lip=wall*.9,inner=R-wall,dish=seat+wall
+    turned(m,'bowl',tone,[[0,seat],...curve(foot*.66,R-.012,seat,rimY-lip),[R,rimY-lip],[R,rimY-.008],[R-.008,rimY],
+      ...curve(0,inner,dish,rimY).reverse()],mid,sides)
+    const levelY=rimY-.012,water=inner*Math.sqrt(1-((rimY-levelY)/(rimY-dish))**2)
+    const pipeAt=y=>at(u,0,y)
+    pipe([pipeAt(dish-.01),pipeAt(rimY+.075)],up,Math.min(.06,R*.16))
+    f.bowl={center:xyz(pipeAt(levelY)),levelY,radius:R,
+      waterline:Array.from({length:24},(_,i)=>xyz(mid(Math.cos(tau*i/24)*water,Math.sin(tau*i/24)*water,levelY)))}
+    return [Array.from({length:24},(_,i)=>xyz(mid(Math.cos(tau*i/24)*foot,Math.sin(tau*i/24)*foot,floor)))]
+  }
   if(source==='tap'&&f.tapAt!=='side'){
     // A compact pedestal on the end stone. The support stays within the
     // annular coping even on a narrow semicircular end.
@@ -413,7 +467,7 @@ export function buildBasin(kind,points,options={},heightAt=()=>0){
   const holes=fittings(model,f)
   const areaM2=area(wet)-holes.reduce((sum,h)=>sum+area(h),0)
   plan.basin={shape,stone,source,center:xyz(at(0,0,floor)),depth,fill,rimWidth:rim,outline:wet,holes,
-    courses,timberCoping:f.timberCoping,...(source==='tap'?{tapAt:f.tapAt}:{}),...(drain?{drain}:{}),
+    courses,timberCoping:f.timberCoping,...(source==='tap'?{tapAt:f.tapAt}:{}),...(drain?{drain}:{}),...(f.bowl?{bowl:f.bowl}:{}),
     area:areaM2,volume:areaM2*depth*fill}
   if(fill)plan.waterline=createBasinWater(plan).waterline
   return model.compile()

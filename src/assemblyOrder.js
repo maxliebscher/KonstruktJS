@@ -52,7 +52,7 @@ const stages = {
   roundabout:['carriageway','island-kerb gutter','kerb island','shoulder crosswalk'],
   driveway:['driveway-slab'],
   basin:['basin-floor','drain-cheek drain-end drain-invert','drain-bar basin-wall entry-step wall-pier',
-    'coping timber-coping back-stone jet-pedestal','tap-base jet-cap back-crest spout-stone',
+    'coping timber-coping back-stone jet-pedestal bowl-pedestal','tap-base jet-cap back-crest spout-stone bowl',
     'tap-post wall-cornice pier-cap','tap-cap tap-collar','spout','tap-stem','tap-handle'],
   drain:['channel-bed','channel-wall','grate slot-cover gravel-fill'],
   revetment:['pile','lagging','wale','bolt','cap'],
