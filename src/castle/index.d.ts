@@ -31,6 +31,23 @@ export class Stonework {
   geometries(): Map<string, BufferGeometry>
   toGroup(materials: Readonly<Record<string, Material>>): Group
 }
+export interface FacingOptions {
+  /** Range along the wall, the whole map by default. */
+  u?: [number, number]; v: [number, number]
+  /** Stones are cut at the rectangle around each opening. */
+  openings?: Pick<WallOpening, 'u' | 'v' | 'w' | 'h'>[]
+  inside?: (u: number, v: number) => boolean
+  course?: [number, number]; length?: [number, number]; fill?: [number, number]; keep?: number; proud?: [number, number]
+  /** Linear RGB. */
+  colors?: number[][]; seed?: number
+}
+type FacingMap = Pick<WallMap, 'length' | 'normal' | 'tangent'> & ((u: number, v: number, d?: number) => number[])
+export class StoneFacing {
+  readonly count: number
+  lay(map: FacingMap, options: FacingOptions): number
+  stone(map: FacingMap, u: number, v: number, w: number, h: number, d: number, tone: number[], random?: () => number): void
+  geometry(): BufferGeometry
+}
 export function planeMap(from: PlanPoint, to: PlanPoint, options?: { slope?: number }): WallMap
 export function roundMap(centre: PlanPoint, radius: number, from?: number, to?: number, options?: { batter?: ((v: number) => number) | null; segment?: number }): WallMap
 export function clockwise(outline: PlanPoint[]): number[][]
