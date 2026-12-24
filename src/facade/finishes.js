@@ -20,18 +20,21 @@ function texture(data, size, repeat, srgb) {
   return t
 }
 /** `paint(u, v)` returns [r, g, b, height in metres, roughness] for one repeating tile of w x h metres. */
-export function tileMaps(size, w, h, paint) {
+export function tileMaps(size, w, h, paint) { const steps = tileSteps(size, w, h, paint); let r = steps.next(); while (!r.done) r = steps.next(); return r.value }
+/** The same as a generator that pauses after every `rows` rows, so that a page can go on drawing meanwhile. Returns the maps. */
+export function* tileSteps(size, w, h, paint, rows = 16) {
+  if (!(rows >= 1)) throw new RangeError('rows must be at least one')
   const color = new Uint8Array(size * size * 4), height = new Float32Array(size * size), rough = new Uint8Array(size * size * 4), normal = new Uint8Array(size * size * 4)
-  for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) {
+  for (let j = 0; j < size; j++) { if (j && j % rows === 0) yield; for (let i = 0; i < size; i++) {
     const k = j * size + i, [r, g, b, z, q] = paint((i + .5) / size, (j + .5) / size)
     const o = k * 4; color[o] = clamp(r, 0, 255); color[o + 1] = clamp(g, 0, 255); color[o + 2] = clamp(b, 0, 255); height[k] = z
     rough[o] = color[o + 3] = rough[o + 3] = 255; rough[o + 1] = clamp(q) * 255
-  }
+  } }
   const z = (i, j) => height[((j + size) % size) * size + (i + size) % size]
-  for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) {
+  for (let j = 0; j < size; j++) { if (j && j % rows === 0) yield; for (let i = 0; i < size; i++) {
     const dx = (z(i - 1, j) - z(i + 1, j)) * size / (2 * w), dy = (z(i, j - 1) - z(i, j + 1)) * size / (2 * h), l = Math.hypot(dx, dy, 1)
     const o = (j * size + i) * 4; normal[o] = dx / l * 127 + 128; normal[o + 1] = dy / l * 127 + 128; normal[o + 2] = 127 / l + 128; normal[o + 3] = 255
-  }
+  } }
   const repeat = [1 / w, 1 / h]
   return { map: texture(color, size, repeat, true), normalMap: texture(normal, size, repeat), roughnessMap: texture(rough, size, repeat), roughness: 1 }
 }

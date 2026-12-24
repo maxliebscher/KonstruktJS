@@ -103,6 +103,8 @@ export function createFacadeFinishes(options?: { brick?: number; mortar?: number
 export function createAshlar(options?: { stone?: number | string; stones?: readonly { color: number | string; share: number }[]; course?: number; length?: readonly [number, number]; joint?: number; variation?: number; relief?: number; roughness?: number; seed?: number }): MeshStandardMaterial
 /** Repeating colour, normal and roughness maps from one function; it returns [r, g, b, height in metres, roughness] with r, g, b from 0 to 255. */
 export function tileMaps(size: number, width: number, height: number, paint: (u: number, v: number) => readonly number[]): { map: Texture; normalMap: Texture; roughnessMap: Texture; roughness: number }
+/** `tileMaps` as a generator that pauses after every `rows` rows (16) and returns the maps. */
+export function tileSteps(size: number, width: number, height: number, paint: (u: number, v: number) => readonly number[], rows?: number): Generator<undefined, ReturnType<typeof tileMaps>, void>
 /** Repeating value noise from 0 to 1 with n cells per tile. */
 export function noiseField(seed: number): (u: number, v: number, n: number) => number
 

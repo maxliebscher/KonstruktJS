@@ -131,3 +131,9 @@ test('noise fields repeat after one tile, also for negative places, and keep the
   const n = F.noiseField(5); for (const k of [1, 2, 7, 61, 90]) for (const [x, y] of [[.13, .77], [.999, .001], [.5, .5]]) assert.ok(Math.abs(n(x, y, k) - n(x - 3, y - 2, k)) < 1e-9)
   let s = 0; for (let i = 0; i < 4000; i++) for (const k of [1, 2, 7, 16, 61, 64, 90]) s += n(i * .0137 - 20, i * .0071 - 9, k) * (i % 7 + 1); assert.ok(Math.abs(s - 60387.852847928) < 1e-6)
 })
+
+test('a tile painted in steps equals one painted at once', () => {
+  const n = F.noiseField(3), paint = (u, v) => { const f = n(u, v, 9); return [f * 255, f * 200, f * 90, f * .01, f] }, whole = F.tileMaps(48, 2, 1, paint), steps = F.tileSteps(48, 2, 1, paint, 10); let pauses = 0, r = steps.next(); while (!r.done) { pauses++; r = steps.next() }
+  assert.equal(pauses, 8); for (const k of ['map', 'normalMap', 'roughnessMap']) assert.deepEqual(r.value[k].image.data, whole[k].image.data); assert.equal(r.value.roughness, whole.roughness)
+  assert.throws(() => F.tileSteps(8, 1, 1, paint, 0).next(), RangeError)
+})
