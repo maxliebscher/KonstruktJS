@@ -2,7 +2,7 @@
 
 `konstruktjs/facade` builds the recurring parts of brick and stone fronts from the sixteenth to the early twentieth century: scrolled gables, volutes, obelisks, balustrades, quoins, cornices, columns, shell and strapwork ornament, stone cross windows, dormers and chimneys. It is a separate entry point, so garden scenes do not load it.
 
-Run `npm run dev` and open `/facade.html` to see one made-up bay with every part, `/facade.html?bay=gothic` for the pointed ones `/facade.html?bay=chapel` for the larger parts of `konstruktjs/gothic` or `/facade.html?bay=glass` for painted windows.
+Run `npm run dev` and open `/facade.html` to see one made-up bay with every part, `/facade.html?bay=gothic` for the pointed ones `/facade.html?bay=chapel` for the larger parts of `konstruktjs/gothic` `/facade.html?bay=glass` for painted windows or `/facade.html?bay=farm` for joinery and a gateway.
 
 ## Quick start
 
@@ -59,6 +59,35 @@ F.ledge(mesh, gate, 0, gate.length, 8, F.profiles.cornice())
 ```js
 const ashlar = F.createAshlar({ stone: '#cfbf9f', stones: [{ color: '#c79f63', share: .08 }], course: .4 })
 ```
+
+## Joinery
+
+Plain houses need timber windows, shutters and doors rather than stone lights. They fit the same openings.
+
+```js
+const window = { s: 2, y: 1, w: 1, h: 1.4 }
+F.casement(mesh, front, window, { rows: 2 })
+F.shutters(mesh, front, window, { open: [174, 120], style: 'boards', pattern: 'chevron' })
+F.boardDoor(mesh, front, { s: 4, y: 0, w: 1.2, h: 2.4, head: 'round' }, { open: 35 })
+```
+
+- `casement` builds a frame, `wings` below a transom, glazing bars and a curtain. `open` turns the wings into the room.
+- `shutters` and `boardDoor` take the leaf styles `boards`, `panel` and `louvre`. `pattern` paints a `cross`, a `chevron` or `bands` on both faces. Angles are in degrees.
+- `hingedFrame` is the plane of a turned leaf. Use it to hang leaves of your own.
+- The zones `shutter` and `stripe` have no default finish.
+
+## Gate piers and wrought iron
+
+```js
+for (const s of [1, 5]) F.gatePier(mesh, front, s, 0, { width: .8, height: 3.6 })
+F.ironGate(mesh, front, 1.4, 4.6, 0, { height: 2.1, crown: 'swept', open: [70, 0] })
+```
+
+- `gatePier` stands free: moulded base, shaft with sunk panels, neck, frieze, spreading cap, pedestal and ball. `height` is the top of the cap. `trim` is the zone of the mouldings.
+- `ironGate` fills the space between two points with one or two leaves. `crown` is `flat`, `swept` or `arched` and `rows` the number of scroll bands above the bottom rail. The C-scrolls are instanced.
+- `ironStrap` bends a flat bar along any line, `scrollLine` returns the points of a scroll.
+
+`/facade.html?bay=farm` shows a small farmhouse behind such a gate.
 
 ## Gothic parts
 

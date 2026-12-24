@@ -97,6 +97,21 @@ export function piercedParapet(mesh: FacadeMesh, frame: Frame, s0: number, s1: n
 export function balcony(mesh: FacadeMesh, frame: Frame, s0: number, s1: number, y: number, options?: { depth?: number; slab?: number; height?: number; consoles?: number; console?: { width?: number; height?: number }; baluster?: 'turned' | 'colonnette'; pitch?: number; zone?: Zone; detail?: Detail }): void
 export function billets(mesh: FacadeMesh, frame: Frame, path: readonly FrontPoint[], options?: Placed & { width?: number; pitch?: number; depth?: number; closed?: boolean }): void
 
+export type LeafStyle = 'boards' | 'panel' | 'louvre'
+export interface LeafOptions { style?: LeafStyle; thickness?: number; board?: number; pattern?: 'cross' | 'chevron' | 'bands' | null; zone?: Zone; stripe?: Zone; iron?: Zone }
+/** Plane of a leaf that hangs at s and has turned `angle` degrees out of the wall. `side` is 1 for a hinge on the left. */
+export function hingedFrame(frame: Frame, s: number, y: number, options: { width: number; side?: 1 | -1; angle?: number; d?: number }): Frame
+export function boardLeaf(mesh: FacadeMesh, frame: Frame, width: number, height: number, options?: LeafOptions & { side?: 1 | -1 }): void
+/** `open` in degrees: 0 is closed, about 176 flat against the wall. */
+export function shutters(mesh: FacadeMesh, frame: Frame, opening: Opening, options?: LeafOptions & { open?: number | readonly [number, number]; leaves?: 1 | 2; d?: number }): void
+export function casement(mesh: FacadeMesh, frame: Frame, opening: Opening, options?: { d?: number; wings?: number; transom?: number; rows?: number; cols?: number; open?: number; frameWidth?: number; bar?: number; sash?: Zone; glass?: Zone; room?: Zone; curtain?: Zone | null; drawn?: number }): void
+export function boardDoor(mesh: FacadeMesh, frame: Frame, opening: Opening, options?: LeafOptions & { d?: number; leaves?: 1 | 2; hinge?: 'left' | 'right'; open?: number; glass?: Zone; sash?: Zone; room?: Zone }): void
+export function gatePier(mesh: FacadeMesh, frame: Frame, s: number, y: number, options?: { width?: number; height?: number; d?: number; base?: number; cap?: number; ball?: number; panel?: boolean; zone?: Zone; trim?: Zone }): void
+export function scrollLine(cx: number, cy: number, r0: number, r1: number, start: number, turns: number, n?: number): [number, number][]
+export function ironStrap(mesh: FacadeMesh, frame: Frame, line: readonly FrontPoint[], options?: Placed & { width?: number; depth?: number; closed?: boolean }): void
+/** `rise` is the height the crown gains or loses towards the middle. */
+export function ironGate(mesh: FacadeMesh, frame: Frame, s0: number, s1: number, y: number, options?: Placed & { height?: number; rise?: number; crown?: 'flat' | 'swept' | 'arched'; leaves?: 1 | 2; open?: number | readonly [number, number]; pitch?: number; bar?: number; band?: number; rows?: number; volutes?: boolean }): void
+
 /** Colours are sRGB hex values. */
 export function createFacadeFinishes(options?: { brick?: number; mortar?: number; stone?: number; plinth?: number; slate?: number; metal?: number; wood?: number; sash?: number; variation?: number; size?: number; seed?: number }): { materials: Record<string, MeshStandardMaterial>; dispose(): void }
 /** Coursed ashlar computed in the shader, without repetition. `share` is the part of all blocks cut from another stone. Needs UVs in metres and `WebGLRenderer`. */
