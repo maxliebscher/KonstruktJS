@@ -1,12 +1,12 @@
 import type { BufferGeometry, Color, Group, Material, Matrix4, Vector3 } from 'three'
 
 export type RoofPoint = readonly [number, number, number] | readonly number[]
-export type TileKind = 'beaver' | 'diamond' | 'square'
+export type TileKind = 'beaver' | 'diamond' | 'square' | 'roman' | 'hollow'
 export type RoofZone = 'tile' | 'slate' | 'bed' | 'mortar' | (string & {})
 export interface RoofPalette { base: number[]; old: number[]; fresh: number[]; oldShare: number; freshShare: number }
-export const roofPalettes: { clay: RoofPalette; slate: RoofPalette }
-/** `width` is the spacing along a course, `gauge` the visible height of one, metres. */
-export const tileKinds: Readonly<Record<TileKind, { width: number; gauge: number; length: number; zone: RoofZone; palette: RoofPalette; jitter: number; make(low?: boolean, head?: number): BufferGeometry }>>
+export const roofPalettes: { clay: RoofPalette; roman: RoofPalette; slate: RoofPalette }
+/** `width` is the spacing along a course, `gauge` the visible height of one, metres. `bond` shifts every other course by a share of the width, half by default. */
+export const tileKinds: Readonly<Record<TileKind, { width: number; gauge: number; length: number; zone: RoofZone; palette: RoofPalette; jitter: number; bond?: number; rise?: number; make(low?: boolean, head?: number): BufferGeometry }>>
 
 export class TileRoof {
   constructor(options?: { detail?: 'full' | 'low' })

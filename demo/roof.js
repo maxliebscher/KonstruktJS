@@ -3,7 +3,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { TileRoof } from 'konstruktjs/roof'
 
-/** A hipped house with a wing, a slate shed, a bell roof and a cone. */
+/** A hipped house with a wing, a slate shed, a bell roof, a cone and two sheds under pans and covers. */
 export function sampleRoofs() {
   const roof = new TileRoof(), e = 3, t = 6.4
   // Main roof, 9 x 6 m with hips at both ends. A wing cuts into the front.
@@ -15,6 +15,7 @@ export function sampleRoofs() {
   roof.plane([[-10, 2.4, 2.4], [-5.8, 2.4, 2.4], [-5.8, 4, 0], [-10, 4, 0]], { kind: 'diamond' }); roof.plane([[-5.8, 2.4, -2.4], [-10, 2.4, -2.4], [-10, 4, 0], [-5.8, 4, 0]], { kind: 'square' })
   roof.turned([[1.9, 0], [1.45, .5], [1.2, 1.2], [.95, 2], [.45, 2.8], [.05, 4.2]], { centre: [7.4, e, 0], sides: 8, ribs: true })
   roof.turned([[1.8, 0], [.05, 2.9]], { centre: [11.6, e, 0], seed: 8 })
+  roof.plane([[-9.6, 1.9, 7.4], [-6.2, 1.9, 7.4], [-6.2, 3.1, 4.4], [-9.6, 3.1, 4.4]], { kind: 'roman', seed: 11 }); roof.plane([[4, 1.9, 7.4], [7.6, 1.9, 7.4], [7.6, 3.1, 4.4], [4, 3.1, 4.4]], { kind: 'hollow', seed: 12 })
   return roof
 }
 
@@ -30,6 +31,7 @@ scene.add(sun, sampleRoofs().toGroup({ tile: plain(0xffffff), slate: plain(0xfff
 const wall = new THREE.MeshStandardMaterial({ color: 0xcfc5b2, roughness: 0.95 }), body = (g, x, y, z) => { const m = new THREE.Mesh(g, wall); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; scene.add(m) }
 body(new THREE.BoxGeometry(8.4, 3, 5.4), 0, 1.5, 0); body(new THREE.BoxGeometry(2.7, 3, 2), 0, 1.5, 3.5); body(new THREE.BoxGeometry(3.9, 2.4, 4.4), -7.9, 1.2, 0)
 body(new THREE.CylinderGeometry(1.6, 1.6, 3, 8).rotateY(Math.PI / 8), 7.4, 1.5, 0); body(new THREE.CylinderGeometry(1.6, 1.6, 3, 40), 11.6, 1.5, 0)
+for (const x of [-7.9, 5.8]) body(new THREE.BoxGeometry(3, 1.85, 2.5), x, 0.925, 5.9)
 const gable = new THREE.Shape([[-1.35, 3], [1.35, 3], [0, 4.7]].map(p => new THREE.Vector2(...p))); body(new THREE.ExtrudeGeometry(gable, { depth: 0.1, bevelEnabled: false }), 0, 0, 4.4)
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(80, 80).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x9a9f8c, roughness: 1 })); ground.receiveShadow = true; scene.add(ground)
 const near = new URLSearchParams(location.search).get('view') === 'near'

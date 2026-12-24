@@ -68,3 +68,17 @@ test('Tile heads end at the ridge', () => {
     assert.ok(box.max.y < 6.06 && box.max.y > 5.8, kind + ' ends at ' + box.max.y)
   }
 })
+test('Pans and covers lie in straight files, also round an axis', () => {
+  for (const kind of ['roman', 'hollow']) {
+    const K = tileKinds[kind], roof = new TileRoof(); roof.plane(slope, { kind })
+    assert.ok(Math.abs(roof.tiles / (6 * Math.hypot(3, 3) / K.width / K.gauge) - 1) < 0.1)
+    assert.equal(new Set(places(roof, kind).map(p => Math.round(p.x / K.width))).size, Math.floor(6 / K.width + 0.2) + 1)
+    const ring = new TileRoof(); ring.turned([[8, 0], [5, 1.2]], { kind })
+    const n = Math.round(8 * 2 * Math.PI / K.width), files = places(ring, kind).map(p => (Math.atan2(-p.z, p.x) / 6.283185307 * n + n) % 1)
+    assert.ok(files.length > n * 5 && files.every(f => Math.abs(f - 0.5) < 0.01))
+    const g = roof.instances.get(kind).geometry
+    assert.ok([...g.attributes.normal.array, ...g.attributes.color.array].every(Number.isFinite))
+    const low = new TileRoof({ detail: 'low' }); low.plane(slope, { kind })
+    assert.ok(low.instances.get(kind).geometry.attributes.position.count < g.attributes.position.count * 0.6)
+  }
+})

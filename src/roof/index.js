@@ -26,6 +26,7 @@ function soup(points) {
 /** Colours of a roof: most tiles from `base`, some weathered (`old`), a few replaced (`fresh`). */
 export const roofPalettes = {
   clay: { base: [0x8a4d38, 0x95553d, 0x7f4735, 0x9b5b42, 0x7a4334, 0x8d5140], old: [0x5f3f34, 0x6b5142, 0x72604c], fresh: [0xad6343, 0xb27050], oldShare: 0.1, freshShare: 0.02 },
+  roman: { base: [0xa8714f, 0xb58060, 0x9c6849, 0xbd8f6d, 0xad7d5f, 0xa1755a], old: [0x7d6551, 0x8c7a62, 0x6f6252, 0x97866c], fresh: [0xc07a52, 0xc78e66], oldShare: 0.28, freshShare: 0.04 },
   slate: { base: [0x676b6c, 0x6f7272, 0x5f6364, 0x767873], old: [0x53575a, 0x5f5e58], fresh: [0x8d918f, 0x9a9b96], oldShare: 0.2, freshShare: 0.05 }
 }
 function tint(set, r) {
@@ -70,17 +71,6 @@ function diamond({ size = 0.4, thickness = 0.005, head } = {}) {
 }
 const squareSlab = head => slab([[-0.198, 0.4], [-0.198, 0], [0.198, 0], [0.198, 0.4]], 0.005, 0.011, 0.4, 0.26, head)
 
-/** `width` is the spacing along a course, `gauge` the visible height of one, `length` the whole tile. */
-export const tileKinds = {
-  beaver: { width: 0.18, gauge: 0.167, length: 0.37, zone: 'tile', palette: roofPalettes.clay, jitter: 0.012, make: (low, head) => beaverTail({ steps: low ? 2 : 6, head }) },
-  diamond: { width: 0.53, gauge: 0.265, length: 0.8 * Math.SQRT1_2, zone: 'slate', palette: roofPalettes.slate, jitter: 0.004, make: (low, head) => diamond({ head }) },
-  square: { width: 0.4, gauge: 0.25, length: 0.4, zone: 'slate', palette: roofPalettes.slate, jitter: 0.004, make: (low, head) => squareSlab(head) }
-}
-// Heads are cut in steps, so that a roof needs few different tiles.
-const STEP = 0.02
-const inside = (poly, x, y) => poly.reduce((v, a, i) => { const b = poly[(i + 1) % poly.length]; return a[1] > y !== b[1] > y && x < a[0] + (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) ? !v : v }, false)
-const kindOf = name => { if (!Object.hasOwn(tileKinds, name)) throw new RangeError('Unknown tile kind: ' + name); return tileKinds[name] }
-
 // Tapered half pipe along +y, its wide mouth at y = 0, back towards +z.
 function hollow({ length = 0.4, wide = 0.105, narrow = 0.085, thickness = 0.014, steps = 8 } = {}) {
   const out = [], ring = (r, y) => Array.from({ length: steps + 1 }, (_, i) => { const a = Math.PI * (1.04 - i / steps * 1.08); return [Math.cos(a) * r, y, Math.sin(a) * r * 0.86] })
@@ -89,6 +79,50 @@ function hollow({ length = 0.4, wide = 0.105, narrow = 0.085, thickness = 0.014,
   const g = soup(out)
   return g.setAttribute('color', new BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(1), 3))
 }
+const joined = (...parts) => {
+  const g = new BufferGeometry()
+  for (const k of ['position', 'normal', 'color']) g.setAttribute(k, new Float32BufferAttribute(parts.flatMap(p => [...p.attributes[k].array]), 3))
+  return g
+}
+const DARK = 0.45
+// Darkens a tile above its gauge, where the next course lies on it.
+function shaded(g, gauge) {
+  const p = g.attributes.position, c = g.attributes.color
+  for (let i = 0; i < p.count; i++) if (p.getY(i) > gauge) c.setXYZ(i, DARK, DARK, DARK)
+  return g
+}
+// One pan with the cover over its joint. Pans are flat with raised edges (`flat`) or hollow like the covers.
+function panAndCover({ width, length, gauge, head = length, flat, low }) {
+  const half = width / 2 - 0.004, lean = y => 0.03 * (1 - y / length), steps = low ? 4 : 8, w = y => half * (1 - 0.1 * y / length), out = []
+  const section = flat
+    ? low ? [[-1, 0.034], [-0.86, 0.014], [0.86, 0.014], [1, 0.034]] : [[-1, 0], [-1, 0.04], [-0.9, 0.04], [-0.86, 0.016], [0.86, 0.016], [0.9, 0.04], [1, 0.04], [1, 0]]
+    : Array.from({ length: steps + 1 }, (_, i) => { const u = i / steps * 2 - 1; return [u, 0.062 * u * u + 0.008] })
+  const P = ([u, z], y) => [u * w(y), y, z + lean(y)]
+  for (let i = 0; i + 1 < section.length; i++) {
+    const a = section[i], b = section[i + 1], [p, q, s, t] = [P(a, 0), P(b, 0), P(b, head), P(a, head)]
+    out.push(p, q, s, p, s, t, [p[0], 0, p[2] - 0.018], [q[0], 0, q[2] - 0.018], q, [p[0], 0, p[2] - 0.018], q, p)
+  }
+  const pan = soup(out)
+  pan.setAttribute('color', new Float32BufferAttribute(new Float32Array(pan.attributes.position.count * 3).fill(0.9), 3))
+  const cover = hollow({ length: head, wide: width * 0.31, narrow: width * (0.31 - 0.07 * head / length), steps })
+  cover.applyMatrix4(X(-0.03 / length * 1.1).setPosition(width / 2, 0.012, flat ? 0.034 : 0.044))
+  return shaded(joined(pan, cover), gauge)
+}
+
+/** `width` is the spacing along a course, `gauge` the visible height of one, `length` the whole tile. `bond` is the shift of every other course. */
+export const tileKinds = {
+  beaver: { width: 0.18, gauge: 0.167, length: 0.37, zone: 'tile', palette: roofPalettes.clay, jitter: 0.012, make: (low, head) => beaverTail({ steps: low ? 2 : 6, head }) },
+  diamond: { width: 0.53, gauge: 0.265, length: 0.8 * Math.SQRT1_2, zone: 'slate', palette: roofPalettes.slate, jitter: 0.004, make: (low, head) => diamond({ head }) },
+  square: { width: 0.4, gauge: 0.25, length: 0.4, zone: 'slate', palette: roofPalettes.slate, jitter: 0.004, make: (low, head) => squareSlab(head) },
+  // Mediterranean roofs in straight files: flat pans with raised edges, or hollow tiles above and below.
+  roman: { width: 0.27, gauge: 0.34, length: 0.42, zone: 'tile', palette: roofPalettes.roman, jitter: 0.01, bond: 0, rise: 0.045, make: (low, head) => panAndCover({ width: 0.27, length: 0.42, gauge: 0.34, head, flat: true, low }) },
+  hollow: { width: 0.22, gauge: 0.32, length: 0.42, zone: 'tile', palette: roofPalettes.roman, jitter: 0.014, bond: 0, rise: 0.045, make: (low, head) => panAndCover({ width: 0.22, length: 0.42, gauge: 0.32, head, flat: false, low }) }
+}
+// Heads are cut in steps, so that a roof needs few different tiles.
+const STEP = 0.02
+const inside = (poly, x, y) => poly.reduce((v, a, i) => { const b = poly[(i + 1) % poly.length]; return a[1] > y !== b[1] > y && x < a[0] + (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) ? !v : v }, false)
+const kindOf = name => { if (!Object.hasOwn(tileKinds, name)) throw new RangeError('Unknown tile kind: ' + name); return tileKinds[name] }
+
 /** Collects tiles as instances and the closed surface below them. */
 export class TileRoof {
   constructor({ detail = 'full' } = {}) {
@@ -133,7 +167,7 @@ export class TileRoof {
       flat.forEach((a, i) => { const b = flat[(i + 1) % flat.length]; if (a[1] > level !== b[1] > level) cuts.push(a[0] + (b[0] - a[0]) * (level - a[1]) / (b[1] - a[1])) })
       cuts.sort((a, b) => a - b)
       for (let c = 0; c + 1 < cuts.length; c += 2) {
-        const shift = row % 2 * 0.5, from = Math.ceil(cuts[c] / W - shift - 0.2), to = Math.floor(cuts[c + 1] / W - shift + 0.2)
+        const shift = row % 2 * (K.bond ?? 0.5), from = Math.ceil(cuts[c] / W - shift - 0.2), to = Math.floor(cuts[c + 1] / W - shift + 0.2)
         for (let i = from; i <= to; i++) {
           const x = (i + shift) * W
           if (skip?.(x, y)) continue
@@ -141,7 +175,7 @@ export class TileRoof {
           const p = low.clone().addScaledVector(h, x + r.range(-1, 1) * 0.002).addScaledVector(s, y - 0.035 + r.range(-0.5, 0.5) * K.jitter).addScaledVector(n, 0.004 + dip)
           const m = turn.clone().multiply(Z(r.range(-1, 1) * K.jitter)).multiply(X(-r() * K.jitter * 0.7)).setPosition(p)
           // Short heads at ridges and hips, or they would come out on the other side.
-          let head = top - y + 0.035
+          let head = top - y + 0.035 - (K.rise ?? 0)
           if (kind !== 'diamond' && [-0.5, 0.5].some(k => !inside(flat, x + k * W, y - 0.035 + K.length))) head = Math.min(head, G + 0.04)
           this.#tile(kind, head, m, tint(palette ?? K.palette, r))
         }
@@ -196,9 +230,9 @@ export class TileRoof {
     }
     const full = span > 6.28
     for (let row = 0; row * K.gauge < total - 0.05; row++) {
-      const { R, y, slope } = point(Math.max(0, row * K.gauge - 0.03)), n = Math.max(3, Math.round(R * span / K.width)), squeeze = R * span / n / K.width
+      const { R, y, slope } = point(Math.max(0, row * K.gauge - 0.03)), n = Math.max(3, Math.round((K.bond === 0 ? profile[0][0] : R) * span / K.width)), squeeze = R * span / n / K.width
       for (let i = 0; i < n; i++) {
-        const a = from + (i + 0.5 + row % 2 * 0.5) / n * span
+        const a = from + (i + 0.5 + row % 2 * (K.bond ?? 0.5)) / n * span
         if (!full && a > to) continue
         const turn = sides ? from + (Math.floor((a - from) / facet) + 0.5) * facet : a, rr = R * flat(a)
         const m = Y(turn + Math.PI / 2).multiply(X(slope - Math.PI / 2 + r.range(-0.012, 0.008))).multiply(Z(r.range(-0.012, 0.012)))
