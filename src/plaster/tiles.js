@@ -72,12 +72,14 @@ const work = {
     f.scatter(30, (x, y) => press(f, x, y, f.r.range(.08, .13), .045, f.r.bell(), { ridge: .0009, drag: .0002, tilt: f.r.bell() * .0008, hard: .75 })); f.sand(.00025).fbm(5, 4, .05, f.tone)
   },
   trowelDrawn(f) {
-    // Thrown mortar drawn off with the blade of the trowel, now this way, now that: long soft pulls, torn where the blade caught, low spots still raw.
-    const tear = new Float32Array(f.n * f.n); f.fbm(5, 3, .0036); rough(f, .0016, 70); f.scatter(5200, (x, y) => { const a = f.r.range(.0014, .0055); f.drop(x, y, a * f.r.range(1, 1.7), a, f.r() * 3, a * .5, .85) }); f.noise(70, 70, 1, tear).noise(190, 190, .8, tear)
-    for (const [n, hard] of [[40, .8], [20, .7]]) f.scatter(n, (x, y) => press(f, x, y, f.r.range(.13, .3), f.r.range(.05, .085), .45 + f.r.bell() * .9, { lift: f.r.range(-.0006, .0012), ridge: f.r.range(0, .0012), drag: .0005, tilt: f.r.range(-.002, .0006), bend: f.r.range(-.45, .45), soft: .8, hard }))
-    for (let k = 0; k < f.z.length; k++) f.z[k] += .0005 * tear[k] - .0026 * smooth(.3, 1.1, tear[k])
-    f.scatter(320, (x, y) => { const l = f.r.range(.01, .045), w = f.r.range(.0018, .0046), d = f.r.range(.0008, .0024); f.stamp(x, y, l, w, .45 + f.r.bell() * .9, (u, v, k) => { f.z[k] -= d * (1 - v * v) * smooth(-1, .4, u) * smooth(1, .85, u) }) })
-    f.noise(330, 330, .0005).sand(.0014).fbm(5, 4, .05, f.tone)
+    // Thrown in one uneven coat, rubbed in long strokes and slurried with a wet brush: soft swells, sandy skin, here and there the torn rim of a throw.
+    const { z, n, r } = f, swell = new Float32Array(n * n), skin = new Float32Array(n * n), torn = new Float32Array(n * n); f.noise(38, 38, 1, torn).noise(90, 90, .7, torn); f.fbm(4, 3, .0042, swell); f.noise(150, 150, .0005, skin).noise(300, 300, .0006, skin)
+    f.scatter(46, (x, y) => { const a = r.range(.09, .19), b = a * r.range(.5, .85), high = r.range(.0012, .0036), turn = r.range(.2, 1.4), s = r() * 7, sharp = r() < .26 ? r.range(.03, .07) : r.range(.25, .6)
+      f.stamp(x, y, a, b, turn, (u, v, k) => { const d = Math.sqrt(u * u + v * v) * (1 + .13 * Math.sin(3 * Math.atan2(v, u) + s)) + torn[k] * .035, side = clamp(.5 - u * .7 - v * .5), e = smooth(1, 1 - mix(.55, sharp, side), d); swell[k] = mix(swell[k], swell[k] * .55 + high, e) }) }, 1.2)
+    for (let k = 0; k < n * n; k++) z[k] = swell[k] + skin[k]
+    f.scatter(5200, (x, y) => { const a = r.range(.0009, .0021) + r() ** 9 * .003; f.stamp(x, y, a, a * r.range(.7, 1), r() * 3, (u, v, k) => { const d = u * u + v * v; if (d < 1) z[k] += a * .5 * (1 - d) }) })
+    f.scatter(1500, (x, y) => { const a = r.range(.001, .0032); f.stamp(x, y, a * r.range(1, 2.4), a, r() * 3, (u, v, k) => { const d = u * u + v * v; if (d < 1) z[k] -= a * .45 * (1 - d) }) })
+    f.sand(.0006).fbm(5, 4, .05, f.tone)
   },
   trowelThrown(f) {
     // Every throw lands as a flat tongue with a lip of lumps and a sandy skin. They overlap until no ground is left.
@@ -91,8 +93,9 @@ const work = {
   sprayed(f) { f.fbm(4, 3, .0008); f.scatter(42000, (x, y) => { const a = f.r.range(.0014, .0042) * f.r.range(.6, 1); f.drop(x, y, a * f.r.range(1, 1.4), a, f.r() * 3, a * .85, .72) }, 1.8); f.sand(.0003).fbm(5, 4, .04, f.tone) },
   crankSprayed(f) { f.fbm(5, 3, .0007); for (let k = 0; k < 3; k++) f.scatter(38000, (x, y) => { const a = f.r.range(.0009, .0021); f.drop(x, y, a, a * f.r.range(1, 1.5), .15, a * 1.25, .85) }, 1.7); f.sand(.00025).fbm(5, 4, .04, f.tone) },
   trickled(f) {
-    f.fbm(4, 3, .0011); rough(f, .0005)
-    f.scatter(21000, (x, y) => { if (f.r() < .08) return; const a = f.r.range(.0022, .0046); f.drop(x, y, a * f.r.range(1, 1.35), a, f.r() * 3, a * .95, .35, (f.r() - .5) * .16) }, 1.25); f.sand(.0003).fbm(5, 4, .04, f.tone)
+    // Fine gravel and coarse sand thrown with little lime: grains of mixed size sit close and proud, with dark gaps, and keep their own grey.
+    f.fbm(4, 3, .0014); rough(f, .0008)
+    f.scatter(11500, (x, y) => { if (f.r() < .1) return; const a = f.r.range(.0024, .0052) + f.r() ** 5 * .0028; f.drop(x, y, a * f.r.range(1, 1.45), a, f.r() * 3, a * 1.1, .45, (f.r() - .5) * .2) }, 1.3); f.noise(260, 260, .0003).sand(.0005).fbm(5, 4, .04, f.tone)
   },
   nested(f) {
     // Blobs of mortar rubbed together: their tops join to flat islands with ragged rims, the hollows between keep the raw throw like nests.
@@ -146,12 +149,14 @@ const work = {
     f.scatter(7000, (x, y) => { const a = f.r.range(.001, .002), t = (f.r() - .5) * .24; f.stamp(x, y, a, a, 0, (u, v, k) => { if (u * u + v * v < 1) f.tone[k] += t }) }); f.sand(.0004, .06).fbm(5, 4, .03, f.tone)
   },
   lambsTail(f) {
-    // Lämmer- or Zopfputz: a coarse comb walks down along a lath in small steps. Every step leaves a sagging edge, so each rib looks plaited.
-    const { z, n, r } = f, ribs = 64, steps = 64, pass = 8, lanes = ribs / pass, crumb = new Float32Array(n * n), sway = new Float32Array(n * n); f.noise(90, 70, .6, crumb).noise(240, 200, .7, crumb); f.noise(lanes, 9, 1, sway)
-    const shift = Float32Array.from({ length: lanes }, r), jump = Float32Array.from({ length: lanes * steps }, () => r.bell() * .22), deep = Float32Array.from({ length: lanes * steps }, () => r.range(.7, 1.15))
-    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const k = j * n + i, x = i * ribs / n, lane = Math.floor(x / pass) % lanes, u = x + sway[j * n + Math.floor((lane + .5) * n / lanes)] * .12 + crumb[k] * .05, q = u - Math.floor(u) - .5, y = j * steps / n + shift[lane] + q * q * 1.5 + crumb[k] * .05, m = Math.floor(y), id = c => lane * steps + ((c % steps) + steps) % steps, t = y - m - jump[id(m)], w = t < 0 ? id(m - 1) : id(m), v = t < 0 ? 1 + t : Math.min(1, t)
-      const edge = smooth(pass * .5, pass * .5 - .3, Math.abs(x % pass - pass / 2)); z[k] = .0052 * smooth(.5, .2, Math.abs(q)) * (.55 + .45 * edge) + .0034 * deep[w] * ((1 - v) * .9 + .1) * smooth(0, .14, v) * smooth(.52, .3, Math.abs(q)) + crumb[k] * .0004 }
-    f.fbm(4, 3, .0009).sand(.0006).fbm(5, 4, .04, f.tone)
+    // Lämmer- or Zopfputz: a coarse comb walks down in small steps. The ribs lean to one side, thin layers lie on each other, and every halt leaves a ledge, like the wool of a lamb's tail.
+    const { z, n, r } = f, ribs = 60, pass = 10, lanes = ribs / pass, layer = new Float32Array(n * n), crumb = new Float32Array(n * n), sway = new Float32Array(n * n); f.noise(ribs * 2, 300, 1, layer).noise(ribs * 4, 500, .5, layer); f.noise(300, 260, 1, crumb); f.noise(lanes, 6, 1, sway).noise(lanes, 17, .4, sway)
+    const halts = Array.from({ length: lanes }, () => { const list = []; let y = r() * .02; while (y < .985) { list.push([y, r.range(.35, 1.2)]); y += r.range(.011, .034) } return list }), saw = halts.map(list => { const line = new Float32Array(n); for (let j = 0; j < n; j++) { const y = j / n; let a = list.at(-1), from = a[0] - 1, to = list[0][0]; for (let i = 0; i < list.length && list[i][0] <= y; i++) { a = list[i]; from = a[0]; to = list[i + 1]?.[0] ?? list[0][0] + 1 } line[j] = a[1] * (1 - (y - from) / (to - from)) * smooth(0, .003, y - from) } return line })
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+      const k = j * n + i, x = i * ribs / n, lane = Math.floor(x / pass) % lanes, u = x + sway[j * n + Math.floor((lane + .5) * n / lanes)] * .3 * smooth(0, 1.2, Math.min(x % pass, pass - x % pass)), q = u - Math.floor(u), sag = Math.round((q - .45) ** 2 * 22 + (u - x) * 2 + (x % pass) * .9), row = ((j - sag) % n + n) % n, l = layer[row * n + i], edge = .86 + l * .05 + crumb[k] * .008
+      const body = smooth(-.08, .24, q) * (.6 + .4 * q / .86) * smooth(edge + .08, edge - .05, q); z[k] = .0068 * body + body * (.0007 * l + .0021 * saw[lane][row]) + crumb[k] * .0003
+    }
+    f.fbm(4, 3, .0011).sand(.0005).fbm(5, 4, .04, f.tone)
   },
   erlwein(f) {
     // Thrown twice by hand, then drawn upwards with the edge of a wide lath over gauges. Coarse grain tears short upright marks, low places keep the throw.
@@ -200,7 +205,7 @@ const work = {
 /** Tile edge in metres, and the number of repeats across it that a shift must respect: 1 keeps long lines unbroken, 0 allows any. Powers of two average out cleanly in the mipmaps, so far walls stay calm. */
 const measures = {
   smooth: [2], trowelSmoothed: [1.6], trowelDrawn: [1.6], trowelThrown: [1.4], sprayed: [1], crankSprayed: [.8], trickled: [1], nested: [1.4], rodBeaten: [1.2], broomThrown: [1.2], stippled: [1], nailBoard: [1.1, 1.1, 0, 0, .014], scratched: [.9],
-  stoneFaced: [1.2], stamped: [1.1, 1.1, 128, 128], lambsTail: [1.28, 1.024, 64, 64, .016], erlwein: [1.2], combed: [1.216, 1.216, 128], broomed: [2, 2, 1, 1, .012], brick: [1.048, .924], rubble: [1.6]
+  stoneFaced: [1.2], stamped: [1.1, 1.1, 128, 128], lambsTail: [1.6, 1.6, 1, 1, .02], erlwein: [1.2], combed: [1.216, 1.216, 128], broomed: [2, 2, 1, 1, .012], brick: [1.048, .924], rubble: [1.6]
 }
 export const tileNames = Object.keys(measures)
 
