@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Box3, DoubleSide, MeshBasicMaterial, Raycaster, Vector3 } from 'three'
-import { Stonework, boundaryWall, curtainWall, drumCluster, earthwork, offset, planeMap, polygonTower, ring, rubbleHeap } from '../src/castle/index.js'
+import { Stonework, boundaryWall, brokenCrown, curtainWall, drumCluster, earthwork, offset, planeMap, polygonTower, ring, rubbleHeap } from '../src/castle/index.js'
 
 const flat = () => 0, square = [[-4, -4], [4, -4], [4, 4], [-4, 4]]
 const finish = new Proxy({}, { get: () => new MeshBasicMaterial({ side: DoubleSide }) })
@@ -45,3 +45,19 @@ test('drums, walls, banks and rubble follow the ground', () => {
   assert.ok(Math.abs(top(15, 30) - 3.5) < .3); assert.ok(top(20, 40) > 3 && top(20, 40) < 5); assert.ok(top(28, 20) - top(3, 20) > 1.5)
 })
 test('a missing material is named', () => { const s = new Stonework(); s.cap('gold', ring([0, 0], 2), 1); assert.throws(() => s.toGroup({}), /gold/) })
+test('stones on a steep broken crown keep their size', () => {
+  const s = new Stonework(); brokenCrown(s, [[0, 0], [12, 0]], { t: 2, cut: (x, z) => 4 + 3 * Math.sin(x) - z, closed: false, innerFace: false })
+  for (const [, g] of s.geometries()) {
+    const p = g.attributes.position, uv = g.attributes.uv, n = g.index ? g.index.count : p.count, at = i => g.index ? g.index.getX(i) : i
+    for (let i = 0; i < n; i += 3) {
+      const [a, b, c] = [0, 1, 2].map(k => at(i + k)), v = k => new Vector3().fromBufferAttribute(p, k), area = v(b).sub(v(a)).cross(v(c).sub(v(a))).length()
+      if (area < 1e-3) continue
+      const flatArea = Math.abs((uv.getX(b) - uv.getX(a)) * (uv.getY(c) - uv.getY(a)) - (uv.getX(c) - uv.getX(a)) * (uv.getY(b) - uv.getY(a)))
+      assert.ok(flatArea / area > .7 && flatArea / area < 1.01, `${flatArea / area}`)
+    }
+  }
+})
+test('an open broken wall is closed at both ends', () => {
+  const s = new Stonework(); brokenCrown(s, [[0, 0], [6, 0]], { t: 2, cut: () => 3, closed: false, bottom: 0 }); const g = s.toGroup(finish)
+  for (const [x, d] of [[-5, 1], [11, -1]]) { const h = hits(g, [x, 1.5, 1], [d, 0, 0])[0]; assert.ok(h && Math.abs(h.point.x - (d > 0 ? 0 : 6)) < .01) }
+})

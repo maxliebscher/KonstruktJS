@@ -66,6 +66,12 @@ export function roundTurret(s, { c, r = 1.5, base, top, corbel = 0, wall = 'ston
 }
 export const ring = ([x, z], r, n = 24, a0 = 0) => Array.from({ length: n }, (_, i) => { const a = a0 + i / n * Math.PI * 2; return [x + r * Math.cos(a), z + r * Math.sin(a)] })
 
+/** Texture coordinates in metres for a broken face: from above where it is flat, from the side where it is steep, so that stones never stretch. */
+function crownUV([a, b, c]) {
+  const u = b.map((v, i) => v - a[i]), w = c.map((v, i) => v - a[i]), nx = u[1] * w[2] - u[2] * w[1], ny = u[2] * w[0] - u[0] * w[2], nz = u[0] * w[1] - u[1] * w[0], h = Math.hypot(nx, nz)
+  return [a, b, c].map(p => Math.abs(ny) >= h ? [p[0], p[2]] : [(p[0] * nz - p[2] * nx) / h, p[1]])
+}
+
 /**
  * Broken crown of a wall: uneven top between the outer line and the inner face, and the inner face itself.
  * line = outer edge, clockwise. Works on closed outlines and on open stretches.
@@ -76,8 +82,12 @@ export function brokenCrown(s, line, { t = 2, cut, closed = true, bottom, top = 
     const A = line[i], B = line[(i + 1) % line.length], C = inn[(i + 1) % line.length], D = inn[i], L = Math.hypot(B[0] - A[0], B[1] - A[1]), nu = Math.max(1, Math.ceil(L / .55)), nv = Math.max(1, Math.ceil(t / .7)), P = (u, v) => { const x = (A[0] + (B[0] - A[0]) * u) * (1 - v) + (D[0] + (C[0] - D[0]) * u) * v, z = (A[1] + (B[1] - A[1]) * u) * (1 - v) + (D[1] + (C[1] - D[1]) * u) * v; return [x, y([x, z]), z] }
     const nx = (B[1] - A[1]) / L, nz = -(B[0] - A[0]) / L
     for (let k = 0; k < nu; k++) {
-      for (let j = 0; j < nv; j++) { const q = [P(k / nu, j / nv), P((k + 1) / nu, j / nv), P((k + 1) / nu, (j + 1) / nv), P(k / nu, (j + 1) / nv)]; for (const f of [[q[0], q[1], q[2]], [q[0], q[2], q[3]]]) s.tri(mat, f, f.map(p => [p[0] + p[1] * .5, p[2] + p[1] * .5]), [[2, 9], [2, 9], [2, 9]], [0, 1, 0]) }
+      for (let j = 0; j < nv; j++) { const q = [P(k / nu, j / nv), P((k + 1) / nu, j / nv), P((k + 1) / nu, (j + 1) / nv), P(k / nu, (j + 1) / nv)]; for (const f of [[q[0], q[1], q[2]], [q[0], q[2], q[3]]]) s.tri(mat, f, crownUV(f), [[2, 9], [2, 9], [2, 9]], [0, 1, 0]) }
       if (innerFace) { const a = P(k / nu, 1), b = P((k + 1) / nu, 1); s.quad(inner, [[a[0], bottom, a[2]], [b[0], bottom, b[2]], b, a], [[L * k / nu, bottom], [L * (k + 1) / nu, bottom], [L * (k + 1) / nu, b[1]], [L * k / nu, a[1]]], [[0, 9], [0, 9], [b[1] - foot, 1], [a[1] - foot, 1]], [[-nx, 0, -nz]]) }
+    }
+    for (const [at, dir] of closed || bottom === undefined ? [] : [[0, -1], [1, 1]]) if (at ? i === n - 1 : i === 0) for (let j = 0; j < nv; j++) {   // open ends are closed off
+      const a = P(at, j / nv), b = P(at, (j + 1) / nv), top = [Math.max(bottom, a[1]), Math.max(bottom, b[1])]; if (top[0] + top[1] - 2 * bottom < .02) continue
+      s.quad(mat, [[a[0], bottom, a[2]], [b[0], bottom, b[2]], [b[0], top[1], b[2]], [a[0], top[0], a[2]]], [[t * j / nv, bottom], [t * (j + 1) / nv, bottom], [t * (j + 1) / nv, top[1]], [t * j / nv, top[0]]], [[0, 9], [0, 9], [2, 9], [2, 9]], [[(B[0] - A[0]) * dir / L, 0, (B[1] - A[1]) * dir / L]])
     }
   }
   s.cut = keep
