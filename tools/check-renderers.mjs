@@ -138,7 +138,8 @@ try {
     const motionCases=[
       ['vault','split',{'gate-0':0,'gate-1':.6}],
       ['playFrame','original',{'seat-0':36,'seat-1':-28}],
-      ['greenhouse','vent',{door:88,'vent-0':40}]
+      ['greenhouse','vent',{door:88,'vent-0':40}],
+      ['waterMill','original',{wheel:75}]
     ]
     for(const [kind,id,pose] of motionCases){
       const e=example(kind,id)

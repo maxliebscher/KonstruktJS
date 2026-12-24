@@ -374,6 +374,11 @@ curtainWall(castleWork, { line: [[4, 0], [20, 0]], t: 2, top: 8, base: -1, openi
 brokenCrown(castleWork, ring([0, 0], 4), { cut: castleWork.cut, bottom: 0 })
 castleWork.battlement('stone', roundMap([0, 0], 3), 0, 6, 8, { merlon: 1 })
 castleWork.toGroup(createCastleMaterials())
+const mill=buildStructure('waterMill',path,{roof:'hipped',walls:'boarded',waterSide:'left',waterLevel:-1.6,paddles:16})
+const millRig=createMotionRig(mill)
+millRig.set({wheel:75})
+const wheelAxis:number|undefined=millRig.describe().waterMill?.wheel.axis.x
+const pileFeet:number|undefined=mill.plan.waterMill?.piles[0].ground.y
 import { createPlaster, createPlasterSet, createPlasterWall, createSillStreaks, pickPlasters, plasterRelief, wallUVs, type PlasterName } from 'konstruktjs/plaster'
 const plasterSet = createPlasterSet({ seed: 2 }), suited: PlasterName = pickPlasters({ year: 1900, use: 'tenement', sure: true })[0].name
 const render = createPlaster({ finish: suited, weathering: 'moderate', age: { loss: 0 }, detail: 'low', shared: plasterSet, colour: 0xccbb99, side: 2 })
@@ -384,3 +389,9 @@ plasterRelief({ frame: facadeFront, outline: [[0, 0], [2, 0], [2, 3]], plaster: 
 createSillStreaks([{ frame: facadeFront, s: 3, y: 1, w: 1.1 }]).setStrength(.4)
 // @ts-expect-error Finish names are checked.
 createPlaster({ finish: 'stucco' })
+import { breakGroup, debris, heap } from 'konstruktjs/ruin'
+const rubble = heap([[0, 0, 2, 5], [3, 1, 1, 4, .8]])
+const brokenHouse = breakGroup(facadeMesh.toGroup(createFacadeFinishes({ size: 64 }).materials), (x, y) => 4 - y, { thick: .5, walls: /^stone/ })
+brokenHouse.add(debris(rubble, [-6, -6, 8, 6], [{ size: [.4, .3, .3], count: 100, colours: [0xb9aa88] }], { seed: 3 }))
+// @ts-expect-error The break needs a distance function.
+breakGroup(brokenHouse, 4)

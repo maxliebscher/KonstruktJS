@@ -2,7 +2,7 @@ import {axisLimits} from '../src/index.js'
 import {attachIcons} from './icons.js'
 import {makeViewer} from './viewer.js'
 import {gateSummary,motionRecipe} from './motion.js'
-import {bridgeGround,catalog,example,modelOptions,visible} from './catalog.js'
+import {bridgeGround,millGround,catalog,example,modelOptions,visible} from './catalog.js'
 import {presets} from './presets.js'
 import {pathEditor} from './editor.js'
 import {bindStrip} from './strip.js'
@@ -91,6 +91,7 @@ function asLink(recipe,viewer) {
 function snippet({kind,points,options,slope},style,progress,motion) {
   options=modelOptions({kind,points,options})
   const survey=kind==='timberBridge'?'const {soil:heightAt} = ('+bridgeGround.toString()+')(points, '+slope+')':
+    kind==='waterMill'?'const heightAt = ('+millGround.toString()+')(points, '+slope+')':
     'const heightAt = (x, z) => '+(slope?'x * '+slope+' / 100':'0')+(kind==='courtWall'?' + z * 0.25':kind==='hillside'?' + Math.min(1.3, Math.max(0, (x + 1.4) * .43))':'')
   const tint=style==='smoked'?'0x836452, stone: 0x9ca5b3':style==='honey'?'0xffd69a, stone: 0xffdfa8':
     ['stairs','boardwalk','shoreRamp','revetment'].includes(kind)?'0xc0ad99':'0xffffff'
@@ -175,6 +176,7 @@ async function start() {
       if(plan.radialSteps)summary=plan.radialSteps.steps+' steps · '+(plan.radialSteps.riser*100).toFixed(1)+' cm per rise'
       if(plan.greenhouse)summary=plan.greenhouse.bayCount+' bays · '+plan.greenhouse.skin+' covering'
       if(plan.greenhouse?.door?.clearance)summary=plan.greenhouse.door.clearance.clearWidth.toFixed(2)+' m clear · '+plan.greenhouse.door.angle+'° door'
+      if(plan.waterMill)summary=plan.waterMill.roof.shape+' roof · '+(2*plan.waterMill.wheel.radius).toFixed(2)+' m wheel · '+plan.waterMill.wheel.paddles+' paddles'
       if(plan.timberBridge)summary=plan.timberBridge.bayCount+' bays · '+plan.width.toFixed(2)+' m deck'
       if(plan.culvert)summary=plan.culvert.clearSpan.toFixed(2)+' m span · '+plan.culvert.clearHeight.toFixed(2)+' m headroom'
       if(next.kind==='revetment')summary=plan.footings.length+' driven piles · water on the '+plan.profile.waterSide
@@ -251,6 +253,7 @@ async function start() {
     greenhouse:'gewächshaus tür dachklappe fenster roof vent door folientunnel glashaus bogenhaus polytunnel hothouse glasshouse canopy',
     radialSteps:'gartentreppe fächertreppe gebogen amphitheater arena curved stairs amphitheatre fan seating',
     arborGate:'gartenpforte holztor tor zaun pergolapforte rankbogen gate arch trellis wicket door',
+    waterMill:'watermill wassermühle mühle flussmühle mühlrad wasserrad unterschlächtig mill house river water wheel undershot paddle',
     timberBridge:'holzbrücke gedeckt überdacht fachwerksteg holzsteg truss timber arcade covered footbridge',
     basin:'schalenbrunnen bowl tazza trog brunnen trinkbrunnen ablauf schlitzrinne trough tap slot drain becken brunnen wandbrunnen steinbecken springbrunnen trog wasserstelle wasser spiegelbecken kneipp fountain tap jet water trough reflecting pool wading',
     playTower:'spielplatz tower playground',slide:'rutsche playground',ladder:'leiter playground',climbingNet:'netz playground',

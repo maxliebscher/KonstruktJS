@@ -192,6 +192,21 @@ export interface OptionsByKind {
   greenhouse:Seeded & {profile?:'gable'|'arched'|'tunnel'; skin?:'film'|'glass'; width?:number; height?:number
     eaveHeight?:number; plinthHeight?:number; bay?:number; door?:'open'|'leaf'|'none'; doorAt?:'start'|'end'
     doorWidth?:number; doorHeight?:number; doorAngle?:number; roofVents?:boolean; ventAngle?:number}
+  waterMill:Seeded & {
+    /** Bank to river front, 3.6–10 m. */
+    width?:number
+    /** Floor to eaves, 2.3–4.5 m. */
+    height?:number
+    /** Side of the path that lies over the river. */
+    waterSide?:'right'|'left'
+    /** Absolute water level. Overrides `terrain.waterAt`. */
+    waterLevel?:number
+    /** Least height from the water to the floor beams. The wheel sets the minimum. */
+    clearance?:number
+    wheelRadius?:number; wheelWidth?:number; wheelDip?:number; paddles?:number
+    /** Built pose in degrees, 0–360. */
+    wheelAngle?:number
+    bay?:number; roof?:'gabled'|'hipped'; roofPitch?:number; walls?:'framed'|'boarded'}
   timberBridge:Seeded & {style?:'covered'|'truss'|'deck'; roof?:boolean; stairs?:boolean; supportBents?:number
     railing?:'both'|'left'|'right'|'none'; width?:number; deckRise?:number; plankWidth?:number; gap?:number
     bay?:number; railingHeight?:number; trussHeight?:number; deckThickness?:number; stringerDepth?:number
@@ -603,6 +618,20 @@ export interface Shelter {
   racks:{id:string; bay:number; station:number; feet:Position[]; anchorIds:string[]; clearHeight:number; usableWidth:number}[]
   floorSections:Surface[]; pad?:{length:number; width:number; overhang:number; raise:number}
 }
+export interface MillWheel {
+  pivot:Position; axis:Position; partIds:string[]; angle:number
+  radius:number; width:number; paddles:number; dip:number
+  /** Gaps to the floor beams, the piles on either side and the river bed. */
+  clearance:{floor:number; posts:number; bed:number}
+}
+export interface WaterMill {
+  length:number; width:number; bayCount:number; waterSide:'right'|'left'; walls:'framed'|'boarded'
+  waterY:number; clearance:number; underY:number; floorY:number; eaveY:number; crownY:number
+  roof:{shape:'gabled'|'hipped'; pitch:number; overhang:number; courses:number; tiles:number}
+  piles:{id:string; row:number; station:number; ground:Position; topY:number}[]
+  door:{threshold:Position; direction:Position; width:number; height:number; steps:number; riser:number; foot:Position}
+  wheel:MillWheel
+}
 export interface RadialSteps {
   mode:'fan'|'amphitheater'; center:Position; direction:Position; innerRadius:number; outerRadius:number
   entryRadius:number; openingAngle:number; steps:number; rise:number; riser:number; going:number
@@ -726,6 +755,7 @@ export interface Plan<K extends Kind = Kind> {
   shelter?:Shelter
   playFrame?:PlayFrame
   greenhouse?:GreenhouseProfile
+  waterMill?:WaterMill
   radialSteps?:RadialSteps
   arborGate?:{clearWidth:number; depth:number; height:number; rafters:number; header:Position}
   canopy?:{style:'clay'; span:number; depth:number; rows:number; columns:number; ridge:Position}
@@ -855,7 +885,7 @@ export interface MotionRig {
   describe(matrix?:Matrix4,include?:Filter):SiteData
   dispose():void
 }
-export function createMotionRig(model:Structure<'playFrame'|'vault'|'greenhouse'>):MotionRig
+export function createMotionRig(model:Structure<'playFrame'|'vault'|'greenhouse'|'waterMill'>):MotionRig
 export interface Placement { id:string; matrix:Matrix4 }
 export interface Collider {
   id:string; role:string; material:string
@@ -889,6 +919,7 @@ export interface SiteData {
   shelter?:Shelter
   playFrame?:PlayFrame
   greenhouse?:GreenhouseProfile
+  waterMill?:WaterMill
   radialSteps?:RadialSteps
   arborGate?:Plan<'arborGate'>['arborGate']
   canopy?:Plan<'gardenPortal'>['canopy']

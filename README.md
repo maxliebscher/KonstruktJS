@@ -21,6 +21,7 @@
   <a href="docs/facade.md">Facade ornament</a> ·
   <a href="docs/roof.md">Tiled roofs</a> ·
   <a href="docs/castle.md">Castle walls</a> ·
+  <a href="docs/ruin.md">Ruins</a> ·
   <a href="docs/plaster.md">Render and plaster</a> ·
   <a href="https://maxliebscher.github.io/KonstruktJS/example.html">Minimal scene</a> ·
   <a href="LICENSE">MIT license</a>
@@ -51,7 +52,7 @@ Open one sluice gate while the other holds its level. Swing two seats in opposit
 
 Select **[Try swings](https://maxliebscher.github.io/KonstruktJS/?kind=playFrame)** in the studio, then open the code panel to copy the controls. Your game supplies the clock. [Update the floor probe](docs/terrain.md#vaults-and-sluices) to check whether a small boat clears a raised shutter.
 
-Extend [both side roads](docs/terrain.md#crossroads) on a slope, follow a dropped kerb with [pavers or slabs](docs/terrain.md#sidewalks), or join [radial paths](docs/terrain.md#radial-courtyards) to a paved court. All **94 generators** support reversible assembly.
+Extend [both side roads](docs/terrain.md#crossroads) on a slope, follow a dropped kerb with [pavers or slabs](docs/terrain.md#sidewalks), or join [radial paths](docs/terrain.md#radial-courtyards) to a paved court. All **95 generators** support reversible assembly.
 
 <details>
 <summary>Earlier releases · 0.5–0.11</summary>
@@ -112,7 +113,7 @@ Open the **[field studies](https://maxliebscher.github.io/KonstruktJS/demo/fits.
 
 [Open the flooded gorge](https://maxliebscher.github.io/KonstruktJS/gorge.html?level=1.71) and press **Refit pier**. The old deck comes apart. Longer piles go in, boards follow the bend and the pavilion closes with a copper ridge. Press **Rebuild pier** to see it again.
 
-All 94 generators support **Assemble** in the [studio](https://maxliebscher.github.io/KonstruktJS/?kind=boardwalk). Pause, drag the timeline in either direction and open **Code** to copy that pose into your project. [`createAssemblyRig`](docs/API.md#assembly-animation) runs on your clock. The moving parts stay in their material batches.
+All 95 generators support **Assemble** in the [studio](https://maxliebscher.github.io/KonstruktJS/?kind=boardwalk). Pause, drag the timeline in either direction and open **Code** to copy that pose into your project. [`createAssemblyRig`](docs/API.md#assembly-animation) runs on your clock. The moving parts stay in their material batches.
 
 ## Terrain & water · 0.5
 
@@ -137,7 +138,7 @@ At [high water](https://maxliebscher.github.io/KonstruktJS/gorge.html?view=gorge
 
 ## In the workshop
 
-**94 generators · [All designs](#structure-library) · [Assembly studies](https://maxliebscher.github.io/KonstruktJS/?kind=pergola) · [Pool and cover](https://maxliebscher.github.io/KonstruktJS/?kind=pool)**
+**95 generators · [All designs](#structure-library) · [Assembly studies](https://maxliebscher.github.io/KonstruktJS/?kind=pergola) · [Pool and cover](https://maxliebscher.github.io/KonstruktJS/?kind=pool)**
 
 <p align="center">
   <a href="https://maxliebscher.github.io/KonstruktJS/?kind=pergola"><img src="docs/media/pergola.webp" width="32%" alt="Timber pergola with a climbing rose"></a>
@@ -145,7 +146,7 @@ At [high water](https://maxliebscher.github.io/KonstruktJS/gorge.html?view=gorge
   <a href="https://maxliebscher.github.io/KonstruktJS/?kind=pavilion"><img src="docs/media/pavilion.webp" width="32%" alt="Raised pavilion with a hipped roof"></a>
 </p>
 
-Drag or swipe the thumbnail strip in the [studio](https://maxliebscher.github.io/KonstruktJS/) and pick a design. Press **←** or **→** to step through the 94 models, or **/** to search. Use the arrows beside the variant name to compare builds. **Assemble** shows how the parts fit together.
+Drag or swipe the thumbnail strip in the [studio](https://maxliebscher.github.io/KonstruktJS/) and pick a design. Press **←** or **→** to step through the 95 models, or **/** to search. Use the arrows beside the variant name to compare builds. **Assemble** shows how the parts fit together.
 
 Open **Customize** for dimensions and materials, or **Edit path** to draw a route. **Code** gives you the JavaScript and a link to your settings. **Export GLB** saves the finished structure. The display garden stays in the studio.
 
@@ -359,7 +360,7 @@ Each link opens an editable example. Use the leaf button to hide the garden, **E
 | --- | --- |
 | Roads | [Road](https://maxliebscher.github.io/KonstruktJS/?kind=road) · [Road junction](https://maxliebscher.github.io/KonstruktJS/?kind=roadJunction) · [Roundabout](https://maxliebscher.github.io/KonstruktJS/?kind=roundabout) · [Twin-track driveway](https://maxliebscher.github.io/KonstruktJS/?kind=driveway) · [Channel drain](https://maxliebscher.github.io/KonstruktJS/?kind=drain) |
 | Paths and plazas | [Stone path](https://maxliebscher.github.io/KonstruktJS/?kind=stonePath) · [Plaza](https://maxliebscher.github.io/KonstruktJS/?kind=plaza) · [Labyrinth](https://maxliebscher.github.io/KonstruktJS/?kind=labyrinth) · [Fan steps and tiers](https://maxliebscher.github.io/KonstruktJS/?kind=radialSteps) |
-| Frames and roofs | [Garden gazebo](https://maxliebscher.github.io/KonstruktJS/?kind=gazebo) · [Greenhouse](https://maxliebscher.github.io/KonstruktJS/?kind=greenhouse) · [Shelter](https://maxliebscher.github.io/KonstruktJS/?kind=shelter) · [Pergola gate](https://maxliebscher.github.io/KonstruktJS/?kind=arborGate) |
+| Frames and roofs | [Garden gazebo](https://maxliebscher.github.io/KonstruktJS/?kind=gazebo) · [Greenhouse](https://maxliebscher.github.io/KonstruktJS/?kind=greenhouse) · [Shelter](https://maxliebscher.github.io/KonstruktJS/?kind=shelter) · [River mill](https://maxliebscher.github.io/KonstruktJS/?kind=waterMill) · [Pergola gate](https://maxliebscher.github.io/KonstruktJS/?kind=arborGate) |
 | Vaults and spans | [Covered timber bridge](https://maxliebscher.github.io/KonstruktJS/?kind=timberBridge) · [Barrel vault](https://maxliebscher.github.io/KonstruktJS/?kind=vault) · [Twin sluice](https://maxliebscher.github.io/KonstruktJS/?kind=vault&preset=lift) |
 | Water crossings | [Box culvert](https://maxliebscher.github.io/KonstruktJS/?kind=culvert) · [Shore ramp](https://maxliebscher.github.io/KonstruktJS/?kind=shoreRamp) · [Timber revetment](https://maxliebscher.github.io/KonstruktJS/?kind=revetment) |
 | Timber | [Pergola](https://maxliebscher.github.io/KonstruktJS/?kind=pergola) · [Boardwalk](https://maxliebscher.github.io/KonstruktJS/?kind=boardwalk) · [Timber stairs](https://maxliebscher.github.io/KonstruktJS/?kind=stairs) · [Trellis](https://maxliebscher.github.io/KonstruktJS/?kind=trellis) |

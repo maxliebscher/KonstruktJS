@@ -5,6 +5,7 @@ import { roseArch, pavilion, shadeSail, bed, poolCoping } from './garden.js'
 import { bench, table, parasol, lounge } from './furniture.js'
 import { playTower, ladder, climbingNet, slide, balanceBeam, sandbox } from './play.js'
 import { playFrameLimits } from './play-frame.js'
+import { millLimits } from './water-mill.js'
 
 const constructors = {
   rainBarrel, compostBin, clothesline,
@@ -19,7 +20,7 @@ const lengths={
   plaza:[2,16], shelter:[2.4,18],
   roundabout:[8,20],
   basin:[1.2,14],
-  greenhouse:[3,20],
+  greenhouse:[3,20], waterMill:millLimits,
   radialSteps:[.5,100],
   arborGate:[1,3],
   terraceStairs:[2,8], rotunda:[.5,100], shoreRamp:[1,12], culvert:[2.4,12], roadJunction:[5,24],
