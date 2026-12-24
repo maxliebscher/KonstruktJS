@@ -59,7 +59,7 @@ test('the same seed repeats, another differs', () => {
 
 test('invalid sizes are refused', () => {
   const f = new StoneFacing(), map = planeMap([0, 0], [3, 0])
-  for (const o of [{}, { v: [0, NaN] }, { v: [0, 1], course: [0, 1] }, { v: [0, 1], length: [2, 1] }, { v: [0, 1], fill: [.5, 1.2] }, { v: [0, 1], keep: 2 }, { v: [0, 1], colors: [] }])
+  for (const o of [{}, { v: [0, NaN] }, { v: [0, 1], course: [0, 1] }, { v: [0, 1], length: [2, 1] }, { v: [0, 1], fill: [.5, 1.5] }, { v: [0, 1], keep: 2 }, { v: [0, 1], colors: [] }])
     assert.throws(() => f.lay(map, o), RangeError, JSON.stringify(o))
   assert.equal(f.count, 0)
 })

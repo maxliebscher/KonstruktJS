@@ -23,7 +23,7 @@ export class StoneFacing {
   lay(map, { u = [0, map.length], v, openings = [], inside = () => true, course = [.07, .17], length = [.14, .5], fill = [.6, .85], keep = .95, proud = [.012, .04], colors = GREY, seed = 1 } = {}) {
     range(course, 'course'); range(length, 'length'); range(fill, 'fill'); range(proud, 'proud')
     if (![u, v].every(q => Array.isArray(q) && q.length === 2 && q.every(Number.isFinite))) throw new RangeError('A facing needs u and v as [from, to]')
-    if (fill[1] > 1 || !(keep >= 0 && keep <= 1)) throw new RangeError('fill and keep are shares up to 1')
+    if (fill[1] > 1.2 || !(keep >= 0 && keep <= 1)) throw new RangeError('keep is a share up to 1, fill at most 1.2')
     if (!colors.length) throw new RangeError('A facing needs a colour')
     const r = random(seed), pick = ([a, b]) => a + (b - a) * r(), before = this.count
     const [u0, u1] = u, [v0, v1] = v, holes = openings.map(o => [o.u - o.w / 2, o.u + o.w / 2, o.v, o.v + o.h])
