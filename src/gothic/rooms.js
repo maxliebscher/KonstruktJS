@@ -1,0 +1,93 @@
+// Gothic rooms: four-centred arches with clustered mouldings, fan and rib vaults, open timber roofs.
+import { Vector3 } from 'three'
+import { Frame } from '../facade/mesh.js'
+import { arc } from '../facade/arches.js'
+import { openingOutline } from '../facade/ornament.js'
+import { sides } from './parts.js'
+
+const V = (x, y, z) => new Vector3(x, y, z), tau = Math.PI * 2, lerp = (a, b, t) => a + (b - a) * t
+
+/** Frame whose middle is at (x, z) and that looks towards (nx, nz). `half` is half its length; s runs from 0 to 2 half. */
+export const facing = (x, z, nx, nz, half) => { const l = Math.hypot(nx, nz), u = [nz / l, -nx / l]; return new Frame([x - u[0] * half, z - u[1] * half], [x + u[0] * half, z + u[1] * half]) }
+/** Inner faces of a room: every frame looks into it. */
+export const inward = plan => sides(plan).map(f => new Frame([f.at(f.length, 0).x, f.at(f.length, 0).z], [f.x, f.z]))
+
+/** Four-centred (Tudor) arch from the left springing over the crown to the right. */
+export function tudorArch(half, rise, { haunch = .45, n = 7 } = {}) {
+  const r = Math.min(half * haunch, rise * .9); let a = 0, b = Math.PI / 2
+  const f = t => (half - r * (1 - Math.cos(t))) * Math.cos(t) - (rise - r * Math.sin(t)) * Math.sin(t)
+  for (let i = 0; i < 40; i++) { const m = (a + b) / 2; if (f(m) > 0) a = m; else b = m }
+  const left = Array.from({ length: n + 1 }, (_, i) => { const t = a * i / n; return [-half + r * (1 - Math.cos(t)), r * Math.sin(t)] })
+  return [...left, [0, rise], ...left.map(([x, y]) => [-x, y]).reverse()]
+}
+/** Closed outline of a doorway under any arch curve. */
+export const archway = (s, y, spring, curve) => [[s + curve[0][0], y], [s + curve.at(-1)[0], y], ...[...curve].reverse().map(([x, h]) => [s + x, spring + h])]
+/** Open path up one jamb, over the arch and down the other. */
+export const archPath = (s, y, spring, curve, grow = 0) => { const k = 1 + grow / curve.at(-1)[0]; return [[s + curve[0][0] - grow, y], ...curve.map(([x, h]) => [s + x * k, spring + h * k]), [s + curve.at(-1)[0] + grow, y]] }
+/** Clustered mouldings round an archway: rolls and hollows given as [grow, radius, d]. Shafts get a base and a capital. */
+export function archMoulding(mesh, f, s, y, spring, curve, rolls, { zone = 'stone', caps = true, base = .5 } = {}) {
+  for (const [grow, r, d] of rolls) {
+    mesh.strip(f, archPath(s, y, spring, curve, grow), arc(0, 0, r, 0, Math.PI, 6).map(([a, b]) => [a, d + b]).reverse(), zone, { caps: false, crease: 60 })
+    if (caps) for (const k of [-1, 1]) {
+      const p = f.at(s + k * (curve.at(-1)[0] + grow), 0, d)
+      mesh.lathe([p.x, spring + f.y, p.z], [[r, -.3], [r * 1.25, -.27], [r * 1.05, -.2], [r * 1.5, -.05], [r * 1.7, 0], [r * 1.7, .06], [r, .1]], zone, { sides: 8 })
+      if (base) mesh.lathe([p.x, y + f.y, p.z], [[r * 2, 0], [r * 2, base * .6], [r * 1.6, base * .7], [r * 1.7, base * .82], [r, base]], zone, { sides: 8 })
+    }
+  }
+}
+
+/** Moulded rib along a 3D curve. `up` points from the web into the room. */
+export function rib(mesh, points, width, depth, zone, up) {
+  const n = points.length
+  mesh.loft(points.map((p, i) => {
+    const t = points[Math.min(i + 1, n - 1)].clone().sub(points[Math.max(i - 1, 0)]).normalize(), u = (typeof up === 'function' ? up(p, i) : up).clone(); u.addScaledVector(t, -u.dot(t)).normalize()
+    const s = t.clone().cross(u)
+    return [[-.5, -.15], [-.5, .3], [-.22, .55], [-.2, 1], [.2, 1], [.22, .55], [.5, .3], [.5, -.15]].map(([a, b]) => p.clone().addScaledVector(s, -a * width).addScaledVector(u, b * depth))
+  }), zone, { crease: 40 })
+}
+/**
+ * One fan of a vault. `foot` is the springing point, `ends` the points where the ribs arrive, in order round the fan.
+ * `sweep` below 90 degrees gives pointed curves. Rings are bands of tracery at shares of the curve.
+ */
+export function fan(mesh, foot, ends, { sweep = 80, steps = 10, web = 'vault', zone = 'stone', width = .07, depth = .08, rings = [], ribs = 1, start = .06 } = {}) {
+  const a = sweep * Math.PI / 180, curve = e => Array.from({ length: steps + 1 }, (_, i) => { const t = lerp(start, 1, i / steps) * a, k = (1 - Math.cos(t)) / (1 - Math.cos(a)), h = Math.sin(t) / Math.sin(a); return V(lerp(foot.x, e.x, k), lerp(foot.y, e.y, h), lerp(foot.z, e.z, k)) })
+  const mid = ends.reduce((s, e) => s.add(e), V(0, 0, 0)).divideScalar(ends.length), out = mid.clone().sub(foot).setY(0).normalize()
+  const lines = ends.map(curve), first = lines[0][5], last = lines.at(-1)[5], turn = first.clone().sub(foot).cross(last.clone().sub(foot)).y
+  mesh.loft(turn > 0 ? lines : [...lines].reverse(), web, { crease: 60 })
+  const up = p => out.clone().multiplyScalar(.6).add(V(p.x - foot.x, 0, p.z - foot.z).normalize().multiplyScalar(.6)).add(V(0, -1, 0).multiplyScalar(lerp(.05, 1.4, (p.y - foot.y) / (mid.y - foot.y))))
+  lines.forEach((l, i) => { if (i % ribs === 0) rib(mesh, l, width, depth, zone, up) })
+  for (const t of rings) rib(mesh, lines.map(l => { const k = t * steps, i = Math.min(steps - 1, Math.floor(k)); return l[i].clone().lerp(l[i + 1], k - i) }), width * 1.1, depth * 1.1, zone, up)
+  return lines
+}
+/** Carved boss, seen from below. */
+export function boss(mesh, [x, y, z], r, zone = 'stone') {
+  const n = 12; mesh.loft(Array.from({ length: n }, (_, i) => { const a = -i / n * tau, k = i % 2 ? .82 : 1; return [[0, -r * .75], [r * .4, -r * .7], [r * .75 * k, -r * .5], [r * k, -r * .2], [r * .8, .02]].map(([q, h]) => V(x + q * Math.sin(a), y + h, z + q * Math.cos(a))) }), zone, { wrap: true, crease: 50 })
+}
+
+/** Truss of an open timber roof as one pierced plate: wall brackets with pendants, great arch, collar with cusped lights. Plane of `f`, middle at s. */
+export function timberTruss(mesh, f, s, { half = 4, foot = 12, plate = 15, ridge = 20.5, hammer = .58, collar = .5, thickness = .3, zone = 'timber' } = {}) {
+  const h = half * hammer, y1 = lerp(plate, ridge, collar), n = 9, small = Array.from({ length: n + 1 }, (_, i) => { const a = i / n * Math.PI / 2; return [half - .12 - (half - h - .3) * (1 - Math.cos(a)), lerp(foot + .3, plate - .55, Math.sin(a))] })
+  const big = Array.from({ length: n + 1 }, (_, i) => { const a = i / n * 1.22; return [(h - .18) * (1 - (1 - Math.cos(a)) / (1 - Math.cos(1.22))), lerp(plate - .5, y1 - .25, Math.sin(a) / Math.sin(1.22))] })
+  const side = [[half, plate], [half, foot], [half - .12, foot], ...small, [h + .18, plate - .95], [h - .18, plate - .95], ...big]
+  const outline = [[0, ridge], ...side, ...side.slice(0, -1).reverse().map(([x, y]) => [-x, y])].map(([x, y]) => [s + x, y])
+  const holes = [], roofAt = x => ridge - (ridge - plate) * Math.abs(x) / half
+  for (const [x, w] of [[-.95, .38], [-.33, .42], [.33, .42], [.95, .38]]) { const top = roofAt(Math.abs(x) + w / 2) - .4; if (top - y1 > .6) holes.push(openingOutline({ s: s + x, y: y1 + .2, w, h: Math.min(1.35, top - y1 - .2), head: 'trefoil', rise: w * .8, n: 4 })) }
+  for (const k of [-1, 1]) { const x = h + (half - h) * .42; const top = roofAt(x + .2) - .3; if (top - plate > .5) holes.push(openingOutline({ s: s + k * x, y: plate + .15, w: .42, h: top - plate - .15, head: 'trefoil', rise: .35, n: 4 })) }
+  mesh.slab(f, outline, -thickness / 2, thickness / 2, zone, { holes, back: true })
+  for (const g of [f.out(thickness / 2), new Frame([f.at(f.length, 0, -thickness / 2).x, f.at(f.length, 0, -thickness / 2).z], [f.at(0, 0, -thickness / 2).x, f.at(0, 0, -thickness / 2).z])]) {
+    const c = g.length - s, m = Math.abs(g.x - f.at(0, 0, thickness / 2).x) + Math.abs(g.z - f.at(0, 0, thickness / 2).z) < .01 ? s : c
+    for (const p of [[...big.map(([x, y]) => [m - x, y]), ...big.slice(0, -1).reverse().map(([x, y]) => [m + x, y])], small.map(([x, y]) => [m - x, y]), [...small].reverse().map(([x, y]) => [m + x, y])]) mesh.strip(g, p, [[-.02, 0], [-.02, .08], [.14, .08], [.17, 0]], zone)
+    mesh.box(g, m - half, m + half, plate - .12, plate + .1, 0, .07, zone); mesh.box(g, m - (half - .3) * (1 - collar), m + (half - .3) * (1 - collar), y1 - .1, y1 + .1, 0, .07, zone)
+  }
+  for (const k of [-1, 1]) {
+    const p = f.at(s + k * h, 0), q = f.at(s + k * (half - .14), 0)
+    mesh.lathe([p.x, 0, p.z], [[0, plate - 1.75], [.06, plate - 1.7], [.17, plate - 1.5], [.1, plate - 1.38], [.2, plate - 1.2], [.24, plate - 1.0], [.24, plate - .9], [.17, plate - .85]], zone, { sides: 8 })
+    mesh.lathe([q.x, 0, q.z], [[0, foot - .75], [.12, foot - .6], [.09, foot - .5], [.2, foot - .2], [.24, foot], [.2, foot + .1]], zone, { sides: 8 })
+  }
+}
+/** Stone or timber balustrade of cusped openings that may climb: from [s0, y0] to [s1, y1]. */
+export function pierced(mesh, f, [s0, y0], [s1, y1], { height = .9, count = 8, thickness = .16, zone = 'stone' } = {}) {
+  const at = t => lerp(y0, y1, t), w = (s1 - s0) / count, holes = Array.from({ length: count }, (_, i) => { const t = (i + .5) / count, s = s0 + w * (i + .5), y = at(t) + .12, k = (y1 - y0) / (s1 - s0); return openingOutline({ s, y, w: w * .6, h: height - .36, head: 'pointed', n: 3 }).map(([a, b]) => [a, b + (a - s) * k]) })
+  mesh.slab(f, [[s0, y0], [s1, y1], [s1, y1 + height], [s0, y0 + height]], -thickness / 2, thickness / 2, zone, { holes, back: true })
+  mesh.strip(f, [[s0, y0 + height], [s1, y1 + height]], [[-.08, -thickness * .75], [-.08, thickness * .75], [.03, thickness * .75], [.07, 0], [.03, -thickness * .75]], zone)
+}
