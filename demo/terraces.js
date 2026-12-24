@@ -3,7 +3,7 @@ const choice=(key,label,value,...values)=>({key,label,value,values})
 const options=[range('seed','Seed',17,1,255,1,''),choice('detail','Detail','full','full','low')]
 
 export const parapets=(value='none')=>[
-  choice('parapet','Wall top',value,'none','iron','pipe','turned','panel','cross','lattice','rails','picket'),
+  choice('parapet','Wall top',value,'none','iron','pipe','turned','panel','cross','lattice','rails','picket','battlement'),
   range('railingHeight','Rail height',1.0,.68,1.5,.01),
   range('railBay','Rail bay',2.45,1.2,3.8,.05)
 ]

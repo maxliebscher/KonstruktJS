@@ -5,6 +5,7 @@ import { dryStone, polygonal } from './masonry.js';
 import { boulders } from './boulders.js';
 import { gabion } from './gabion.js';
 import { balustrade, parapet } from './balustrade.js';
+import { battlement } from './battlement.js';
 import { arcade } from './arcade.js';
 import { vineyardWall } from './vineyard.js';
 import { terraceRail } from './rail.js';
@@ -42,7 +43,7 @@ export function build(kind, points, options = {}, heightAt = () => 0) {
   const builder = assembler(plan, new Vector3(start.x, ground(start), start.z),
     joints?.start.flushCut || joints?.end.flushCut);
   const site = { plan, at, ground, member: builder.member };
-  generate(site, options);
+  const built = generate(site, options);
   if (plan.portal) {
     const {position, direction, width, center, springY, crownY} = plan.portal;
     plan.opening = {position, direction, width, center, springY, crownY};
@@ -51,7 +52,9 @@ export function build(kind, points, options = {}, heightAt = () => 0) {
     const style = options.parapet;
     const height = dimension(options.railingHeight, 1, .68, 1.5);
     const bay = dimension(options.railBay, 2.45, 1.2, 3.8);
-    if (style === 'turned' || style === 'panel') {
+    if (style === 'battlement') {
+      battlement(built, {height, bay, gap: dimension(options.gapWidth, .6, .25, 1.2), width: Math.max(.3, width * .8)});
+    } else if (style === 'turned' || style === 'panel') {
       parapet(site, {style, height, bay, width: Math.min(.34, width * .73), stone: plan.finish === 'rubble' ? 'limestone' : 'travertine', spheres: false}, plan.crowns);
     } else terraceRail(site, {style, height, bay}, plan.crowns);
   }
