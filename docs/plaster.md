@@ -37,6 +37,7 @@ Not sure what suits the house? `pickPlasters({ year: 1900, use: 'tenement' })` r
 - **Real joints on an existing wall** · `plasterRelief({ frame, outline, holes, plaster, lift: render.ashlar.depth })` lays blocks in front of it. Give the wall behind `render.plain`.
 - **Rough edges on an existing wall** · `plasterEdges(render, edges)` wraps corners and reveals with a strip of small triangles. `openingEdge(frame, outline)` makes the edges of an opening.
 - **Corners** · Name the edge in `corners` for both walls and add `strip: false` to one, so the rough edge is built once. Blocks run round the corner and level joints are mitred. Choose an ashlar `length` that divides the fronts into whole or half blocks.
+- **Arches** · `arches: [{ s, y, r }]` lays wedges round an arched opening, in `createPlasterWall` and `plasterRelief`. `s, y` is the centre of the arch and `r` its radius; `from` and `to` are angles for segment arches, `width` and `stones` set the ring. It looks best when `y` lies on a level joint.
 - **Moving walls** · `material` stands still in the world while the wall moves. Use `curved` or `plain` for doors and other moving parts.
 
 ## Finishes
@@ -58,7 +59,7 @@ The years are rough, for picking a plausible finish. **≈** marks an approximat
 | `stippled` | Stippputz | Ends of a twig bundle or broom pressed in: hole beside hole | 18th century, again about 1900 |
 | `nailBoard` | Nagelbrettputz | A board of nails pressed in: rows of small holes, board beside board | About 1880 to 1915 |
 | `scratched` | Kratzputz | Coloured render scraped after 12 to 36 hours; grains jump out and leave pits | Factory-made from the 1890s, common 1905 to 1960. Not the ornamental Hessian Kratzputz |
-| `stoneFaced` | Steinputz | Render with stone grit, tooled by a mason like ashlar; here with chisel bands | About 1900 to 1960, plinths, surrounds, department stores |
+| `stoneFaced` | Steinputz | Hard render with visible stone grit, tooled by a mason: here bush-hammered, with level hollows like shell limestone and fine false joints in long blocks | About 1900 to 1960, plinths, surrounds, department stores |
 | `lambsTail` ≈ | Lämmerschwanzputz, Lämmer- or Zopfputz | A coarse comb led down along a lath in small steps: plaited upright ribs | From the late 19th century [1]. Today's trade also calls curved, overlapping trowel strokes by this name |
 | `erlwein` | Erlweinputz | Thrown twice, drawn upwards with a wide lath over gauges; coarse grain, lively upright marks | Dresden from 1904, named after the city architect Hans Erlwein |
 | `combed` | Kammzugputz | A toothed board drawn along a lath, here 9.5 mm from groove to groove | Late Historicism and Jugendstil, panels and bands |
@@ -72,7 +73,7 @@ The years are rough, for picking a plausible finish. **≈** marks an approximat
 
 **Where sources disagree.** Rieselputz means trowel-sprayed render in Austria, sand strewn into soft render in one conservation study, and a render dragged with coarse grain elsewhere [1]. The German Wikipedia describes coarse mortar thrown on, part of which trickles down [2]; `trickled` follows this and the pictures of trowel-sprayed render. For Lämmerputz the comb is described in [1], the trowel by makers of render today.
 
-**Sources.** The looks of thrown, stippled, combed, drawn and nested finishes were compared with the pictures in [1]. Ashlar, stone-faced and stamped finishes were built from descriptions and measures, not from a photograph.
+**Sources.** The looks of thrown, stippled, combed, drawn, nested, stone-faced and stamped finishes were compared with the pictures in [1], as were the false joints. Block sizes, diamond blocks and the grooves of rustication were built from descriptions and measures, not from a photograph.
 
 1. FH Potsdam, Institut für Bauforschung und Bauerhaltung: [Edelputze und Steinputze](https://www.fh-potsdam.de/en/media/3457/download), final report, 2013, section 1.3, with references to Gasch and Glaser, *Historische Putze*, Dresden 2011.
 2. German Wikipedia: [Rieselputz](https://de.wikipedia.org/wiki/Rieselputz), [Steinputz](https://de.wikipedia.org/wiki/Steinputz), [Quaderputz](https://de.wikipedia.org/wiki/Quaderputz).
@@ -106,7 +107,8 @@ A wall takes one draw call for its face, one for its reveals and one for near ed
 ## Limits
 
 - The materials need `WebGLRenderer`. With `WebGPURenderer` walls keep their colour, blocks and edges, but not the finish.
-- Joints stay level: there are no wedge-shaped blocks round arches. Close arches with a surround.
+- Wedges need a finish with cut joints of 6 mm depth or more. The hairlines of `scoredAshlar` stay level round arches.
+- Pointed arches need a surround: `arches` covers circular ones up to a half circle.
 - The relief on a flat face is shading and parallax. Only blocks, joints and edges change the outline.
 - Fallen render is drawn on the wall and leaves its outline straight.
 - Long lines of `broomed` repeat after 2 m.

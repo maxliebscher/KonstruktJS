@@ -48,6 +48,14 @@ test('Joints of two fronts meet in the corner', () => {
   const d = plaster.ashlar.depth, a = points(A.geometry), b = points(B.geometry); for (const p of a) assert.ok(p.x - 4 <= p.z + 1e-6); for (const p of b) assert.ok(p.z <= p.x - 4 + 1e-6)
   for (const list of [a, b]) assert.ok(list.some(p => Math.abs(p.x - 4 + d) < 1e-6 && Math.abs(p.z + d) < 1e-6))
 })
+test('Wedges replace the level blocks round an arch', () => {
+  const arched = openingOutline({ s: 2, y: .5, w: 1, h: 2, head: 'round' }), arches = [{ s: 2, y: 2, r: .5, width: .4, stones: 7 }], sum = v => { let a = 0; for (let i = 0; i < v.length; i += 3) a += v[i + 1].clone().sub(v[i]).cross(v[i + 2].clone().sub(v[i])).z / 2; return a }, hole = Math.abs(arched.reduce((a, p, i) => { const q = arched[(i + 1) % arched.length]; return a + (p[0] * q[1] - q[0] * p[1]) / 2 }, 0))
+  for (const finish of ['ashlar', 'diamondAshlar', 'groovedRustication']) {
+    const plaster = make({ finish }), v = points(plasterRelief({ frame: front, outline: rect(4, 4), holes: [arched], plaster, arches }).geometry); near(sum(v), 16 - hole, 1e-3); assert.ok(v.every(p => p.toArray().every(Number.isFinite)))
+    const wall = createPlasterWall({ frame: front, outline: rect(4, 4), holes: [arched], plaster, arches, reveal: 0 }), far = wall.group.children.find(c => c.name === 'far').children; near(far.reduce((a, m) => a + sum(points(m.geometry)), 0), 16 - hole, 1e-3)
+  }
+  assert.throws(() => plasterRelief({ frame: front, outline: rect(4, 4), plaster: make({ finish: 'ashlar' }), arches: [{ s: 2, y: 2, r: 0 }] }), RangeError)
+})
 test('Rough edges stay outside the wall', () => {
   const plaster = make({ finish: 'trowelThrown' }), mesh = plasterEdges(plaster, [{ path: [[0, 0, 0], [0, 1, 0]], a: [0, 0, 1], b: [1, 0, 0] }], { cell: .02 }), v = points(mesh.geometry); let out = 0
   for (const p of v) { assert.ok(p.toArray().every(Number.isFinite)); assert.ok(Math.max(p.x, p.z) > -.0013); out = Math.max(out, p.x, p.z) } assert.ok(out > .002 && out < .04)

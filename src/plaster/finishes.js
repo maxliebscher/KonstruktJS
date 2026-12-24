@@ -17,7 +17,7 @@ export const plasterFinishes = {
   stippled: F('Stippputz', 'worked', 'stippled', 0xcec4af, [1450, 1930], [1890, 1920], ['Saxony', 'Thuringia', 'Hesse', 'Franconia'], [...old, 'villa', 'timber frame panels']),
   nailBoard: F('Nagelbrettputz', 'worked', 'nailBoard', 0xcbc1a9, [1850, 1930], [1880, 1915], all, ['villa', 'town house', 'timber frame panels', 'ashlar blocks']),
   scratched: F('Kratzputz', 'worked', 'scratched', 0xb9ad91, [1893, 2000], [1905, 1960], all, [...town, 'housing estate', 'school']),
-  stoneFaced: F('Steinputz', 'worked', 'stoneFaced', 0xb1aa99, [1895, 1965], [1905, 1940], all, ['tenement', 'department store', 'school', 'surrounds', 'plinth']),
+  stoneFaced: F('Steinputz', 'worked', 'stoneFaced', 0xb1aa99, [1895, 1965], [1905, 1940], all, ['tenement', 'department store', 'school', 'surrounds', 'plinth'], { ashlar: { course: .42, length: 1.35, joint: .008, depth: .008, bevel: .002 } }),
   lambsTail: F('Lämmerschwanzputz', 'worked', 'lambsTail', 0xcbbfa5, [1885, 1940], [1895, 1920], all, ['tenement', 'villa', 'inn', 'panels'], { sure: false }),
   erlwein: F('Erlweinputz', 'worked', 'erlwein', 0xbfb39a, [1904, 1945], [1905, 1939], ['Dresden', 'Saxony'], ['school', 'public building', 'tenement', 'warehouse', 'villa']),
   combed: F('Kammzugputz', 'drawn', 'combed', 0xc1b192, [1860, 1935], [1895, 1914], all, ['tenement', 'villa', 'panels', 'bands']),

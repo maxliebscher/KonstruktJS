@@ -382,7 +382,7 @@ const pileFeet:number|undefined=mill.plan.waterMill?.piles[0].ground.y
 import { createPlaster, createPlasterSet, createPlasterWall, createSillStreaks, pickPlasters, plasterRelief, wallUVs, type PlasterName } from 'konstruktjs/plaster'
 const plasterSet = createPlasterSet({ seed: 2 }), suited: PlasterName = pickPlasters({ year: 1900, use: 'tenement', sure: true })[0].name
 const render = createPlaster({ finish: suited, weathering: 'moderate', age: { loss: 0 }, detail: 'low', shared: plasterSet, colour: 0xccbb99, side: 2 })
-const plasterWall = createPlasterWall({ frame: facadeFront, outline: [[0, 0], [6, 0], [6, 5], [0, 5]], holes: [openingOutline({ s: 3, y: 1, w: 1, h: 2 })], plaster: render, corners: [{ s: 6, normal: [1, 0, 0] }] })
+const plasterWall = createPlasterWall({ frame: facadeFront, outline: [[0, 0], [6, 0], [6, 5], [0, 5]], holes: [openingOutline({ s: 3, y: 1, w: 1, h: 2 })], plaster: render, corners: [{ s: 6, normal: [1, 0, 0] }], arches: [{ s: 3, y: 2.5, r: .5 }] })
 const nearTriangles: number = plasterWall.triangles.near
 render.setAge({ soot: .4 })
 plasterRelief({ frame: facadeFront, outline: [[0, 0], [2, 0], [2, 3]], plaster: createPlaster({ finish: 'diamondAshlar', shared: plasterSet }), lift: .014 })
@@ -395,3 +395,10 @@ const brokenHouse = breakGroup(facadeMesh.toGroup(createFacadeFinishes({ size: 6
 brokenHouse.add(debris(rubble, [-6, -6, 8, 6], [{ size: [.4, .3, .3], count: 100, colours: [0xb9aa88] }], { seed: 3 }))
 // @ts-expect-error The break needs a distance function.
 breakGroup(brokenHouse, 4)
+import { logHouse } from 'konstruktjs/loghouse'
+import { createPumpingWheel, launder, waterFall } from 'konstruktjs/waterwheel'
+const hutRidge: number = logHouse(facadeMesh, { roof: 'hipped', bell: true, openings: { front: [{ s: 1, y: 1, w: .6, h: .5 }] } }).ridge
+createPumpingWheel({ radius: 2, ground: () => -2.4 }).set(hutRidge).group.clear()
+launder(facadeMesh, [[0, 3, -4], [0, 2.9, 0]], { fill: 0 }); waterFall(facadeMesh, [0, 3, 0], [0, 1], { to: 2 })
+// @ts-expect-error A log house has no flat roof.
+logHouse(facadeMesh, { roof: 'flat' })

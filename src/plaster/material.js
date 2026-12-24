@@ -55,6 +55,7 @@ const vertexBody = `#include <project_vertex>
 const fragmentHead = `#include <common>
 varying vec3 vPlWorld; varying vec3 vPlNormal; varying vec2 vPlWall;
 uniform sampler2D plTile, plAge, plSand; uniform vec4 plMeasure, plTurn, plAgeA, plAgeB, plAshlar, plBond; uniform vec3 plBase, plMasonColor, plMortar; uniform float plGround, plSpread, plVary, plPitch; uniform vec2 plRows;
+vec2 plPx2;
 #ifdef PL_LOSS
 uniform sampler2D plMason; uniform vec4 plMasonSize;
 #endif
@@ -72,7 +73,7 @@ vec3 plBlock( vec2 w ) {
   float row = floor( w.y / plAshlar.y ), x = w.x / plAshlar.x + mod( row, 2. ) * plBond.x, col = floor( x );
   vec2 c = vec2( fract( x ) * plAshlar.x, w.y - row * plAshlar.y ), e = min( c, plAshlar.xy - c );
   if ( plBond.y < .5 ) { e.x = 1e3; col = 0.; }
-  float half_ = plAshlar.z * .5, d = min( e.x, e.y ), soft = max( plBond.z, plPx * .8 ), cut = clamp( ( half_ + soft - d ) / soft, 0., 1. ) * min( 1., ( half_ + plBond.z * .5 ) / ( plPx * .6 + 1e-5 ) );
+  float half_ = plAshlar.z * .5; vec2 soft = max( vec2( plBond.z ), plPx2 * .8 ), line = clamp( ( half_ + soft - e ) / soft, 0., 1. ) * min( vec2( 1. ), ( half_ + plBond.z * .5 ) / ( plPx2 * .6 + 1e-5 ) ); float cut = max( line.x, line.y );
   float face = plBond.w * min( 1., min( ( e.x - half_ ) / ( plAshlar.x * .5 - half_ ), ( e.y - half_ ) / ( plAshlar.y * .5 - half_ ) ) );
   return vec3( max( face, 0. ) * ( 1. - cut ) - plAshlar.w * cut, cut, row * 17.3 + col * 5.1 );
 }
@@ -119,7 +120,7 @@ const fragmentBody = `#include <color_fragment>
     { vec3 px = dFdx( vViewPosition ), py = dFdy( vViewPosition ); vec2 a = dFdx( vPlWall ), b = dFdy( vPlWall ); vec3 u = cross( py, plN ) * a.x + cross( plN, px ) * b.x, v = cross( py, plN ) * a.y + cross( plN, px ) * b.y; float m = max( dot( u, u ), dot( v, v ) ); if ( m > 0. ) { m = inversesqrt( m ) * ( dot( cross( px, py ), plN ) < 0. ? -1. : 1. ); plT = normalize( -u * m ); plB = normalize( -v * m ); if ( dot( cross( plT, plB ), plN ) < 0. ) { plT = -plT; plB = -plB; } } }
   #endif
   if ( ! gl_FrontFacing ) { plN = -plN; }
-  vec2 w = vPlWall; plPx = max( length( dFdx( w ) ), length( dFdy( w ) ) ); plFine = sqrt( abs( dFdx( w.x ) * dFdy( w.y ) - dFdx( w.y ) * dFdy( w.x ) ) ); plDx = dFdx( plInto( w ) ); plDy = dFdy( plInto( w ) );
+  vec2 w = vPlWall; plPx2 = fwidth( w ); plPx = max( length( dFdx( w ) ), length( dFdy( w ) ) ); plFine = sqrt( abs( dFdx( w.x ) * dFdy( w.y ) - dFdx( w.y ) * dFdy( w.x ) ) ); plDx = dFdx( plInto( w ) ); plDy = dFdy( plInto( w ) );
   { float k = 1. + .9 * smoothstep( .26, .5, plFine / plPitch ); plDx *= k; plDy *= k; } // Bumps of only a few pixels would shimmer.
   plBare = 0.; plTop = plMeasure.z; plAt = w;
   float ground = plGround;
@@ -168,7 +169,7 @@ const fragmentBody = `#include <color_fragment>
   #endif
   #ifdef PL_ASHLAR
     vec3 block = plBlock( w ); float e = max( .0008, plPx * .5 ), hx = plBlock( w + vec2( e, 0. ) ).x - plBlock( w - vec2( e, 0. ) ).x, hy = plBlock( w + vec2( 0., e ) ).x - plBlock( w - vec2( 0., e ) ).x;
-    plSlope = plSlope * ( 1. - .75 * block.y ) + clamp( vec2( hx, hy ) / ( 2. * e ), -2.5, 2.5 ); c *= ( 1. - .24 * block.y * min( 1., plAshlar.w * 80. ) ) * ( 1. + ( plHash( block.z ) - .5 ) * .07 * plVary * ( 1. - block.y ) );
+    plSlope = plSlope * ( 1. - .75 * block.y ) + clamp( vec2( hx, hy ) / ( 2. * e ), -2.5, 2.5 ); c *= ( 1. - .32 * block.y * min( 1., plAshlar.w * 80. ) ) * ( 1. + ( plHash( block.z ) - .5 ) * .07 * plVary * ( 1. - block.y ) );
   #endif
   c *= tone;
   #ifdef PL_FADE
