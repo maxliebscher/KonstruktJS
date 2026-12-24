@@ -35,7 +35,7 @@ export function surround(mesh, frame, o, { width = .16, depth = .05, zone = 'sto
 
 /** Projecting shelf or cornice on a front with returned ends. Profile [[d, y], ...] from bottom to top. */
 export function ledge(mesh, frame, s0, s1, y, profile, zone = 'stone', d = 0) {
-  const line = [frame.at(s0, 0, d), frame.at(s1, 0, d)].map(p => [p.x, p.z])
+  const ends = [[s0, 0], [s1, 0]], line = (frame.split ? frame.split(ends, false) : ends).map(([s]) => { const p = frame.at(s, 0, d); return [p.x, p.z] })
   mesh.run(line, profile, zone, { y: frame.y + y })
 }
 const scaled = (rows, depth, height) => rows.map(([d, y]) => [d * depth, y * height])
@@ -89,15 +89,15 @@ export function balustrade(mesh, frame, s0, s1, y, { height = .85, depth = .26, 
 /** Square pier or pedestal centred on (s, d) with foot and cap. */
 export function pier(mesh, frame, s, y, { width = .4, height = 1, d = 0, zone = 'stone', cap = .06 } = {}) {
   mesh.lathe(frame.at(s, y, d).toArray(), [[width / 2 + cap * .6, 0], [width / 2 + cap * .6, height * .12], [width / 2, height * .16], [width / 2, height * .84], [width / 2 + cap, height * .88], [width / 2 + cap, height]]
-    .map(([r, h]) => [r * Math.SQRT2, h]), zone, { sides: 4, turn: Math.atan2(-frame.uz, frame.ux) + Math.PI / 4 })
+    .map(([r, h]) => [r * Math.SQRT2, h]), zone, { sides: 4, turn: turnOf(frame, s) })
   mesh.polygon([[-1, 1], [1, 1], [1, -1], [-1, -1]].map(([a, b]) => frame.at(s + a * (width / 2 + cap), y + height, d + b * (width / 2 + cap))), zone)
 }
 
-const turnOf = frame => Math.atan2(-frame.uz, frame.ux) + Math.PI / 4
+const turnOf = (frame, s) => { const [ux, uz] = frame.axes?.(s) ?? [frame.ux, frame.uz]; return Math.atan2(-uz, ux) + Math.PI / 4 }
 /** Obelisk on a moulded foot, square on plan. */
 export function obelisk(mesh, frame, s, y, { width = .42, height = 2, d = 0, zone = 'stone', ball = true } = {}) {
   const w = width / 2 * Math.SQRT2, h = height, top = ball ? .9 : 1
-  mesh.lathe(frame.at(s, y, d).toArray(), [[1, 0], [1, .1], [.8, .12], [.8, .2], [1.1, .23], [1.1, .27], [.62, .29], [.7, .34], [.66, .37], [.2, top * .97], [0, top]].map(([r, t]) => [r * w, t * h]), zone, { sides: 4, turn: turnOf(frame) })
+  mesh.lathe(frame.at(s, y, d).toArray(), [[1, 0], [1, .1], [.8, .12], [.8, .2], [1.1, .23], [1.1, .27], [.62, .29], [.7, .34], [.66, .37], [.2, top * .97], [0, top]].map(([r, t]) => [r * w, t * h]), zone, { sides: 4, turn: turnOf(frame, s) })
   if (ball) sphere(mesh, frame.at(s, y + h * .92, d), width * .2, zone)
 }
 export function sphere(mesh, p, r, zone = 'stone', sides = 12) {
@@ -106,7 +106,7 @@ export function sphere(mesh, p, r, zone = 'stone', sides = 12) {
 /** Pedestal with a ball. */
 export function ballFinial(mesh, frame, s, y, { width = .42, height = 1.1, d = 0, zone = 'stone' } = {}) {
   const r = Math.min(width * .5, height * .24), h = height - 2 * r
-  mesh.lathe(frame.at(s, y, d).toArray(), [[1, 0], [1, .1], [.84, .16], [.84, .66], [1.18, .78], [1.18, .86], [.5, .9], [.32, 1], [0, 1.02]].map(([a, t]) => [a * width / 2 * Math.SQRT2, t * h]), zone, { sides: 4, turn: turnOf(frame) })
+  mesh.lathe(frame.at(s, y, d).toArray(), [[1, 0], [1, .1], [.84, .16], [.84, .66], [1.18, .78], [1.18, .86], [.5, .9], [.32, 1], [0, 1.02]].map(([a, t]) => [a * width / 2 * Math.SQRT2, t * h]), zone, { sides: 4, turn: turnOf(frame, s) })
   sphere(mesh, frame.at(s, y + h + r * .92, d), r, zone, 16)
 }
 /** Gable finial, square on plan: flared foot, swelling moulding, tall slender shaft, cap and ball. */
