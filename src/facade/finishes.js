@@ -62,9 +62,9 @@ function weathered(material, amount, scale = .35) {
 
 /**
  * Procedural materials for the facade zones, all in metres: brick, rubbed (gauged brick), stone, plinth, slate, metal, wood, sash, glass, room, curtain, iron, gilt.
- * Colours are sRGB hex values. Dispose with `dispose()`.
+ * Colours are sRGB hex values. `variation` sets how much single bricks differ, 0 is one even firing. Dispose with `dispose()`.
  */
-export function createFacadeFinishes({ brick = 0xa4533d, mortar = 0xb9a48c, stone = 0xcbb894, plinth = 0xb7a582, slate = 0x5b6068, metal = 0x4b5150, wood = 0x4a3324, sash = 0x5a4634, size = 1024, seed = 5 } = {}) {
+export function createFacadeFinishes({ brick = 0xa4533d, mortar = 0xb9a48c, stone = 0xcbb894, plinth = 0xb7a582, slate = 0x5b6068, metal = 0x4b5150, wood = 0x4a3324, sash = 0x5a4634, variation = 1, size = 1024, seed = 5 } = {}) {
   const rgb = hex => { const c = new Color(hex).convertLinearToSRGB(); return [c.r * 255, c.g * 255, c.b * 255] }
   const n1 = noiseField(seed), n2 = noiseField(seed + 7), B = rgb(brick), M = rgb(mortar), S = rgb(stone), P = rgb(plinth), L = rgb(slate), W = rgb(wood)
   const pick = Array.from({ length: 4096 }, rng(seed + 1))
@@ -75,7 +75,7 @@ export function createFacadeFinishes({ brick = 0xa4533d, mortar = 0xb9a48c, ston
     const x = u * count + shift, col = Math.floor(x) % count, fx = (x % 1) * bw / count, fy = (y % 1) * bh / rows
     const edge = Math.min(fx, bw / count - fx, fy, bh / rows - fy) - .0045, rough = n2(u, v, 61) - .5
     const t = clamp(edge / .0025 + rough * .8), k = pick[(row * 37 + col * 11) & 4095], k2 = pick[(row * 91 + col * 53 + 7) & 4095]
-    const shade = .84 + k * .3 + (k2 > .93 ? -.22 : 0) + (n1(u, v, 47) - .5) * .16, warm = (k2 - .5) * 16
+    const shade = .99 + (k - .5) * .3 * variation + (k2 > .93 ? -.22 * variation : 0) + (n1(u, v, 47) - .5) * .16, warm = (k2 - .5) * 16 * variation
     return [0, 1, 2].map(i => mix(M[i] * (.86 + rough * .3), B[i] * shade + [warm, warm * .5, 0][i], t)).concat(t * .004 + rough * .0012 * t, mix(.96, .8, t))
   }
   const grain = (base, w, tooling) => (u, v) => {

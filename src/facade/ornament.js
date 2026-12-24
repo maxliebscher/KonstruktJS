@@ -108,6 +108,12 @@ export function ballFinial(mesh, frame, s, y, { width = .42, height = 1.1, d = 0
   mesh.lathe(frame.at(s, y, d).toArray(), [[1, 0], [1, .1], [.84, .16], [.84, .66], [1.18, .78], [1.18, .86], [.5, .9], [.32, 1], [0, 1.02]].map(([a, t]) => [a * width / 2 * Math.SQRT2, t * h]), zone, { sides: 4, turn: turnOf(frame) })
   sphere(mesh, frame.at(s, y + h + r * .92, d), r, zone, 16)
 }
+/** Gable finial, square on plan: flared foot, swelling moulding, tall slender shaft, cap and ball. */
+export function finial(mesh, frame, s, y, { width = .5, height = 2.4, d = 0, zone = 'stone', ball = true } = {}) {
+  const w = width / 2 * Math.SQRT2, r = width * .17, h = height - (ball ? 2 * r : 0)
+  mesh.lathe(frame.at(s, y, d).toArray(), [[1, 0], [1, .05], [.88, .08], [.62, .15], [.54, .24], [.62, .27], [.84, .33], [.84, .37], [.6, .42], [.52, .46], [.58, .48], [.58, .5], [.46, .53], [.27, .9], [.46, .94], [.46, .97], [.2, 1], [0, 1]].map(([a, t]) => [a * w, t * h]), zone, { sides: 4, turn: turnOf(frame), crease: 12 })
+  if (ball) sphere(mesh, frame.at(s, y + h + r * .92, d), r, zone, 14)
+}
 /** Turned roof spike: shaft, bulbs and a small vane. */
 export function spike(mesh, p, { height = 3, radius = .16, zone = 'metal', vane = true } = {}) {
   const rows = [[1.6, 0], [1, .06], [.8, .16], [1.4, .18], [1.5, .2], [.9, .23], [.55, .4], [.28, .62], [.55, .63], [.8, .66], [.55, .69], [.14, .7], [.12, .97], [0, 1]]
@@ -232,9 +238,10 @@ export function scrolledGable(mesh, frame, { s, half, wall = 'brick', zone = 'st
 
 /**
  * Window: sash, glazing bars, glass and curtains behind an opening outline.
+ * `uprights` adds thin vertical glazing bars to each light.
  * `cols` and `rows` are the number of lights or arrays of relative positions; stone mullions separate them.
  */
-export function windowLights(mesh, frame, o, { d = -.16, cols = 1, rows = [], mullion = .16, transom = .14, stone = 'stone', sash = 'sash', glass = 'glass', room = 'room', curtain = 'curtain', bars = 1, stoneDepth = .14, frameWidth = .055, detail = 'full' } = {}) {
+export function windowLights(mesh, frame, o, { d = -.16, cols = 1, rows = [], mullion = .16, transom = .14, stone = 'stone', sash = 'sash', glass = 'glass', room = 'room', curtain = 'curtain', bars = 1, uprights = 0, stoneDepth = .14, frameWidth = .055, detail = 'full' } = {}) {
   const a = o.s - o.w / 2, top = o.y + o.h, outline = openingOutline(o)
   mesh.face(frame, outline, glass, { d: d - .03 })
   mesh.face(frame, outline, room, { d: d - .5 })
@@ -269,6 +276,7 @@ export function windowLights(mesh, frame, o, { d = -.16, cols = 1, rows = [], mu
     if (edge.length > 4 && edge[2][1] - y0 < 2 * w) continue
     const p = [[0, d - .03], [0, d + .03], [w, d + .03], [w, d - .03]]
     mesh.strip(frame, edge, p, sash, { closed: true, crease: 30 })
+    if (detail !== 'low') for (let k = 1; k <= uprights; k++) { const x = lerp(s0, s1, k / (uprights + 1)); mesh.box(frame, x - .022, x + .022, y0 + w, Math.max(y0 + w, (last ? arch(x) : y1) - w), d - .03, d + .025, sash) }
     if (bars && detail !== 'low') {
       const n = Math.max(1, Math.round((y1 - y0) / .75)) * bars
       for (let k = 1; k < n; k++) { const y = lerp(y0, y1, k / n); if (y < Math.min(arch(s0 + .02), arch(s1 - .02)) - .05) mesh.box(frame, s0 + w, s1 - w, y - .014, y + .014, d - .03, d + .015, sash) }
@@ -286,14 +294,14 @@ export function hoodedDormer(mesh, frame, s, y, { width = .95, height = 1.1, dep
     mesh.polygon(k > 0 ? p.reverse() : p, slate)
   }
   mesh.box(frame, s - w - .06, s + w + .06, y - .08, y, -.05, .1, wall)
-  const eave = y + height, apex = frame.at(s, eave + roof, -.45), back = frame.at(s, eave + roof * .72, -depth - .5)
-  const A = frame.at(s - e, eave - .06, .22), B = frame.at(s + e, eave - .06, .22), C = frame.at(s + e, eave - .06, -depth - .2), D = frame.at(s - e, eave - .06, -depth - .2)
-  const bend = (p, q, t, sag) => p.clone().lerp(q, t).add(new Vector3(0, -sag, 0))
-  const lower = [A, B, C, D].map((p, i) => bend(p, i < 2 ? apex : back, .5, .13))
-  mesh.polygon([A, B, lower[1], lower[0]], slate); mesh.polygon([lower[0], lower[1], apex], slate)
-  mesh.polygon([B, C, lower[2], lower[1]], slate); mesh.polygon([lower[1], lower[2], back, apex], slate)
-  mesh.polygon([D, A, lower[0], lower[3]], slate); mesh.polygon([lower[3], lower[0], apex, back], slate)
-  mesh.polygon([D, C, B, A], wall)
+  // Pyramid hood with flared eaves, its point over the middle of a square plan
+  const eave = y + height, apex = frame.at(s, eave + roof, -w), rings = [[1, -.06], [.72, .13], [.44, .4], [.2, .72]]
+  const level = rings.map(([k, t]) => [[-1, 1], [1, 1], [1, -1], [-1, -1]].map(([a, b]) => frame.at(s + a * e * k, eave + Math.max(-.06, t * roof), -w + b * e * k)))
+  for (let i = 0; i < level.length; i++) for (let j = 0; j < 4; j++) {
+    const q = (j + 1) % 4, A = level[i][j], B = level[i][q]
+    mesh.polygon(i + 1 < level.length ? [A, B, level[i + 1][q], level[i + 1][j]] : [A, B, apex], slate)
+  }
+  mesh.polygon([...level[0]].reverse(), wall)
   if (spikeHeight) spike(mesh, apex, { height: spikeHeight, radius: .06, vane: false })
 }
 
@@ -306,7 +314,13 @@ export function chimney(mesh, p, { width = .9, depth = .7, height = 3, turn = 0,
     mesh.polygon([[-w / 2, d / 2], [w / 2, d / 2], [w / 2, -d / 2], [-w / 2, -d / 2]].map(([x, z]) => at(x, y1, z)), zn)
     mesh.polygon([[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2]].map(([x, z]) => at(x, y0, z)), zn)
   }
-  box(width, depth, 0, height - .5, zone); box(width + .1, depth + .1, height - 1.15, height - 1, zone)
-  box(width + .1, depth + .1, height - .5, height - .36, zone); box(width + .2, depth + .2, height - .36, height - .18, zone); box(width + .28, depth + .28, height - .18, height, cap)
-  if (panels) box(width * .45, depth + .07, height * .1, height - 1.25, zone)
+  // Shaft, corbelled ring, head with sunk panels between corner strips, second ring and cap
+  const top = height - .5, neck = Math.max(.3, top - Math.max(.7, width * .55)), strip = .13
+  box(width, depth, 0, neck, zone); box(width + .1, depth + .1, neck - .2, neck - .1, zone); box(width + .2, depth + .2, neck - .1, neck + .04, zone)
+  box(width - (panels ? .08 : 0), depth - (panels ? .08 : 0), neck, top, zone)
+  if (panels) {
+    const n = Math.max(1, Math.round(width / .6)), post = (x, z, w, d) => { const q = at(x, 0, z), line = [[-w / 2, d / 2], [w / 2, d / 2], [w / 2, -d / 2], [-w / 2, -d / 2]].map(([a, b]) => [q.x + a * c + b * s, q.z - a * s + b * c]); mesh.run(line, [[0, neck], [0, top]], zone, { closed: true, y: p.y }) }
+    for (let i = 0; i <= n; i++) for (const k of [-1, 1]) post((width - strip) * (i / n - .5), k * (depth - strip) / 2, strip, strip)
+  }
+  box(width + .1, depth + .1, top - .02, top + .14, zone); box(width + .2, depth + .2, top + .14, top + .32, zone); box(width + .28, depth + .28, top + .32, height, cap)
 }
