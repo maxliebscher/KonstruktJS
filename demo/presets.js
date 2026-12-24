@@ -115,6 +115,11 @@ export const presets={
     ['airy','Open glasshouse',{profile:'gable',width:3.6,height:3.45,bay:1.4,roofVents:true,ventAngle:32,door:'leaf',doorAngle:74},0,straight(4.2)],
     ['vent','Roof vent',{roofVents:true,door:'leaf',width:3.2,bay:1},0,straight(4.1)]
   ],
+  waterMill:[
+    ['original','Framed mill'],
+    ['hipped','Hipped roof',{roof:'hipped',width:6.6,height:3,wheelAngle:15},0,straight(11.4)],
+    ['boarded','Boarded mill',{walls:'boarded',width:5.2,height:2.5,roofPitch:54,wheelRadius:1,wheelWidth:.7},0,straight(6.8)]
+  ],
   basin:[
     ['original','Garden fountain'],
     ['wall','Wall fountain',{source:'wall',width:1,depth:.39,rimWidth:.14},0,straight(3.55)],

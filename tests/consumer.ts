@@ -374,3 +374,8 @@ curtainWall(castleWork, { line: [[4, 0], [20, 0]], t: 2, top: 8, base: -1, openi
 brokenCrown(castleWork, ring([0, 0], 4), { cut: castleWork.cut, bottom: 0 })
 castleWork.battlement('stone', roundMap([0, 0], 3), 0, 6, 8, { merlon: 1 })
 castleWork.toGroup(createCastleMaterials())
+const mill=buildStructure('waterMill',path,{roof:'hipped',walls:'boarded',waterSide:'left',waterLevel:-1.6,paddles:16})
+const millRig=createMotionRig(mill)
+millRig.set({wheel:75})
+const wheelAxis:number|undefined=millRig.describe().waterMill?.wheel.axis.x
+const pileFeet:number|undefined=mill.plan.waterMill?.piles[0].ground.y

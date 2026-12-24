@@ -25,8 +25,11 @@ function mechanisms(plan) {
     const {door, vents} = plan.greenhouse
     if (door?.mode === 'leaf') hinge('door', door, 0, 95)
     vents.forEach((v,i) => hinge('vent-' + i, v, 0, 45))
+  } else if (plan.kind === 'waterMill' && plan.waterMill) {
+    // One turn either way. A host clock wraps its angle with % 360.
+    hinge('wheel', plan.waterMill.wheel, -360, 360)
   }
-  if (!parts.length) throw new TypeError('Use a swing, sluice or greenhouse with moving parts.')
+  if (!parts.length) throw new TypeError('Use a swing, sluice, greenhouse or water mill with moving parts.')
   return parts
 }
 
@@ -50,6 +53,10 @@ function posedPlan(plan, byId) {
       return {...g, lift, bottomY, topY:bottomY + g.height, blockingPlane}
     })
     return {...plan, vault:{...v, gateLift:gates[0].lift, gates, soffit}}
+  }
+  if (plan.waterMill) {
+    const {wheel} = plan.waterMill
+    return {...plan, waterMill:{...plan.waterMill, wheel:{...wheel, angle:byId.get('wheel').value}}}
   }
   const g = plan.greenhouse
   const pose = (id, leaf, fn) => {

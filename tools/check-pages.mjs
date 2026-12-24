@@ -176,7 +176,7 @@ try {
   await page.waitForFunction(()=>document.getElementById('summary').textContent.endsWith(' m clear'))
   await visible('#operate[aria-pressed=false]')
   assert.match(await page.textContent('#summary'),/Closed$/)
-  for(const [kind,preset] of [['vault','split'],['greenhouse','airy'],['playFrame','original']]){
+  for(const [kind,preset] of [['vault','split'],['greenhouse','airy'],['playFrame','original'],['waterMill','original']]){
     await page.goto(url+'?kind='+kind+'&preset='+preset)
     await visible('#operate')
     const rest=await page.textContent('#summary')

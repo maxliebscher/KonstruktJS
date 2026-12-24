@@ -60,6 +60,7 @@ Use pure, synchronous callbacks while building. Values must be finite within ±1
 | `boardwalk` | The top clears both the high side of the bed by `deckRise` and the water by `freeboard` (0.45 m). On wet paths and mesh terrain, the upper limit on rise per horizontal metre defaults to `maxGrade: 0.14`. Set it to zero for a level pier. Supply it explicitly to smooth a dry height field. |
 | `archBridge`, `suspensionBridge` | A terrain object enables a survey across the span, including the spaces between boards. `freeboard` defaults to 0.45 m. The fitted deck protects the ribs or bearers. `startY` and `endY` lock their respective connectors. If the span needs to rise with a fixed connector, the build throws a `RangeError`. |
 | `pavilion` | The entire floor stays level at the higher of the bank plus `deckRise` and the sampled water plus `freeboard` (0.45 m). The posts meet the bed. Read `plan.deckY`. |
+| `waterMill` | The floor beams clear the highest ground under the house and the wheel above the water. Every pile meets the bed. See [river mills](#river-mills). |
 | `stoneStairs` | To meet a bridge, draw from the bank toward the socket and pass its top elevation as `endY`. The fitted flight climbs to that elevation in equal steps. Choose `rise` for relative or descending stairs. |
 
 For a boardwalk, the planner surveys both rims, the centre, intermediate lanes and the actual board ends. Its grade limit propagates heights back toward the shore and around closed paths. The two sides of a bent bay can have different pile lengths. A timber support longer than 30 m including embedment is rejected. For abrupt details narrower than the sampling interval, supply the obstacle as a triangle mesh.
@@ -326,6 +327,29 @@ console.log(crest.points, bank.plan.footings)
 ```
 
 With a relative height the cap rises where necessary to leave the requested freeboard. Use `topY` instead for a fixed quay edge. Insufficient freeboard at that height is an error. Choose a wall height of 0.45–3 m, a maximum bay of 0.7–2.4 m and embedment of 0.25–2 m. The end sockets sit on the cap. The pile footings record ground contact and embedment separately.
+
+## River mills
+
+Draw the bank wall first. On a run towards +X the river lies on +Z, or on −Z with `waterSide: 'left'`. The house reaches `width` metres out over the water. Its wheel hangs between the two outer rows of piles. The axle crosses the bank line, so the current runs along the path.
+
+```js
+const river = {
+  heightAt: (x, z) => -2.4 * Math.min(1, Math.max(0, (z - .5) / 1.9)),
+  waterAt: -1.7
+}
+const mill = buildStructure('waterMill', [{x: -4.6, z: 0}, {x: 4.6, z: 0}],
+  {width: 6, wheelRadius: 1.15}, river)
+scene.add(mill.group)
+const {waterY, door, wheel} = mill.plan.waterMill
+```
+
+- `waterAt` or an absolute `waterLevel` sets the water. With only a height function, the planner puts the water under the wheel. Read it from `waterY`.
+- The floor stays level. It clears the highest ground under the house and leaves 0.1 m between the wheel and the floor beams. `clearance` can raise it further.
+- Every pile is driven 0.6 m into the sampled bed. A stone pad replaces a pile shorter than 0.5 m. `piles` lists each foot.
+- `wheelDip` is the depth of the lowest paddle, 0.3 m by default. The planner lowers it to 0.08 m over a high bed. Shallower water raises a `RangeError`, as does a wheel that needs more length or `clearance`.
+- The bank door faces away from the river. Stone steps run down to the ground at `door.foot`.
+
+[Turn the wheel](placement.md#moving-parts) with `createMotionRig`. The host owns the water surface and its speed.
 
 ## Channel drains
 

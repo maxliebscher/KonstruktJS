@@ -108,6 +108,13 @@ export function describePose(plan, matrix=new Matrix4(), include=()=>true, displ
       floorY:at({...g.floor[0],y:g.floorY}).y,eaveY:sections[0].eaveLeft.y,crownY:sections[0].crown.y,
       vents:g.vents.map(v=>({...v,from:at(v.from),to:at(v.to),fixedPartIds:[...v.fixedPartIds],...hinge(v)}))}
   }
+  const waterMill=w=>{
+    const {door,wheel}=w, y=value=>level(door.threshold,value)
+    return {...w,floorY:y(w.floorY),underY:y(w.underY),eaveY:y(w.eaveY),crownY:y(w.crownY),waterY:y(w.waterY),roof:{...w.roof},
+      piles:w.piles.map(p=>({...p,ground:at(p.ground),topY:level(p.ground,p.topY)})),
+      door:{...door,...mapped(door,['threshold','foot']),direction:direction(door.direction)},
+      wheel:{...wheel,pivot:at(wheel.pivot),axis:direction(wheel.axis),partIds:[...wheel.partIds],clearance:{...wheel.clearance}}}
+  }
   const bridge=t=>{
     const sections=t.sections.map(s=>({...s,...mapped(s,['center','left','right']),across:direction(s.across),
       forward:direction(s.forward),deckY:at(s.center).y}))
@@ -222,6 +229,7 @@ export function describePose(plan, matrix=new Matrix4(), include=()=>true, displ
     ...(plan.playFrame ? {playFrame:playFrame(plan.playFrame)} : {}),
     ...(plan.shelter ? {shelter:shelter(plan.shelter)} : {}),
     ...(plan.greenhouse ? {greenhouse:greenhouse(plan.greenhouse)} : {}),
+    ...(plan.waterMill ? {waterMill:waterMill(plan.waterMill)} : {}),
     ...(plan.timberBridge ? {timberBridge:bridge(plan.timberBridge)} : {}),
     ...(plan.basin ? {basin:{...plan.basin,center:at(plan.basin.center),up:direction({x:0,y:1,z:0}),
       outline:plan.basin.outline.map(at),holes:plan.basin.holes.map(h=>h.map(at)),
