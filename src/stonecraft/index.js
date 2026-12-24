@@ -53,7 +53,7 @@ export function build(kind, points, options = {}, heightAt = () => 0) {
     const height = dimension(options.railingHeight, 1, .68, 1.5);
     const bay = dimension(options.railBay, 2.45, 1.2, 3.8);
     if (style === 'battlement') {
-      battlement(built, {height, bay, gap: dimension(options.gapWidth, .6, .25, 1.2), width: Math.max(.3, width * .8)});
+      battlement(built, {height, bay, gap: dimension(options.gapWidth, .6, .25, 1.2), width: Math.max(.3, width * .8), cap: options.merlonCap});
     } else if (style === 'turned' || style === 'panel') {
       parapet(site, {style, height, bay, width: Math.min(.34, width * .73), stone: plan.finish === 'rubble' ? 'limestone' : 'travertine', spheres: false}, plan.crowns);
     } else terraceRail(site, {style, height, bay}, plan.crowns);

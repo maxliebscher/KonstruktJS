@@ -1,4 +1,4 @@
-import type { Box3, BufferGeometry, ColorRepresentation, Group, Material, Matrix4, Object3D, Vector3 } from 'three'
+import type { Box3, BufferGeometry, Color, ColorRepresentation, Group, Material, Matrix4, Object3D, Vector3 } from 'three'
 
 /** Local plan coordinates in metres. Y is elevation. */
 export interface Point { x: number; z: number }
@@ -159,6 +159,10 @@ export interface VineyardWallOptions extends Jointed {
   parapet?: 'none'|RailStyle|'turned'|'panel'|'battlement'; railingHeight?:number; railBay?:number
   /** Clear gap between two merlons of a battlement, 0.25–1.2 m. */
   gapWidth?:number
+  /** Top of each merlon: a projecting coping (default) or plain wall stones. */
+  merlonCap?:'coping'|'none'
+  /** Host palettes of 1–32 colors. Trim covers copings, caps, jambs, sills and arch stones. */
+  stoneColors?:readonly (number|Color)[]; trimColors?:readonly (number|Color)[]
 }
 export interface OptionsByKind {
   stonePath:Seeded & {profile?:'flags'|'coursed'|'cobbles'|'earth'|'rill'; walls?:'left'|'right'|'both'|'none'

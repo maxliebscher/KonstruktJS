@@ -6,7 +6,8 @@ const roles = { 'wall-stone': 'merlon-stone', packing: 'merlon-stone', coping: '
 // Merlons continue the stations, beds and stones of the wall below, so they
 // follow its curve. Each level run begins and ends with a merlon. That closes
 // the steps of a wall on a slope. A level enclosure has as many gaps as merlons.
-export function battlement(site, { height, bay, gap, width }) {
+export function battlement(site, { height, bay, gap, width, cap = 'coping' }) {
+  if (!['coping', 'none'].includes(cap)) throw new RangeError('Choose coping or none for the merlon caps.')
   if (bay - gap < .5) throw new RangeError('Leave at least 0.5 m of merlon between two gaps.')
   const { plan } = site
   const runs = []
@@ -21,7 +22,7 @@ export function battlement(site, { height, bay, gap, width }) {
   }
   // Keep the coping of the merlons out of the bearing crowns of the wall.
   const crest = { ...plan, width, crowns: [] }
-  const capHeight = Math.min(plan.capHeight, height * .2)
+  const capHeight = cap === 'none' ? 0 : Math.min(plan.capHeight, height * .2)
   plan.merlons = []
   for (const { from, to, y } of runs) {
     const length = to - from + (ring ? 0 : gap)
@@ -36,7 +37,7 @@ export function battlement(site, { height, bay, gap, width }) {
       const host = { ...site, plan: crest,
         member: (role, { section: _, ...fields }, ...rest) => site.member(roles[role], { ...fields, merlon: index }, ...rest) }
       field(host, section, a, b, y, section.fieldTopY)
-      coping(host, section)
+      if (capHeight) coping(host, section)
       const p = site.at(a), q = site.at(b)
       plan.merlons.push({ from: { x: p.x, y, z: p.z }, to: { x: q.x, y, z: q.z }, width, topY })
     }

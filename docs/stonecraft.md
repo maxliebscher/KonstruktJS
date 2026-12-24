@@ -144,10 +144,12 @@ scene.add(retaining.group)
 | `passage` | Set true for a through arch at the middle bay. It takes precedence over a niche in that bay. `openingWidth` 0.75–2.5, `openingHeight` 1.4–3 to the crown. Defaults are 1.4 and 2.15. Leave room for both jambs and a straight chord. |
 | `parapet` | `'none'` by default. Choose `'iron'`, `'pipe'`, `'cross'`, `'lattice'`, `'turned'`, `'panel'` or `'battlement'`. Use `railingHeight` 0.68–1.5 and `railBay` 1.2–3.8, default 1 and 2.45. |
 | `gapWidth` | Clear gap between two merlons of a battlement, 0.25–1.2, default 0.6. `railBay` is then the target distance from merlon to merlon. |
+| `merlonCap` | `'coping'` (default) sets a projecting cap on every merlon. `'none'` runs the wall stones up to the top. |
+| `stoneColors`, `trimColors` | Replace the pigments of the finish. Pass 1 to 32 Three.js colors or 24-bit numbers each. Trim covers copings, caps, jambs, sills and arch stones. |
 
 The higher face sets the local course level. Arches can raise a bay to fit the requested clear opening. `plan.crowns` gives consecutive level bearing chords with `from`, `to` and `width`. These chords set out the railing, including steps and curved returns. `plan.sections` records terrain on both sides. `plan.portal` describes a through opening and `plan.niches` contains only the recesses. Very long runs use coarser dressing to limit mesh size.
 
-A battlement uses the stones of the wall below and a coping on every merlon. Each level stretch begins and ends with a merlon, so steps on a slope stay closed. Merlons follow the curve of the wall. `plan.merlons` lists `from`, `to`, `width` and `topY`.
+A battlement uses the stones of the wall below. A coping covers every merlon unless `merlonCap` is `'none'`. Each level stretch begins and ends with a merlon, so steps on a slope stay closed. Merlons follow the curve of the wall. `plan.merlons` lists `from`, `to`, `width` and `topY`.
 
 [Iron railing](https://maxliebscher.github.io/KonstruktJS/?kind=vineyardWall&preset=elbe) · [Timber lattice](https://maxliebscher.github.io/KonstruktJS/?kind=vineyardWall&preset=vines) · [Buttresses](https://maxliebscher.github.io/KonstruktJS/?kind=vineyardWall&preset=embankment) · [Battlements](https://maxliebscher.github.io/KonstruktJS/?kind=vineyardWall&preset=battlement)
 
