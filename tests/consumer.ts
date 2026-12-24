@@ -370,3 +370,13 @@ import { createPaving, createPavingMaterial, pavingKinds } from 'konstruktjs/pav
 const kerbStones = createPaving({ kind: 'kerb', line: [[0, 0], [8, 0]], band: [0, .3], height: x => x * .01, material: createPavingMaterial({ bump: .3 }) })
 const laidSetts = createPaving({ kind: { ...pavingKinds.setts, gap: .02 }, line: [[0, 0], [8, 0]], look: (x, z, r) => ({ tone: .9 + r * .1, damp: z > 0 ? .5 : 0 }) })
 const laidCount: number = kerbStones.count + laidSetts.stones.length
+import { createPlaster, createPlasterSet, createPlasterWall, createSillStreaks, pickPlasters, plasterRelief, wallUVs, type PlasterName } from 'konstruktjs/plaster'
+const plasterSet = createPlasterSet({ seed: 2 }), suited: PlasterName = pickPlasters({ year: 1900, use: 'tenement', sure: true })[0].name
+const render = createPlaster({ finish: suited, weathering: 'moderate', age: { loss: 0 }, detail: 'low', shared: plasterSet, colour: 0xccbb99, side: 2 })
+const plasterWall = createPlasterWall({ frame: facadeFront, outline: [[0, 0], [6, 0], [6, 5], [0, 5]], holes: [openingOutline({ s: 3, y: 1, w: 1, h: 2 })], plaster: render, corners: [{ s: 6, normal: [1, 0, 0] }] })
+const nearTriangles: number = plasterWall.triangles.near
+render.setAge({ soot: .4 })
+plasterRelief({ frame: facadeFront, outline: [[0, 0], [2, 0], [2, 3]], plaster: createPlaster({ finish: 'diamondAshlar', shared: plasterSet }), lift: .014 })
+createSillStreaks([{ frame: facadeFront, s: 3, y: 1, w: 1.1 }]).setStrength(.4)
+// @ts-expect-error Finish names are checked.
+createPlaster({ finish: 'stucco' })
