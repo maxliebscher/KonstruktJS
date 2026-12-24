@@ -1,5 +1,6 @@
 export { Frame, FacadeMesh } from './mesh.js'
 export { arc, pointedArch, ogeeArch, trefoilArch, foil, starOutline } from './arches.js'
 export * from './ornament.js'
+export * from './interior.js'
 export * from './gothic.js'
 export { createFacadeFinishes, tileMaps, noiseField } from './finishes.js'
