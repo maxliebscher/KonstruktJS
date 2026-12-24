@@ -358,3 +358,7 @@ scrolledGable(facadeMesh, facadeFront, { s: 3, half: [[2, 0], [0, 3]], holes: [o
 facadeMesh.face(facadeFront, [[0, 0], [6, 0], [6, 5], [0, 5]], 'stone', { holes: tracery(facadeMesh, facadeFront, 1, 5, 1, { head: 'ogee', foils: null }) })
 hoodMould(facadeMesh, facadeFront, { s: 3, y: 1, w: 1, h: 2, head: 'pointed' }, { drop: .2 })
 facadeMesh.toGroup(createFacadeFinishes({ size: 64 }).materials, { scale: 1 })
+import { TileRoof, roofPalettes, tileKinds } from 'konstruktjs/roof'
+const tileRoof = new TileRoof({ detail: 'low' })
+tileRoof.plane([[0, 0, 0], [4, 0, 0], [4, 3, -3], [0, 3, -3]], { kind: 'diamond', palette: roofPalettes.slate, skip: (along, up) => up > tileKinds.diamond.gauge * 4 })
+tileRoof.ridge([0, 3, -3], [4, 3, -3], { mortar: null }).turned([[2, 0], [0, 3]], { centre: [8, 0, 0], sides: 8, ribs: true })

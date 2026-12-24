@@ -19,6 +19,7 @@
   <a href="docs/API.md">API guide</a> ·
   <a href="docs/placement.md">Game integration</a> ·
   <a href="docs/facade.md">Facade ornament</a> ·
+  <a href="docs/roof.md">Tiled roofs</a> ·
   <a href="https://maxliebscher.github.io/KonstruktJS/example.html">Minimal scene</a> ·
   <a href="LICENSE">MIT license</a>
 </p>

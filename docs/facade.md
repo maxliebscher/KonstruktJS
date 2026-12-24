@@ -58,6 +58,23 @@ F.piercedParapet(mesh, front, 0, 6, 9.7, { motif: 'star' })
 - `balcony` stands on scrolled consoles and carries a balustrade on three sides. `billets` lays a border of small staggered blocks along any path.
 - The curves `pointedArch`, `ogeeArch`, `trefoilArch`, `foil` and `starOutline` are exported for shapes of your own.
 
+## Rooms
+
+The same mesh builds interiors. A wall frame then runs so that `d` points into the room; the frame of a vault lies on the axis of the room.
+
+```js
+const axis = new F.Frame([-6, 0], [6, 0])
+const shape = F.vault(mesh, axis, { from: 0, to: 12, span: 9, spring: 5, rise: 2.6, bays: [{ s: 3, w: 3, rise: 1.8 }, { s: 9, w: 3, rise: 1.8 }] })
+F.coffered(mesh, shape, 6, 1.1)
+F.vaultOval(mesh, shape, 3, 0, 1.6, 1.1)
+F.chandelier(mesh, new Vector3(0, 3.6, 0), { rod: 1 })
+```
+
+- `vault` is a flattened barrel with cross vaults over the windows. The shape it returns places everything that follows the curve: `vaultStrip`, `vaultOval`, `coffered` and, with a matrix, `onVault`.
+- `panelling`, `curtain`, `swag`, `chandelier` and `shadeLamp` need no vault.
+- Zones without a finish in `createFacadeFinishes` are `stucco`, `gilt`, `fresco`, `oak`, `drape`, `bronze`, `candle`, `flame` and `enamel`. Pass your own materials to `toGroup`, or name other zones in the options.
+- `demo/room.js` is a complete small room (`facade.html?bay=room`).
+
 ## Limits
 
 - Ornament is geometric. `cartouche` leaves its field blank and `headMedallion` is a plain stand-in of the right size. Figures and emblems belong to a sculptor.

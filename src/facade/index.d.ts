@@ -92,3 +92,17 @@ export function createFacadeFinishes(options?: { brick?: number; mortar?: number
 export function tileMaps(size: number, width: number, height: number, paint: (u: number, v: number) => readonly number[]): { map: Texture; normalMap: Texture; roughnessMap: Texture; roughness: number }
 /** Repeating value noise from 0 to 1 with n cells per tile. */
 export function noiseField(seed: number): (u: number, v: number, n: number) => number
+
+/** Lunette of a vault: middle `s`, width `w`, `rise` above the springing line; `slope` lets it climb, `sides` limits it to one wall. */
+export interface VaultBay { s: number; w: number; rise: number; slope?: number; sides?: readonly number[] }
+export interface VaultShape { reach: number; point(s: number, l: number, off?: number): Vector3; [key: string]: any }
+export function vault(mesh: FacadeMesh, axis: Frame, options: { from: number; to: number; span: number; spring: number; rise: number; bays?: readonly VaultBay[]; zone?: Zone; lunetteZone?: Zone; detail?: Detail }): VaultShape
+export function vaultStrip(mesh: FacadeMesh, shape: VaultShape, l0: number, l1: number, profile: readonly (readonly [number, number])[], zone: Zone, n?: number): void
+export function vaultOval(mesh: FacadeMesh, shape: VaultShape, s: number, l: number, rs: number, rl: number, options?: { field?: Zone; zone?: Zone; width?: number; depth?: number; sides?: number; rows?: number }): void
+export function coffered(mesh: FacadeMesh, shape: VaultShape, s: number, width: number, options?: { drop?: number; from?: number; to?: number; long?: number; square?: number; gap?: number; zone?: Zone; frame?: Zone; bead?: Zone; rosette?: Zone }): void
+export function onVault(shape: VaultShape, s: number, l: number, off?: number): Matrix4
+export function panelling(mesh: FacadeMesh, frame: Frame, s0: number, s1: number, y0: number, y1: number, options?: { cols?: number | readonly number[]; rows?: readonly number[]; d?: number; depth?: number; stile?: number; base?: number; cap?: number; zone?: Zone; field?: Zone }): void
+export function curtain(mesh: FacadeMesh, frame: Frame, s0: number, s1: number, y0: number, options?: { head?: (s: number) => number; folds?: number; depth?: number; d?: number; zone?: Zone; gather?: number; rows?: number }): void
+export function swag(mesh: FacadeMesh, frame: Frame, a: FrontPoint, b: FrontPoint, options?: { sag?: number; height?: number; depth?: number; d?: number; zone?: Zone; folds?: number; n?: number }): void
+export function chandelier(mesh: FacadeMesh, position: Vector3, options?: { tiers?: readonly { r: number; y: number; arms: number; lights?: number }[]; height?: number; rod?: number; zone?: Zone; candle?: Zone; flame?: Zone; thickness?: number }): void
+export function shadeLamp(mesh: FacadeMesh, position: Vector3, options?: { radius?: number; cord?: number; zone?: Zone; flame?: Zone }): void
