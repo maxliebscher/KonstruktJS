@@ -133,11 +133,12 @@ const work = {
     f.scatter(240, (x, y) => { const t = f.r() * 3.2; f.stamp(x, y, .05, .0012, t, (u, v, k) => { f.z[k] -= .0006 * (1 - u * u) * (1 - v * v) }) }); f.sand(.0008, .1).fbm(5, 4, .035, f.tone)
   },
   stoneFaced(f) {
-    // Tooled like ashlar: bands of parallel chisel cuts, a little uneven from blow to blow.
-    f.fbm(5, 3, .0005); const bands = 16, { n } = f, cuts = 128
-    const off = Array.from({ length: bands }, () => Float32Array.from({ length: cuts }, () => f.r.bell() * .3)), depth = Array.from({ length: bands }, () => Float32Array.from({ length: cuts }, () => f.r.range(.6, 1.1)))
-    for (let j = 0; j < n; j++) { const b = j * bands / n, m = Math.floor(b), t = b - m, end = smooth(0, .06, Math.min(t, 1 - t)); for (let i = 0; i < n; i++) { const u = i * cuts / n + (t - .5) * .5, c = (Math.floor(u) + cuts) % cuts, q = u - Math.floor(u) - .5 + off[m][c] * .4; f.z[j * n + i] -= .0015 * depth[m][c] * smooth(.5, .05, Math.abs(q)) * mix(.45, 1, end) } }
-    f.scatter(9000, (x, y) => { const a = f.r.range(.001, .0022), t = (f.r() - .5) * .3; f.stamp(x, y, a, a, 0, (u, v, k) => { if (u * u + v * v < 1) f.tone[k] += t }) }); f.sand(.0004, .08).fbm(5, 4, .03, f.tone)
+    // Hard render with stone grit, bush-hammered until the grains show. Level brushed-out hollows imitate shell limestone.
+    const { z, n, r } = f, way = new Float32Array(n * n), few = new Float32Array(n * n); f.fbm(5, 3, .0005).noise(230, 230, .0004); f.noise(9, 60, .8, way).noise(26, 130, .7, way).noise(80, 260, .45, way); f.fbm(4, 2, 1, few)
+    f.scatter(21000, (x, y) => { const a = r.range(.0009, .0026) + r() ** 4 * .0018, t = r() < .62 ? r.range(.08, .3) : -r.range(.1, .34), up = r.range(-.0004, .0006); f.stamp(x, y, a * r.range(1, 1.6), a, r() * 3, (u, v, k) => { const d = u * u + v * v; if (d < 1) { f.tone[k] += t; z[k] += up * (1 - d) } }) }, 1.5)
+    f.scatter(9000, (x, y) => { const a = r.range(.001, .002); f.stamp(x, y, a, a, .78, (u, v, k) => { z[k] -= a * .4 * (1 - Math.max(Math.abs(u), Math.abs(v))) }) })
+    for (let k = 0; k < n * n; k++) { const t = smooth(.94, 1.26, way[k] + few[k] * .5); z[k] -= .003 * t; f.tone[k] -= .16 * t }
+    f.sand(.0005, .08).fbm(5, 4, .04, f.tone)
   },
   stamped(f) {
     // Bush-hammered or rolled with a studded stamp.
@@ -199,7 +200,7 @@ const work = {
 /** Tile edge in metres, and the number of repeats across it that a shift must respect: 1 keeps long lines unbroken, 0 allows any. Powers of two average out cleanly in the mipmaps, so far walls stay calm. */
 const measures = {
   smooth: [2], trowelSmoothed: [1.6], trowelDrawn: [1.6], trowelThrown: [1.4], sprayed: [1], crankSprayed: [.8], trickled: [1], nested: [1.4], rodBeaten: [1.2], broomThrown: [1.2], stippled: [1], nailBoard: [1.1, 1.1, 0, 0, .014], scratched: [.9],
-  stoneFaced: [.96, .96, 16, 128, .0075], stamped: [1.1, 1.1, 128, 128], lambsTail: [1.28, 1.024, 64, 64, .016], erlwein: [1.2], combed: [1.216, 1.216, 128], broomed: [2, 2, 1, 1, .012], brick: [1.048, .924], rubble: [1.6]
+  stoneFaced: [1.2], stamped: [1.1, 1.1, 128, 128], lambsTail: [1.28, 1.024, 64, 64, .016], erlwein: [1.2], combed: [1.216, 1.216, 128], broomed: [2, 2, 1, 1, .012], brick: [1.048, .924], rubble: [1.6]
 }
 export const tileNames = Object.keys(measures)
 
