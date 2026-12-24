@@ -1,0 +1,75 @@
+import type { Group, Material, Matrix4, MeshStandardMaterial, Texture, Vector3 } from 'three'
+
+/** [s, y] on a front, metres. */
+export type FrontPoint = readonly [number, number]
+/** [x, z] on plan, metres. */
+export type PlanPoint = readonly [number, number]
+export type Zone = 'brick' | 'rubbed' | 'stone' | 'plinth' | 'slate' | 'metal' | 'wood' | 'sash' | 'glass' | 'room' | 'curtain' | 'iron' | 'gilt' | (string & {})
+export type Detail = 'full' | 'low'
+
+/** Vertical working plane: s from left to right seen from outside, y up, d out of the wall. */
+export class Frame {
+  constructor(a: PlanPoint, b: PlanPoint, y?: number)
+  readonly length: number
+  at(s: number, y: number, d?: number): Vector3
+  out(d: number, s?: number): Frame
+  matrix(s: number, y: number, d?: number): Matrix4
+}
+export class FacadeMesh {
+  readonly triangles: number
+  polygon(points: readonly Vector3[], zone: Zone, holes?: readonly (readonly Vector3[])[]): this
+  face(frame: Frame, outline: readonly FrontPoint[], zone: Zone, options?: { d?: number; holes?: readonly (readonly FrontPoint[])[]; reveal?: number; revealZone?: Zone }): this
+  slab(frame: Frame, outline: readonly FrontPoint[], d0: number, d1: number, zone: Zone, options?: { holes?: readonly (readonly FrontPoint[])[]; back?: boolean }): this
+  box(frame: Frame, s0: number, s1: number, y0: number, y1: number, d0: number, d1: number, zone: Zone): this
+  loft(rings: readonly (readonly Vector3[])[], zone: Zone, options?: { closed?: boolean; wrap?: boolean; crease?: number; caps?: boolean }): this
+  /** Moulding along a plan line; profile rows are [out, up]. */
+  run(line: readonly PlanPoint[], profile: readonly (readonly [number, number])[], zone: Zone, options?: { closed?: boolean; y?: number; caps?: boolean }): this
+  /** Moulding along a curve on a front; profile rows are [offset, out]. */
+  strip(frame: Frame, curve: readonly FrontPoint[], profile: readonly (readonly [number, number])[], zone: Zone, options?: { closed?: boolean; caps?: boolean; scale?: ((t: number) => number) | null; crease?: number }): this
+  lathe(position: readonly [number, number, number] | number[], profile: readonly (readonly [number, number])[], zone: Zone, options?: { sides?: number; turn?: number; from?: number; to?: number; crease?: number }): this
+  /** Builds a part once and draws it instanced at every matrix. */
+  repeat(name: string, build: (mesh: FacadeMesh) => void, matrix: Matrix4): this
+  toGroup(materials: Readonly<Record<string, Material>>, options?: { name?: string; scale?: number }): Group
+}
+
+export interface Opening { s: number; y: number; w: number; h: number; head?: 'flat' | 'round' | 'segment'; rise?: number; n?: number }
+interface Placed { d?: number; zone?: Zone }
+type Profile = [number, number][]
+
+export function arc(cx: number, cy: number, r: number, from: number, to: number, n?: number, ry?: number): [number, number][]
+export function openingOutline(opening: Opening): [number, number][]
+export function surround(mesh: FacadeMesh, frame: Frame, opening: Opening, options?: { width?: number; depth?: number; zone?: Zone; ears?: number; sill?: boolean }): void
+export function ledge(mesh: FacadeMesh, frame: Frame, s0: number, s1: number, y: number, profile: readonly (readonly [number, number])[], zone?: Zone, d?: number): void
+export const profiles: {
+  sill(depth?: number, height?: number): Profile
+  string(depth?: number, height?: number): Profile
+  cornice(depth?: number, height?: number): Profile
+  base(depth?: number, height?: number): Profile
+}
+export function dentils(mesh: FacadeMesh, frame: Frame, s0: number, s1: number, y: number, options?: Placed & { width?: number; height?: number; depth?: number; pitch?: number; console?: boolean }): void
+export function quoins(mesh: FacadeMesh, frame: Frame, s: number, y0: number, y1: number, options?: { side?: 1 | -1 | number; height?: number; pitch?: number; long?: number; short?: number; depth?: number; zone?: Zone }): void
+export function balustrade(mesh: FacadeMesh, frame: Frame, s0: number, s1: number, y: number, options?: Placed & { height?: number; depth?: number; pitch?: number; detail?: Detail }): void
+export function pier(mesh: FacadeMesh, frame: Frame, s: number, y: number, options?: Placed & { width?: number; height?: number; cap?: number }): void
+export function obelisk(mesh: FacadeMesh, frame: Frame, s: number, y: number, options?: Placed & { width?: number; height?: number; ball?: boolean }): void
+export function sphere(mesh: FacadeMesh, position: Vector3, r: number, zone?: Zone, sides?: number): void
+export function ballFinial(mesh: FacadeMesh, frame: Frame, s: number, y: number, options?: Placed & { width?: number; height?: number }): void
+export function spike(mesh: FacadeMesh, position: Vector3, options?: { height?: number; radius?: number; zone?: Zone; vane?: boolean }): void
+export function volute(mesh: FacadeMesh, frame: Frame, options: Placed & { cx: number; cy: number; r: number; turns?: number; start?: number; dir?: number; width?: number; depth?: number; eye?: number; plate?: Zone | null }): void
+export function ringsFacing(frame: Frame, cx: number, cy: number, profile: readonly (readonly [number, number])[], sides?: number, ry?: number): Vector3[][]
+export function ring(mesh: FacadeMesh, frame: Frame, cx: number, cy: number, r: number, options?: Placed & { width?: number; depth?: number; ry?: number; sides?: number }): void
+export function shell(mesh: FacadeMesh, frame: Frame, cx: number, y: number, r: number, options?: Placed & { ribs?: number; depth?: number; ry?: number; detail?: Detail }): void
+export function pediment(mesh: FacadeMesh, frame: Frame, cx: number, y: number, w: number, h: number, options?: { depth?: number; type?: 'triangle' | 'round'; bar?: number; zone?: Zone; field?: Zone; back?: number; open?: number }): void
+export function column(mesh: FacadeMesh, position: Vector3, options?: { height?: number; radius?: number; zone?: Zone; order?: 'tuscan' | 'ionic' | 'corinthian'; sides?: number; half?: boolean; turn?: number }): void
+export function cartouche(mesh: FacadeMesh, frame: Frame, cx: number, cy: number, w: number, h: number, options?: Placed & { depth?: number; field?: Zone; crest?: boolean; oval?: number }): void
+export function headMedallion(mesh: FacadeMesh, frame: Frame, cx: number, cy: number, r: number, options?: Placed & { depth?: number }): void
+export function scrolledGable(mesh: FacadeMesh, frame: Frame, options: { s: number; half: readonly FrontPoint[]; wall?: Zone; zone?: Zone; thickness?: number; coping?: number; reach?: number; holes?: readonly (readonly FrontPoint[])[]; reveal?: number; revealZone?: Zone; breaks?: readonly number[] }): void
+export function windowLights(mesh: FacadeMesh, frame: Frame, opening: Opening, options?: { d?: number; cols?: number | readonly number[]; rows?: number | readonly number[]; mullion?: number; transom?: number; stone?: Zone; sash?: Zone; glass?: Zone; room?: Zone; curtain?: Zone | null; bars?: number; stoneDepth?: number; frameWidth?: number; detail?: Detail }): void
+export function hoodedDormer(mesh: FacadeMesh, frame: Frame, s: number, y: number, options?: { width?: number; height?: number; depth?: number; roof?: number; wall?: Zone; slate?: Zone; spikeHeight?: number }): void
+export function chimney(mesh: FacadeMesh, position: Vector3, options?: { width?: number; depth?: number; height?: number; turn?: number; zone?: Zone; cap?: Zone; panels?: boolean }): void
+
+/** Colours are sRGB hex values. */
+export function createFacadeFinishes(options?: { brick?: number; mortar?: number; stone?: number; plinth?: number; slate?: number; metal?: number; wood?: number; sash?: number; size?: number; seed?: number }): { materials: Record<string, MeshStandardMaterial>; dispose(): void }
+/** Repeating colour, normal and roughness maps from one function; it returns [r, g, b, height in metres, roughness] with r, g, b from 0 to 255. */
+export function tileMaps(size: number, width: number, height: number, paint: (u: number, v: number) => readonly number[]): { map: Texture; normalMap: Texture; roughnessMap: Texture; roughness: number }
+/** Repeating value noise from 0 to 1 with n cells per tile. */
+export function noiseField(seed: number): (u: number, v: number, n: number) => number

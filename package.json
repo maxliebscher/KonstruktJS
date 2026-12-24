@@ -32,6 +32,10 @@
       "types": "./src/index.d.ts",
       "import": "./src/index.js"
     },
+    "./facade": {
+      "types": "./src/facade/index.d.ts",
+      "import": "./src/facade/index.js"
+    },
     "./webgpu": {
       "types": "./src/terrain/webgpu.d.ts",
       "import": "./src/terrain/webgpu.js"
