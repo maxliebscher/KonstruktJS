@@ -29,6 +29,19 @@ scene.add(mesh.toGroup(materials))
 
 A `Frame` is a vertical plane. Three numbers place everything: `s` runs from left to right as seen from outside, `y` is up and `d` points out of the wall. The same call therefore works on every side of a building. `frame.out(d)` returns the plane moved outwards.
 
+### Curved fronts
+
+`ArcFrame` is a front that curves in plan, such as a concave gateway or a bow. `sag` is how far the middle stands behind the straight line between the ends; a negative value bows outwards. `s` then runs along the curve, `length` is the length of the curve, and every call that takes a frame follows it. Faces, plates and mouldings are cut every `step` metres.
+
+```js
+const gate = new F.ArcFrame([-3.6, 0], [3.6, 0], 1.1)
+const arch = { s: gate.length / 2, y: 0, w: 5.6, h: 6, head: 'round' }
+mesh.face(gate, [[0, 0], [gate.length, 0], [gate.length, 8], [0, 8]], 'ashlar', { holes: [F.openingOutline(arch)], reveal: 1 })
+F.ledge(mesh, gate, 0, gate.length, 8, F.profiles.cornice())
+```
+
+`/facade.html?bay=curved` shows such a gateway.
+
 ## The mesh
 
 `FacadeMesh` collects triangles by material zone with UVs in metres. `face`, `slab` and `box` make walls and blocks, `run` draws a moulding along a plan line with mitred corners, `strip` along a curve on the front, `lathe` turns a profile. `repeat` builds a part once and draws it instanced; balusters, consoles and quoins use it. `toGroup(materials, { scale })` needs a material for every zone in use and names the missing one otherwise.
@@ -40,6 +53,12 @@ A `Frame` is a vertical plane. Three numbers place everything: `s` runs from lef
 ## Windows and finishes
 
 `windowLights` draws stone mullions (`cols`, `rows`), horizontal glazing bars (`bars`) and thin vertical ones (`uprights`) in one opening. `createFacadeFinishes({ variation })` sets how much single bricks differ: 1 is lively hand-made brick, 0 one even firing.
+
+`createAshlar` returns a material for coursed stone. Its joints come from the UVs, so courses run on across neighbouring faces of a straight or curved front. `stones` mixes in blocks from other quarries.
+
+```js
+const ashlar = F.createAshlar({ stone: '#cfbf9f', stones: [{ color: '#c79f63', share: .08 }], course: .4 })
+```
 
 ## Gothic parts
 
@@ -101,4 +120,4 @@ F.chandelier(mesh, new Vector3(0, 3.6, 0), { rod: 1 })
 
 - Ornament is geometric. `cartouche` leaves its field blank and `headMedallion` is a plain stand-in of the right size. Figures and emblems belong to a sculptor.
 - Parts may pass through each other. Use them for rendering, not for printing or boolean operations.
-- `createFacadeFinishes` adds large soft stains in the shader. This works with `WebGLRenderer`; other renderers show the plain tiles.
+- `createFacadeFinishes` adds large soft stains in the shader. This works with `WebGLRenderer`; other renderers show the plain tiles. `createAshlar` is plain grey-white there.

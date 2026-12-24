@@ -88,3 +88,41 @@ test('Variation flattens the difference between single bricks', () => {
   const spread = variation => { const f = F.createFacadeFinishes({ size: 128, variation }), d = f.materials.brick.map.image.data; f.dispose(); let a = 0, q = 0, n = d.length / 4; for (let i = 0; i < d.length; i += 4) { a += d[i]; q += d[i] ** 2 } return q / n - (a / n) ** 2 }
   assert.ok(spread(0) < spread(1))
 })
+test('A curved front keeps its ends, its sag and the order of left, up and out', () => {
+  for (const sag of [1.1, -1.1]) {
+    const f = new F.ArcFrame([-3, 1], [3, 1], sag, { y: 2 }), L = f.length
+    assert.ok(f.at(0, 0).distanceTo(new Vector3(-3, 2, 1)) < 1e-9); assert.ok(f.at(L, 0).distanceTo(new Vector3(3, 2, 1)) < 1e-9)
+    assert.ok(f.at(L / 2, 0).distanceTo(new Vector3(0, 2, 1 - sag)) < 1e-9); assert.ok(L > 6)
+    for (const s of [0, 1.3, L]) {
+      assert.ok(new Vector3(0, 1, .4).applyMatrix4(f.matrix(s, 0)).distanceTo(f.at(s, 1, .4)) < 1e-9)
+      assert.ok(f.out(.5).at(s, 0).distanceTo(f.at(s, 0, .5)) < 1e-9)
+    }
+    assert.ok(f.at(L / 2, 0, 1).z > f.at(L / 2, 0).z)
+  }
+  for (const sag of [0, 4]) assert.throws(() => new F.ArcFrame([-3, 0], [3, 0], sag), RangeError)
+})
+test('A curved face keeps area and holes, a curved box is closed', () => {
+  const f = new F.ArcFrame([-3, 0], [3, 0], 1, { step: .1 }), m = new F.FacadeMesh(), L = f.length
+  const o = { s: L / 2, y: 1, w: 2, h: 3, head: 'round' }
+  m.face(f, [[0, 0], [L, 0], [L, 5], [0, 5]], 'stone', { holes: [F.openingOutline({ ...o, n: 40 })] }); sound(m)
+  const p = m.zones.get('stone').position; let area = 0
+  for (let i = 0; i < p.length; i += 9) { const [a, b, c] = [0, 3, 6].map(k => new Vector3(...p.slice(i + k, i + k + 3))); area += b.sub(a).cross(c.sub(a)).length() / 2 }
+  assert.ok(Math.abs(area - (5 * L - 4 - Math.PI / 2)) < .02, String(area))
+  const box = new F.FacadeMesh(); box.box(f, 1, 4, 0, 2, -.2, .3, 'stone')
+  const edges = new Map(), key = (q, i) => [0, 1, 2].map(k => Math.round(q[i + k] * 1e5)).join()
+  for (const { position: q } of box.zones.values()) for (let i = 0; i < q.length; i += 9) for (const [a, b] of [[0, 3], [3, 6], [6, 0]]) {
+    const k = [key(q, i + a), key(q, i + b)], back = k.toReversed().join('|')
+    if (edges.get(back)) edges.set(back, edges.get(back) - 1); else edges.set(k.join('|'), (edges.get(k.join('|')) ?? 0) + 1)
+  }
+  assert.equal([...edges.values()].reduce((a, b) => a + b, 0), 0); assert.ok(volume(box) > 0)
+})
+test('Ornament follows a curved front', () => {
+  const f = new F.ArcFrame([-3, 0], [3, 0], 1), L = f.length, m = new F.FacadeMesh()
+  F.ledge(m, f, 0, L, 1, F.profiles.cornice()); F.surround(m, f, { s: L / 2, y: 0, w: 2, h: 3, head: 'round' }); F.windowLights(m, f, { s: L / 2, y: 0, w: 2, h: 3 }, { cols: 2 }); F.obelisk(m, f, 1, 0); sound(m)
+  const s = new F.FacadeMesh(); F.ledge(s, f, 0, L, 1, F.profiles.cornice()); assert.ok([...s.zones.values()][0].position.length / 9 > 100)
+})
+test('Ashlar checks its sizes and shares', () => {
+  const a = F.createAshlar({ stones: [{ color: '#ff0000', share: .2 }] }); assert.equal(a.defines.ASHLAR_STONES, 2); a.dispose()
+  assert.throws(() => F.createAshlar({ stones: [{ color: 0, share: .7 }, { color: 0, share: .5 }] }), RangeError)
+  assert.throws(() => F.createAshlar({ course: 0 }), RangeError)
+})
