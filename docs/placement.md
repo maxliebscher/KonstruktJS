@@ -91,6 +91,7 @@ For an `InstancedMesh` raycast, use `row.ids[hit.instanceId]` for the plot ID. C
 | `portalWings`, `bond`, `planting` | Coping corners, bed cells and the first planting surface. `bond.cells[i].floor` holds the four surveyed bottom corners of each fill. When soil is off, the cell retains its outline with `soilY` and `floor` set to `null`. |
 | `timberBridge`, `vault` | Placed deck centreline or channel portals, overhead polygons and gate blocking planes. Register the placement with [the floor probe](terrain.md#vaults-and-sluices) to select a level. |
 | `greenhouse`, `shelter`, `playFrame` | Section points, openings, hardware locations and swing pivots. A swing's `axis` rotates with the placement. |
+| `waterMill` | Door threshold and foot of the steps, floor and water levels, pile feet and the wheel's `pivot`, `axis` and `angle`. |
 | `plaza`, `labyrinth`, `stonePath` | Courtyard boundary, planting cutout, continuous maze route or channel frame. Use [the rill sampler](terrain.md#stone-paths-and-rills) on an upright placement. |
 
 Only applicable arrays have entries. These queries are for broad-phase selection, navigation and placement. A diagonal rail's box also contains empty space. Use the actual opening, tread polygons or your own collision mesh for precise movement. Geometry, controls and saved input recipes remain local. See [the playable example assembly](../demo/playground.js) for cross-module joins.
@@ -119,6 +120,7 @@ console.log(pose.greenhouse.door.clearance.clearWidth)
 | --- | --- | --- |
 | `greenhouse` with `door:'leaf'` or `roofVents:true` | `door`, `vent-0` when present | 0–95° outwards and 0–45° above the roof |
 | `playFrame` with `mode:'swing'` | `seat-0` and, with two seats, `seat-1` | −45° to 45° with four ropes per seat |
+| `waterMill` | `wheel` | −360° to 360° about the axle |
 | `vault` with `mode:'sluice'` | `gate-0`, `gate-1` | Metres from the floor to each shutter's lower edge, up to its measured `maxLift` |
 
 Read `rig.channels` for the available IDs, `unit` (`'deg'` or `'m'`), `min`, `max`, `initial`, live `value` and `partIds`. Set absolute values from your own input or animation clock. Omitted channels keep their values. If a command names an unknown channel or puts any value outside its range, the entire command fails. `rig.reset()` restores the built pose, including any initial angles or lifts.
@@ -126,6 +128,16 @@ Read `rig.channels` for the available IDs, `unit` (`'deg'` or `'m'`), `min`, `ma
 Use `rig.describe(matrix?, include?)` when the game needs an updated snapshot. The optional rigid matrix puts the data in the host frame. The predicate filters member boxes. Door and vent corners, hinge axes, swing pivots and [shutter headroom](terrain.md#vaults-and-sluices) follow the current pose. `model.plan` always describes the original build.
 
 The rig starts no timers. Call `rig.set` as the pose changes and use the game's own physics or easing. For construction playback, switch to a separate [assembly rig](API.md#assembly-animation) built from the same model. Keep a single view visible. On teardown remove the rig group, call `rig.dispose()` to release its buffers, then `house.dispose()` when the source is no longer needed. For hinged garden gates use [`createGateRig`](yardFence.md#moving-a-gate-in-a-game).
+
+A mill wheel turns without an end stop, so wrap your clock to one turn. Positive angles follow a current that runs from the first path point to the second.
+
+```js
+const mill = buildStructure('waterMill', [{x:-4.6,z:0},{x:4.6,z:0}])
+const drive = createMotionRig(mill)
+scene.add(drive.group)
+// Each frame, with the time in seconds: 36 degrees per second is 6 rpm
+const turn = seconds => drive.set({wheel:36 * seconds % 360})
+```
 
 ## Snap to a survey
 

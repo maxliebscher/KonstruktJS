@@ -82,7 +82,8 @@ const list=[
  ...wildwood,...crossings,...workshop,...yardFence,...vines,...stonecraft,...terraces,...estate,...balustrades,...arcades,...rotundas,
  ...vineyard.map(([kind,name,group,size,fields,bend])=>[
    kind,name,group,size,[...fields.slice(0,3),parapets()[0],...fields.slice(3,8),...parapets().slice(1),...fields.slice(8)],bend
- ])
+ ]),
+ ['waterMill','River mill',timber,9.2,[choice('roof','Roof form','gabled','gabled','hipped'),choice('walls','Walls','framed','framed','boarded'),width(6,10,3.6),range('height','Wall height',2.7,2.3,4.5),range('roofPitch','Roof pitch',50,35,60,1,'°'),range('wheelAngle','Wheel angle',0,0,360,1,'°'),range('wheelRadius','Wheel radius',1.15,.7,2),range('wheelWidth','Wheel width',.9,.4,1.8),count('paddles','Paddles',12,8,24),range('wheelDip','Paddle depth',.3,.1,.6),bay(2.4,1.6,3.2)]]
 ]
 // Keep frequently used profiles within reach on the first strip.
 const featured=['pergola','deadHedge','archBridge','estateFence','gardenPortal','rotunda','vineyardWall','terraceStairs','pool','arcade','balustrade','terraceRail','playTower','courtWall','yardFence','pavilion','wattle','boardwalk','wall','skigard','stairs']
@@ -111,7 +112,18 @@ export function bridgeGround(points,slope) {
   const water=(x,z)=>Math.min(level,x*slope/100-.075)
   return {soil,water,clear:(x,z)=>soil(x,z)<x*slope/100-.008}
 }
+// A river bank for the mill: the far half of the house stands over the bed.
+export function millGround(points,slope) {
+  const [a,b]=points, l=Math.hypot(b.x-a.x,b.z-a.z)||1
+  const bed=Math.min(a.x*slope,b.x*slope)/100-2.3
+  return (x,z)=>{
+    const across=((z-a.z)*(b.x-a.x)-(x-a.x)*(b.z-a.z))/l
+    const t=Math.max(0,Math.min(1,(across-.5)/1.9)), y=x*slope/100
+    return y+(Math.min(y,bed)-y)*t*t*(3-2*t)
+  }
+}
 export const terrain = (slope,kind,points) => kind==='timberBridge'&&points?bridgeGround(points,slope).soil:
+  kind==='waterMill'&&points?millGround(points,slope):
   (x,z=0) => x*slope/100+(kind==='courtWall'?z*.25:0)+(kind==='hillside'?Math.min(1.3,Math.max(0,(x+1.4)*.43)):0)
 // Resolve the studio shortcut once for the viewer, its code sample and
 // the catalogue tests. Public recipes keep explicit, editable stations.

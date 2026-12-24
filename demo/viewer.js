@@ -190,6 +190,7 @@ export async function makeViewer(canvas,onRender) {
       current.plan.driveway?new V(1,.97,.76).normalize():
       current.plan.basin?new V(.57,current.plan.basin.drain?1.42:current.plan.basin.source==='wall'?.47:.79,1).normalize():
       current.plan.greenhouse?new V(current.plan.greenhouse.door?.end==='end'?1.1:-1.1,.55,1).normalize():
+      current.plan.waterMill?new V(.72,.3,1).normalize():
       current.plan.timberBridge?new V(-.61,.39,1).normalize():
       new V(side*Math.sin(angle),elevation,Math.cos(angle)).normalize()
     camera.position.copy(focus).add(dir)

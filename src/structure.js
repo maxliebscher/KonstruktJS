@@ -12,6 +12,7 @@ import { buildStonePath } from './stonecraft/stone-path.js'
 import { buildPlayFrame } from './workshop/play-frame.js'
 import { buildShelter } from './workshop/shelter.js'
 import { buildGreenhouse } from './workshop/greenhouse.js'
+import { buildWaterMill } from './workshop/water-mill.js'
 import { build as wildwood } from './wildwood/index.js'
 import { build as stonecraft } from './stonecraft/index.js'
 import { bedEdge } from './workshop/yard.js'
@@ -66,6 +67,7 @@ for (const [factory, names] of [
   [buildPlayFrame, ['playFrame']],
   [buildShelter, ['shelter']],
   [buildGreenhouse, ['greenhouse']],
+  [buildWaterMill, ['waterMill']],
   [timber, ['pergola','trellis','boardwalk','stairs']],
   [stone, ['wall','paving','stoneStairs','platform','ramp','hillside']],
   [paths, ['stepping','edging']],

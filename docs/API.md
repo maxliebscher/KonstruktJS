@@ -75,7 +75,7 @@ Timber parts with an axis expose `from` and `to`. Stone blocks carry `triangleSt
 
 ## Operating a finished model
 
-Use [`createMotionRig(model)`](placement.md#moving-parts) to drive swing seats, sluice gates, greenhouse doors and vents. Read each channel's current value and limits, set a pose with `rig.set({door:75})` and query it with `rig.describe()`. Pass a live placement to [`walk.replace`](terrain.md#game-queries) when clearance changes.
+Use [`createMotionRig(model)`](placement.md#moving-parts) to drive swing seats, sluice gates, greenhouse doors, roof vents and mill wheels. Read each channel's current value and limits, set a pose with `rig.set({door:75})` and query it with `rig.describe()`. Pass a live placement to [`walk.replace`](terrain.md#game-queries) when clearance changes.
 
 ## Assembly animation
 
@@ -182,6 +182,7 @@ For stairs and decks, choose `railing` from `both`, `left`, `right` or `none`, a
 | `shelter` | Two end centres 2.4–18 m apart. Choose `profile` (`cycle`, `shed`, `stop`, `market`), `width`, `height`, `eaveHeight`, `bay`, `roofShape`, `roof`, `sideWalls`, `weatherboard`, `paving`, `stoneBases` and `plinthHeight`. Read `plan.shelter.entrances` for clear dimensions. |
 | `playFrame` | `mode` selects `swing` (2.4–6 m), `net` (1.8–8 m) or `arch` (2–12 m). Set `seatCount` to 1 or 2 and `angle` between −45° and 45°. Each swing seat reports its pivot, axis and individual part IDs. |
 | `greenhouse` | Two end centres 3–20 m apart. Set `profile` to `'gable'`, `'arched'` or `'tunnel'`. Choose `skin` (`'glass'` or `'film'`), `width`, `height`, `bay`, `plinthHeight`, `doorAt` and `door`. A `door:'leaf'` accepts `doorAngle` (0–95°). Glazed roofs accept `roofVents:true` and `ventAngle` (0–45°). |
+| `waterMill` | Two points 4–24 m apart along the bank wall. The river lies on the `waterSide` (`'right'` by default). Set `width` from bank to river front, `height` to the eaves, `bay`, `roof` (`'gabled'` or `'hipped'`), `roofPitch` in degrees and `walls` (`'framed'` or `'boarded'`). The wheel takes `wheelRadius`, `wheelWidth`, `wheelDip`, `paddles` and `wheelAngle`. [Fit it to a river](terrain.md#river-mills) and [turn the wheel](placement.md#moving-parts). |
 | `timberBridge` | `style` selects `'covered'`, `'truss'` or `'deck'`. Set `width`, `bay`, `deckRise`, `supportBents`, `stairs` and `freeboard`. Read `plan.timberBridge.sections` for the edges, centre and tangent at each station. |
 | `radialSteps` | A centre and a direction define fan steps or an amphitheater. Set `mode`, `radius`, `steps`, `rise`, `tread`, `openingAngle` in degrees and `landingDepth`. The two sockets mark the outside entrance and the landing. |
 | `arborGate` | Two front post centres 1–3 m apart. Four upright posts carry the pergola. Set `depth`, `height`, `spacing`, `braces`, `gateHeight` and `style` (`'board'`, `'stake'` or `'picket'`). Use `gate: 'single'`, `'double'` or `'none'`. With a gate, `createGateRig` swings each leaf up to 90° in either direction. |
