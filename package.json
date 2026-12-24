@@ -40,6 +40,10 @@
       "types": "./src/roof/index.d.ts",
       "import": "./src/roof/index.js"
     },
+    "./paving": {
+      "types": "./src/paving/index.d.ts",
+      "import": "./src/paving/index.js"
+    },
     "./webgpu": {
       "types": "./src/terrain/webgpu.d.ts",
       "import": "./src/terrain/webgpu.js"
