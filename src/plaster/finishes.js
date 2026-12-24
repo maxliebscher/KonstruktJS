@@ -12,7 +12,7 @@ export const plasterFinishes = {
   crankSprayed: F('Leierspritzputz', 'thrown', 'crankSprayed', 0xbbac91, [1880, 1975], [1905, 1960], all, [...town, 'housing estate']),
   trickled: F('Rieselputz', 'thrown', 'trickled', 0xa39e93, [1600, 1935], [1680, 1780], ['Austria', 'Bavaria', 'Bohemia', 'Moravia'], ['palace', 'church', 'monastery', 'town house', 'villa']),
   nested: F('Nesterputz', 'thrown', 'nested', 0xcac0aa, [1905, 1960], [1920, 1940], all, ['villa', 'housing estate', 'school']),
-  rodBeaten: F('Rutenschlägerputz', 'thrown', 'rodBeaten', 0xc8beab, [1700, 1940], [1890, 1935], ['Saxony', 'Thuringia'], ['farmhouse', 'church', 'villa', 'timber frame panels'], { sure: false }),
+  rodBeaten: F('Rutenschlägerputz', 'thrown', 'rodBeaten', 0xc8beab, [1700, 1940], [1890, 1935], ['Saxony', 'Thuringia'], ['farmhouse', 'church', 'villa', 'timber frame panels']),
   broomThrown: F('Besenwurf', 'thrown', 'broomThrown', 0xc5b89b, [1500, 1950], [1750, 1920], all, ['farmhouse', 'barn', 'church', 'villa', 'plinth', 'timber frame panels']),
   stippled: F('Stippputz', 'worked', 'stippled', 0xcec4af, [1450, 1930], [1890, 1920], ['Saxony', 'Thuringia', 'Hesse', 'Franconia'], [...old, 'villa', 'timber frame panels']),
   nailBoard: F('Nagelbrettputz', 'worked', 'nailBoard', 0xcbc1a9, [1850, 1930], [1880, 1915], all, ['villa', 'town house', 'timber frame panels', 'ashlar blocks']),

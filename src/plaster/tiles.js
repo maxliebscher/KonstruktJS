@@ -106,12 +106,13 @@ const work = {
     f.sand(.0003).fbm(5, 4, .04, f.tone)
   },
   rodBeaten(f) {
-    // A bundle of twigs struck flat into the wet coat: short, slightly bent dents with raised lips, a few side by side from every blow.
-    f.fbm(6, 3, .0016); rough(f, .0009, 80)
-    f.scatter(560, (x, y) => { const turn = 1.35 + f.r.bell() * 1.6, spread = f.r.range(.3, .8), long = f.r.range(.018, .042), force = f.r.range(.7, 1.35)
-      for (let i = 0; i < 5; i++) { const t = turn + f.r.bell() * spread, o = f.r.bell() * .032, wide = f.r.range(.0013, .003), deep = f.r.range(.0008, .0027) * force, l = long * f.r.range(.45, 1), bend = f.r.bell() * .007, slide = f.r.bell() * .02, b = wide * 2 + Math.abs(bend)
-        f.stamp(x - o * Math.sin(turn) + slide * Math.cos(t), y + o * Math.cos(turn) + slide * Math.sin(t), l, b, t, (u, v, k) => { const d = (v * b - bend * (u * u - .4)) / wide, e = smooth(1, .5, Math.abs(u)); f.z[k] += e * deep * (.4 * Math.exp(-((Math.abs(d) - 1.4) ** 2) * 4) - .8 * Math.exp(-d * d * 1.6)) }) } })
-    f.noise(260, 260, .0004).sand(.0007).fbm(5, 4, .04, f.tone)
+    // A coarse broom of birch and hazel twigs struck flat into the wet coat, blow over blow: short lying gashes, steep on one side, with torn lips of mortar pushed up on the other.
+    const { z, n, r } = f, torn = new Float32Array(n * n); f.noise(110, 110, .8, torn).noise(230, 230, .8, torn); f.fbm(5, 3, .003); rough(f, .0013, 60)
+    f.scatter(900, (x, y) => { const turn = r() < .12 ? r.range(.8, 2) : .18 + r.bell() * .7, c = Math.cos(turn), s = Math.sin(turn), force = r.range(.6, 1.3)
+      for (let i = 0; i < 4; i++) { const t = turn + r.bell() * .6, o = r.bell() * .03, slide = r.bell() * .03, l = r.range(.008, .03), wide = r.range(.0016, .0036) + r() ** 4 * .004, deep = r.range(.0014, .004) * force, bend = r.bell() * .008, b = wide * 3 + Math.abs(bend)
+        f.stamp(x - o * s + slide * c, y + o * c + slide * s, l, b, t, (u, v, k) => { const d = (v * b - bend * (u * u - .4)) / wide + torn[k] * .95, e = smooth(1, .55, Math.abs(u) + torn[k] * .3); if (e > 0) z[k] += e * deep * (.75 * Math.exp(-((d - 1.5) ** 2) * 2) * (1 + torn[k] * .8) - smooth(-1.1, -.6, d) * smooth(1.1, -.4, d)) }) } })
+    for (let k = 0; k < n * n; k++) z[k] += .0009 * torn[k]
+    f.sand(.0008).fbm(5, 4, .05, f.tone)
   },
   broomThrown(f) {
     // Mortar flicked off a broom: showers of drops of very different size, the ground stays visible between them.
