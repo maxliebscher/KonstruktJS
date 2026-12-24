@@ -36,6 +36,10 @@
       "types": "./src/facade/index.d.ts",
       "import": "./src/facade/index.js"
     },
+    "./castle": {
+      "types": "./src/castle/index.d.ts",
+      "import": "./src/castle/index.js"
+    },
     "./roof": {
       "types": "./src/roof/index.d.ts",
       "import": "./src/roof/index.js"

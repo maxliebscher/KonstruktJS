@@ -1,0 +1,64 @@
+import type { BufferGeometry, Group, Material, MeshStandardMaterial } from 'three'
+
+/** `[x, z]` in metres. */
+export type PlanPoint = readonly number[]
+export type GroundHeight = (x: number, z: number) => number
+export type CastleMaterial = 'stone' | 'rubble' | 'dressed' | 'core' | 'earth' | 'paving' | 'cobbles' | 'slate' | 'lead' | 'thatch' | 'plaster' | 'timber' | 'door' | 'glass' | 'void' | 'iron' | (string & {})
+/** Wall coordinates: `u` along the wall, `v` height, `d` depth behind the face. */
+export interface WallMap { (u: number, v: number, d?: number): number[]; readonly length: number; readonly du: number; readonly slope: number; normal(u?: number): number[]; tangent(u?: number): number[] }
+export interface WallOpening { u: number; v: number; w: number; h: number; head?: 'flat' | 'round' | 'pointed'; depth?: number; back?: CastleMaterial | null; trim?: boolean; lights?: number; transom?: number; bars?: number; sill?: boolean }
+export interface Parapet { breast: number; merlon: number }
+export const PARAPET: Parapet
+
+export class Stonework {
+  /** Broken edge as height by position. While it is set, every part keeps only what lies below. */
+  cut?: ((x: number, z: number) => number) | null
+  /** Leaves out what stands behind openings, for roofless walls. */
+  hollow?: boolean
+  roofless?: boolean
+  /** Level of the fill or floor inside a broken tower. */
+  inside?: number
+  /** Metres by which the texture of this part is moved. */
+  shift: number
+  quad(material: CastleMaterial, corners: number[][], uv: number[][], wear?: number[][] | null, normals?: number[][]): void
+  panel(material: CastleMaterial, map: WallMap, u0: number, u1: number, v0: number, v1: number, options?: { openings?: WallOpening[]; d?: number; foot?: number; top?: number; trim?: CastleMaterial }): void
+  box(material: CastleMaterial, map: WallMap, u0: number, u1: number, v0: number, v1: number, d0: number, d1: number, options?: Record<string, unknown>): void
+  extrude(material: CastleMaterial, map: WallMap, u0: number, u1: number, profile: number[][], options?: { caps?: boolean; foot?: number; top?: number }): void
+  cap(material: CastleMaterial, outline: readonly PlanPoint[], height: number | GroundHeight, options?: { up?: number; wear?: number[] }): void
+  battlement(material: CastleMaterial, map: WallMap, u0: number, u1: number, v: number, options?: { trim?: CastleMaterial; outer?: number; t?: number; breast?: number; merlon?: number; pitch?: number; gap?: number; slits?: number; phase?: string }): void
+  corbels(material: CastleMaterial, map: WallMap, u0: number, u1: number, v: number, options?: { project?: number; height?: number; width?: number; pitch?: number }): void
+  string(material: CastleMaterial, map: WallMap, u0: number, u1: number, v: number, options?: { project?: number; height?: number; foot?: number; top?: number }): void
+  geometries(): Map<string, BufferGeometry>
+  toGroup(materials: Readonly<Record<string, Material>>): Group
+}
+export function planeMap(from: PlanPoint, to: PlanPoint, options?: { slope?: number }): WallMap
+export function roundMap(centre: PlanPoint, radius: number, from?: number, to?: number, options?: { batter?: ((v: number) => number) | null; segment?: number }): WallMap
+export function clockwise(outline: PlanPoint[]): number[][]
+export function offset(outline: readonly PlanPoint[], distance: number, closed?: boolean): number[][]
+export function triangulate(outline: readonly PlanPoint[]): number[][]
+export function ring(centre: PlanPoint, radius: number, sides?: number, from?: number): number[][]
+
+interface Finish { wall?: CastleMaterial; trim?: CastleMaterial; roof?: CastleMaterial }
+export function quoins(s: Stonework, before: PlanPoint, corner: PlanPoint, after: PlanPoint, v0: number, v1: number, options?: { mat?: CastleMaterial; course?: number; long?: number; short?: number; proud?: number }): void
+export function polygonTower(s: Stonework, options: Finish & { outline: PlanPoint[]; base: number; top: number; foot?: number; ground?: GroundHeight | null; sides?: WallOpening[][]; skip?: number[]; bare?: number[]; plinth?: number; plinthHeight?: number; strings?: number[]; quoin?: boolean; slits?: number; turret?: { c: PlanPoint; r?: number; top: number; openings?: WallOpening[] } | null; parapet?: Parapet; wallThickness?: number }): unknown
+export function roundTurret(s: Stonework, options: Finish & { c: PlanPoint; r?: number; base: number; top: number; corbel?: number; openings?: WallOpening[] }): unknown
+export function drumCluster(s: Stonework, options: Finish & { drums: { c: PlanPoint; r: number; top: number; [key: string]: unknown }[]; base: number; foot: number; ground?: GroundHeight; parapet?: Parapet; slits?: number; batter?: number; batterHeight?: number }): unknown
+export function curtainWall(s: Stonework, options: Finish & { line: PlanPoint[]; t: number; top: number | number[]; base: number; ground?: GroundHeight | null; inner?: number | null; slits?: number; parapet?: Parapet; openings?: Record<number, WallOpening[]>; batter?: number; rear?: boolean; buttress?: number; caps?: boolean }): unknown
+export function boundaryWall(s: Stonework, options: Finish & { line: PlanPoint[]; ground: GroundHeight; t?: number; height?: number; crenels?: boolean; step?: number; gaps?: unknown[] }): unknown
+export function brokenCrown(s: Stonework, line: PlanPoint[], options: { cut: (x: number, z: number) => number; bottom: number; t?: number; top?: number; closed?: boolean; mat?: CastleMaterial; inner?: CastleMaterial; innerFace?: boolean; foot?: number }): void
+export function rubbleHeap(s: Stonework, options: { c: PlanPoint; ground: GroundHeight; r?: number; h?: number; seed?: number; blocks?: number; mat?: CastleMaterial }): void
+export function earthwork(s: Stonework, options: { line: PlanPoint[]; ground: GroundHeight; closed?: boolean; height?: number; crown?: number; slope?: number; mat?: CastleMaterial }): void
+export function stairs(s: Stonework, options: { a: readonly number[]; b: readonly number[]; width?: number; mat?: CastleMaterial; side?: CastleMaterial; down?: number; rise?: number }): unknown
+export function ridgedHouse(s: Stonework, options: Finish & { quad: PlanPoint[]; base: number; eaves: number; foot?: number; pitch?: number; openings?: Record<string | number, WallOpening[]>; overhang?: number; verge?: number; chimneys?: { at: number; w?: number; h?: number }[]; parapetGables?: boolean; battlement?: boolean; ground?: GroundHeight | null; quoin?: boolean; gableWall?: CastleMaterial; blind?: number[] }): unknown
+
+/** Needs a browser canvas. */
+export function createCastleMaterials(): Record<string, MeshStandardMaterial>
+export interface BakedTexture { [map: string]: unknown }
+export function masonry(options?: { size?: number; metres?: number; course?: number[]; block?: number[]; joint?: number; wobble?: number; relief?: number; tones?: number[][]; mortar?: number[]; seed?: number }): BakedTexture
+export function slates(options?: Record<string, unknown>): BakedTexture
+export function boards(options?: Record<string, unknown>): BakedTexture
+export function lead(options?: Record<string, unknown>): BakedTexture
+export function plaster(options?: Record<string, unknown>): BakedTexture
+export function thatch(options?: Record<string, unknown>): BakedTexture
+export function cobbles(options?: Record<string, unknown>): BakedTexture
+export function weathered(texture: BakedTexture, options?: { color?: number; stain?: number; moss?: number; patch?: number; bump?: number; side?: number; metalness?: number; roughness?: number }): MeshStandardMaterial

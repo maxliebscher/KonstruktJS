@@ -1,0 +1,31 @@
+# Castle walls
+
+`konstruktjs/castle` builds towers, curtain walls, gates and ruins for whole castles. For garden walls with a small battlement use `vineyardWall`. It is a separate entry point, so garden scenes do not load it.
+
+Run `npm run dev` and open `/castle.html`.
+
+```js
+import { Stonework, polygonTower, curtainWall, rubbleHeap, createCastleMaterials } from 'konstruktjs/castle'
+
+const ground = (x, z) => 0, s = new Stonework()
+polygonTower(s, { outline: [[-4, -4], [4, -4], [4, 4], [-4, 4]], base: -1, foot: 0, ground, top: 14, sides: [[{ u: 4, v: 8, w: 1.5, h: 2, head: 'pointed', lights: 2, back: 'glass' }]] })
+curtainWall(s, { line: [[4, 0], [24, 0]], t: 2, top: 8, base: -1, inner: 0, ground })
+
+s.cut = (x, z) => 5 + Math.sin(x)            // broken edge
+polygonTower(s, { outline: [[24, -4], [32, -4], [32, 4], [24, 4]], base: -1, foot: 0, ground, top: 14 })
+s.cut = null
+rubbleHeap(s, { c: [34, 0], ground })
+scene.add(s.toGroup(createCastleMaterials()))
+```
+
+- **Outlines** · Points are `[x, z]` in metres, clockwise seen from above with -z up. Clockwise walls face outwards. `clockwise(outline)` turns a wrong one round. Heights are absolute.
+- **Wall coordinates** · `planeMap` and `roundMap` give a wall as `u` along, `v` height and `d` depth behind the face. Panels, openings, battlements, corbels and string courses work on both.
+- **Openings** · Real recesses with a flat, round or pointed head. `u` is the middle, `v` the sill. `lights`, `transom` and `bars` fill windows, `back` closes the recess.
+- **Towers** · `polygonTower` takes any outline, `drumCluster` joins round drums and builds only the outside of the union, `roundTurret` sits on a roof or on corbels.
+- **Walls** · `curtainWall` has a walk, merlons and a battered foot. `boundaryWall` follows the ground in steps.
+- **Ruins** · Set `s.cut` to a height by position before a call. Everything above is cut away and the core, the inner face and an uneven crown are added. `s.hollow` opens windows to the sky, `s.roofless` leaves out the roofs of `ridgedHouse`.
+- **Earth and rubble** · `earthwork` raises a bank along a line, `rubbleHeap` drops loose blocks on a heap.
+- **Materials** · `createCastleMaterials` draws all textures in the browser. Stains below copings and moss at the foot come from the `wear` attribute, height above the foot and distance below the top. Any other material works too, by the same names.
+- **Cost** · One mesh per material and `Stonework`. A tower has about 2,000 to 8,000 triangles.
+
+The parts have no interiors, floors or collision surfaces.
