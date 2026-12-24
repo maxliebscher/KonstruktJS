@@ -156,7 +156,17 @@ export class FacadeMesh {
     return this
   }
 
+  /** Rectangular block. On every upright face U runs level and V up, so that courses of masonry go round the corner. */
   box(frame, s0, s1, y0, y1, d0, d1, zone) {
+    if (!frame.split && s1 > s0 && y1 > y0 && d1 > d0) {
+      const p = (s, y, d) => frame.at(s, y, d)
+      for (const f of [
+        [p(s0, y0, d1), p(s1, y0, d1), p(s1, y1, d1), p(s0, y1, d1)], [p(s1, y0, d0), p(s0, y0, d0), p(s0, y1, d0), p(s1, y1, d0)],
+        [p(s1, y0, d1), p(s1, y0, d0), p(s1, y1, d0), p(s1, y1, d1)], [p(s0, y0, d0), p(s0, y0, d1), p(s0, y1, d1), p(s0, y1, d0)],
+        [p(s0, y1, d1), p(s1, y1, d1), p(s1, y1, d0), p(s0, y1, d0)], [p(s0, y0, d0), p(s1, y0, d0), p(s1, y0, d1), p(s0, y0, d1)]
+      ]) this.polygon(f, zone)
+      return this
+    }
     return this.slab(frame, [[s0, y0], [s1, y0], [s1, y1], [s0, y1]], d0, d1, zone, { back: true })
   }
 

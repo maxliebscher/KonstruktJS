@@ -82,3 +82,14 @@ test('A balcony stays between its ends, reaches its depth and carries balusters 
   assert.ok(rails.some(v => v.x < 1.2) && rails.some(v => v.x > 3.8) && rails.some(v => v.z > .8 && v.x > 2 && v.x < 3))
   assert.throws(() => F.balcony(new F.FacadeMesh(), front(), 0, 2, 1, { baluster: 'square' }), RangeError)
 })
+
+test('a box is closed, looks outwards and carries its courses round the corner', () => {
+  const m = new F.FacadeMesh(), f = new F.Frame([1, 2], [4, 6], .5); m.box(f, .2, 1.4, 0, 3, -.8, .1, 'stone'); assert.equal(m.triangles, 12)
+  const z = m.zones.get('stone'), c = f.at(.8, 1.5, -.35).toArray(); let volume = 0
+  for (let i = 0; i < 12; i++) {
+    const [a, b, d] = [0, 1, 2].map(k => [0, 1, 2].map(q => z.position[i * 9 + k * 3 + q] - c[q])), n = z.normal.slice(i * 9, i * 9 + 3); assert.ok(a[0] * n[0] + a[1] * n[1] + a[2] * n[2] > .4, 'face looks inwards')
+    volume += (a[0] * (b[1] * d[2] - b[2] * d[1]) - a[1] * (b[0] * d[2] - b[2] * d[0]) + a[2] * (b[0] * d[1] - b[1] * d[0])) / 6
+    if (Math.abs(n[1]) < .5) for (let k = 0; k < 3; k++) assert.ok(Math.abs(z.uv[(i * 3 + k) * 2 + 1] - z.position[(i * 3 + k) * 3 + 1]) < 1e-9, 'V is not the height')
+  }
+  assert.ok(Math.abs(volume - 1.2 * 3 * .9) < 1e-9)
+})
