@@ -1,0 +1,25 @@
+import { DoubleSide, MeshStandardMaterial } from 'three'
+import * as T from './textures.js'
+
+/** One weathered material for every name the parts use. Needs a browser canvas. */
+export function createCastleMaterials() {
+  const w = T.weathered, ash = T.masonry({ seed: 1 }), rub = T.masonry({ seed: 2, course: [.13, .27], block: [.18, .5], wobble: .5, joint: .014, relief: .014, tones: [[176, 152, 114], [160, 136, 102], [188, 166, 128], [146, 128, 100]] })
+  const dr = T.masonry({ seed: 4, course: [.3, .36], block: [.5, .9], wobble: .03, joint: .006, relief: .004, tones: [[206, 184, 146], [196, 172, 134]] }), rough = 1
+  return {
+    stone: w(ash, { color: 0xfff1da, stain: .46, moss: .5, patch: .4 }), rubble: w(rub, { stain: .35, moss: .7, patch: .2 }), dressed: w(dr, { color: 0xfff4e2, stain: .35, moss: .35, patch: .15 }),
+    paving: w(T.masonry({ seed: 6, course: [.4, .6], block: [.45, .9], wobble: .12, tones: [[168, 150, 120], [152, 136, 110]] }), { stain: 0, moss: .5 }),
+    cobbles: w(T.cobbles(), { stain: 0, moss: .25 }), slate: w(T.slates(), { stain: 0, moss: .25, patch: .1 }), lead: w(T.lead(), { stain: 0, moss: .12, patch: 0, metalness: .25 }),
+    thatch: w(T.thatch(), { stain: 0, moss: .4, patch: .2 }), plaster: w(T.plaster(), { stain: .5, moss: .35, patch: .1 }), timber: w(T.boards({ width: .4, tone: [142, 116, 84] }), { stain: 0, moss: 0, patch: 0 }),
+    core: w(T.masonry({ seed: 12, course: [.12, .3], block: [.14, .4], wobble: 1, joint: .03, relief: .03, tones: [[172, 152, 120], [150, 132, 104], [186, 168, 136]] }), { stain: 0, moss: .75, patch: 0 }), earth: w(T.plaster({ tone: [122, 98, 66], seed: 21 }), { stain: 0, moss: .5, patch: 0 }),
+    door: w(T.boards({ width: .2, tone: [148, 114, 78], seed: 8 }), { stain: 0, moss: 0, patch: 0, side: DoubleSide }), glass: glass(), void: new MeshStandardMaterial({ color: 0x0b0907, roughness: rough }), iron: new MeshStandardMaterial({ color: 0x1b1a19, roughness: .6, metalness: .6 })
+  }
+}
+function glass() {
+  const m = new MeshStandardMaterial({ color: 0x2a3230, roughness: .22, metalness: .1 })
+  m.onBeforeCompile = s => {
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vQ;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvQ=uv;')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vQ;').replace('#include <map_fragment>', 'vec2 q=vec2(vQ.x+vQ.y*.62,vQ.x-vQ.y*.62)/.13;vec2 e=abs(fract(q)-.5);float c=fract(sin(dot(floor(q),vec2(12.99,78.2)))*4375.5);diffuseColor.rgb*=.6+.9*c;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.06),smoothstep(.43,.47,max(e.x,e.y)));')
+  }
+  m.defines = { USE_UV: '' }
+  return m
+}

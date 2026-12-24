@@ -370,3 +370,11 @@ import { createPaving, createPavingMaterial, pavingKinds } from 'konstruktjs/pav
 const kerbStones = createPaving({ kind: 'kerb', line: [[0, 0], [8, 0]], band: [0, .3], height: x => x * .01, material: createPavingMaterial({ bump: .3 }) })
 const laidSetts = createPaving({ kind: { ...pavingKinds.setts, gap: .02 }, line: [[0, 0], [8, 0]], look: (x, z, r) => ({ tone: .9 + r * .1, damp: z > 0 ? .5 : 0 }) })
 const laidCount: number = kerbStones.count + laidSetts.stones.length
+import { Stonework, brokenCrown, createCastleMaterials, curtainWall, polygonTower, ring, roundMap } from 'konstruktjs/castle'
+const castleWork = new Stonework()
+polygonTower(castleWork, { outline: ring([0, 0], 4, 8), base: -1, top: 12, sides: [[{ u: 1.5, v: 2, w: .2, h: 1.2, back: 'void' }]] })
+castleWork.cut = (x, z) => 4 + Math.sin(x + z)
+curtainWall(castleWork, { line: [[4, 0], [20, 0]], t: 2, top: 8, base: -1, openings: { 0: [{ u: 5, v: 0, w: 2, h: 3, head: 'pointed' }] } })
+brokenCrown(castleWork, ring([0, 0], 4), { cut: castleWork.cut, bottom: 0 })
+castleWork.battlement('stone', roundMap([0, 0], 3), 0, 6, 8, { merlon: 1 })
+castleWork.toGroup(createCastleMaterials())
