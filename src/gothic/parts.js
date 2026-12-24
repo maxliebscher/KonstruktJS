@@ -58,10 +58,11 @@ const headAt = (o, x) => {
  * Stone window grid for an opening: lights with cusped or plain heads, transoms and foils that fill the head.
  * `transoms` are heights above the sill as shares of the opening. `foils` is true, false or 'packed' for
  * a head filled with small foils. Glass goes to the zones `glass` and, seen from the room, `inside`.
+ * Returns the lights as { col, row, cols, rows, s0, s1, y0, y1 } and the foils as [s, y, radius], ready for glaze().
  */
 export function traceryWindow(mesh, f, o, { lights = 2, transoms = [], bar = Math.min(.16, o.w * .09), depth = .18, d = -.3, zone = 'stone', glass = 'glass', inside = null, light = 'trefoil', foils = true, bead = true } = {}) {
   const outline = openingOutline(o), pointed = !!heads[o.head], rise = pointed ? (o.rise ?? o.w * .87) : 0, spring = o.y + o.h - rise
-  const lw = (o.w - bar * (lights + 1)) / lights, holes = [], arches = []
+  const lw = (o.w - bar * (lights + 1)) / lights, holes = [], arches = [], grid = []
   for (let i = 0; i < lights; i++) {
     const c = -o.w / 2 + bar + lw / 2 + i * (lw + bar), lr = Math.min(lw * (light === 'trefoil' ? 1 : .8), o.h * .3)
     // the light must stay clear of the main arch at both shoulders and at the crown
@@ -70,6 +71,7 @@ export function traceryWindow(mesh, f, o, { lights = 2, transoms = [], bar = Mat
     const cuts = [o.y + bar * .6, ...transoms.map(t => o.y + o.h * t), null]
     for (let k = 0; k < cuts.length - 1; k++) {
       const a = o.s + c - lw / 2, b = o.s + c + lw / 2, y0 = cuts[k] + (k ? bar * .4 : 0)
+      grid.push({ col: i, row: k, cols: lights, rows: cuts.length - 1, s0: a, s1: b, y0, y1: cuts[k + 1] === null ? ls + lr : cuts[k + 1] - bar * .4 })
       if (cuts[k + 1] !== null) { holes.push([[a, y0], [b, y0], [b, cuts[k + 1] - bar * .4], [a, cuts[k + 1] - bar * .4]]); continue }
       const h = heads[light](lw / 2, lr).map(([x, y]) => [o.s + c + x, ls + y])
       arches.push(h); holes.push([[a, y0], [b, y0], ...[...h].reverse()])
@@ -117,17 +119,19 @@ export function traceryWindow(mesh, f, o, { lights = 2, transoms = [], bar = Mat
   }
   mesh.face(f, outline, glass, { d: d - depth * .5 })
   if (inside) mesh.polygon([...outline].reverse().map(([s, y]) => f.at(s, y, d - depth * .55)), inside)
+  return { lights: grid, eyes }
 }
 
 /** Opening with its window, sill, moulded inner order and hood. */
 export function window(mesh, f, o, { hood = true, sill = true, zone = 'stone', order = true, label = false, d = -.3, ...rest } = {}) {
-  traceryWindow(mesh, f, o, { d, zone, ...rest })
+  const grid = traceryWindow(mesh, f, o, { d, zone, ...rest })
   const k = Math.min(.16, o.w * .1)
   if (order) { const r = openingOutline(o); mesh.strip(f, [r[1], ...r.slice(2), r[0]].reverse(), [[-k * .7, d * .55], [-k * .7, d * .3], [0, 0], [k * .15, .012], [k * .3, 0]], zone, { caps: false, crease: 20 }) }
   if (hood && heads[o.head]) {
     hoodMould(mesh, f, o, { width: k * 1.1, depth: k, gap: k * .45, drop: k * 1.6, zone })
   } else if (label) labelMould(mesh, f, o, { zone })
   if (sill) prism(mesh, f, o.s - o.w / 2 - k, o.s + o.w / 2 + k, [[-.02, o.y - .16], [.05, o.y - .16], [.1, o.y - .08], [.1, o.y - .04], [-.02, o.y + .03]], zone)
+  return grid
 }
 
 /** Square hood over a flat head, with short returns. */
