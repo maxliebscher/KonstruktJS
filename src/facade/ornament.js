@@ -1,19 +1,16 @@
 import { Vector3 } from 'three'
 import { Frame } from './mesh.js'
+import { arc, heads } from './arches.js'
 
 const tau = Math.PI * 2
 const lerp = (a, b, t) => a + (b - a) * t
-/** Points on an arc, angles in radians, anticlockwise from the right. */
-export function arc(cx, cy, r, from, to, n = Math.max(3, Math.ceil(Math.abs(to - from) / .2)), ry = r) {
-  return Array.from({ length: n + 1 }, (_, i) => { const a = lerp(from, to, i / n); return [cx + r * Math.cos(a), cy + ry * Math.sin(a)] })
-}
-
-/** Outline of an opening. `s` is its centre, `y` its sill. `head`: flat, round or segment (with `rise`). */
-export function openingOutline({ s, y, w, h, head = 'flat', rise = w * .18, n }) {
+/** Outline of an opening. `s` is its centre, `y` its sill. `head`: flat, round, segment, pointed, ogee or trefoil. `rise` is the height of a segment or gothic head. */
+export function openingOutline({ s, y, w, h, head = 'flat', rise = w * (heads[head] ? .87 : .18), n }) {
   const a = s - w / 2, b = s + w / 2
   if (head === 'flat') return [[a, y], [b, y], [b, y + h], [a, y + h]]
   if (head === 'round') return [[a, y], [b, y], ...arc(s, y + h - w / 2, w / 2, 0, Math.PI, n ?? 14)]
-  if (head !== 'segment') throw new RangeError('Choose a flat, round or segment head.')
+  if (heads[head]) return [[a, y], [b, y], ...heads[head](w / 2, rise).reverse().map(([x, q]) => [s + x, y + h - rise + q])]
+  if (head !== 'segment') throw new RangeError('Choose a flat, round, segment, pointed, ogee or trefoil head.')
   const r = (w * w / 4 + rise * rise) / (2 * rise), t = Math.asin(w / 2 / r)
   return [[a, y], [b, y], ...arc(s, y + h - r, r, Math.PI / 2 - t, Math.PI / 2 + t, n ?? 8)]
 }
@@ -22,6 +19,7 @@ export function openingOutline({ s, y, w, h, head = 'flat', rise = w * .18, n })
 export function surround(mesh, frame, o, { width = .16, depth = .05, zone = 'stone', ears = 0, sill = false } = {}) {
   const inner = openingOutline(o), k = { ...o, s: o.s, w: o.w + 2 * width, h: o.h + width + (sill ? width : 0), y: o.y - (sill ? width : 0) }
   if (o.head === 'segment') k.rise = (o.rise ?? o.w * .18) * k.w / o.w
+  if (heads[o.head]) k.rise = (o.rise ?? o.w * .87) + width
   const outer = openingOutline(k)
   if (!sill) {
     // One closed ring without the bottom member.
@@ -74,16 +72,19 @@ export function quoins(mesh, frame, s, y0, y1, { side = 1, height = .36, pitch =
   }
 }
 
-const balusterProfile = [[.5, 0], [.5, .09], [.34, .11], [.28, .17], [.46, .3], [.5, .4], [.4, .55], [.25, .7], [.22, .78], [.36, .83], [.3, .88], [.5, .91], [.5, 1]]
+const balusterProfiles = { turned: [[.5, 0], [.5, .09], [.34, .11], [.28, .17], [.46, .3], [.5, .4], [.4, .55], [.25, .7], [.22, .78], [.36, .83], [.3, .88], [.5, .91], [.5, 1]],
+  colonnette: [[.5, 0], [.5, .08], [.33, .12], [.36, .4], [.3, .7], [.4, .73], [.4, .75], [.29, .78], [.34, .88], [.5, .95], [.5, 1]] }
 /** Balustrade between s0 and s1. The caller sets piers, see `pier`. */
-export function balustrade(mesh, frame, s0, s1, y, { height = .85, depth = .26, pitch = .26, d = 0, zone = 'stone', detail = 'full' } = {}) {
+export function balustrade(mesh, frame, s0, s1, y, { height = .85, depth = .26, pitch = .26, d = 0, zone = 'stone', detail = 'full', baluster = 'turned' } = {}) {
+  const rows = balusterProfiles[baluster]
+  if (!rows) throw new RangeError('Choose turned or colonnette balusters.')
   const foot = height * .16, rail = height * .17, h = height - foot - rail, r = Math.min(.095, pitch * .4)
   mesh.box(frame, s0, s1, y, y + foot, d - depth / 2, d + depth / 2, zone)
   mesh.box(frame, s0, s1, y + height - rail, y + height - rail * .55, d - depth * .5, d + depth * .5, zone)
   mesh.box(frame, s0, s1, y + height - rail * .55, y + height, d - depth * .62, d + depth * .62, zone)
   const n = Math.max(1, Math.floor((s1 - s0) / pitch)), sides = detail === 'low' ? 5 : 10
-  for (let i = 0; i < n; i++) mesh.repeat(['baluster', h.toFixed(3), r, zone, sides].join(),
-    m => m.lathe([0, 0, 0], balusterProfile.map(([a, b]) => [a * 2 * r, b * h]), zone, { sides }), frame.matrix(lerp(s0, s1, (i + .5) / n), y + foot, d))
+  for (let i = 0; i < n; i++) mesh.repeat(['baluster', baluster, h.toFixed(3), r, zone, sides].join(),
+    m => m.lathe([0, 0, 0], rows.map(([a, b]) => [a * 2 * r, b * h]), zone, { sides }), frame.matrix(lerp(s0, s1, (i + .5) / n), y + foot, d))
 }
 /** Square pier or pedestal centred on (s, d) with foot and cap. */
 export function pier(mesh, frame, s, y, { width = .4, height = 1, d = 0, zone = 'stone', cap = .06 } = {}) {

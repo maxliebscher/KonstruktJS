@@ -2,7 +2,7 @@
 
 `konstruktjs/facade` builds the recurring parts of brick and stone fronts from the sixteenth to the early twentieth century: scrolled gables, volutes, obelisks, balustrades, quoins, cornices, columns, shell and strapwork ornament, stone cross windows, dormers and chimneys. It is a separate entry point, so garden scenes do not load it.
 
-Run `npm run dev` and open `/facade.html` to see one made-up bay with every part.
+Run `npm run dev` and open `/facade.html` to see one made-up bay with every part, or `/facade.html?bay=gothic` for the pointed ones.
 
 ## Quick start
 
@@ -40,6 +40,23 @@ A `Frame` is a vertical plane. Three numbers place everything: `s` runs from lef
 ## Windows and finishes
 
 `windowLights` draws stone mullions (`cols`, `rows`), horizontal glazing bars (`bars`) and thin vertical ones (`uprights`) in one opening. `createFacadeFinishes({ variation })` sets how much single bricks differ: 1 is lively hand-made brick, 0 one even firing.
+
+## Gothic parts
+
+`openingOutline` also takes the heads `pointed`, `ogee` and `trefoil`; `h` includes the head and `rise` sets its height. `hoodMould` follows such a head.
+
+```js
+// four trefoil lights on colonnettes, quatrefoils above the shafts
+const row = { y: 5, top: 3.3, spring: 1.7, rise: .75 }
+F.tracery(mesh, front, 1, 5, row.y, { lights: 4, spring: row.spring, rise: row.rise, top: row.top })
+F.balcony(mesh, front, .8, 5.2, row.y)
+F.piercedParapet(mesh, front, 0, 6, 9.7, { motif: 'star' })
+```
+
+- `tracery` is pierced and stands free. Cut a rectangle of the same size into the wall, or use the outlines it returns for glass. `foils: 'above'` puts the quatrefoils over the crowns, `null` leaves them out.
+- `colonnette` has a leaf capital; `twist` turns the shaft into a rope moulding.
+- `balcony` stands on scrolled consoles and carries a balustrade on three sides. `billets` lays a border of small staggered blocks along any path.
+- The curves `pointedArch`, `ogeeArch`, `trefoilArch`, `foil` and `starOutline` are exported for shapes of your own.
 
 ## Limits
 
