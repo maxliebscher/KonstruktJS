@@ -48,19 +48,19 @@ The years are rough, for picking a plausible finish. **≈** marks an approximat
 | --- | --- | --- | --- |
 | `smooth` | Glattputz | Rubbed or trowelled level, faint arcs in raking light | Common from the 17th century, surrounds and whole fronts |
 | `trowelSmoothed` | Kellenglattstrich, Klosterputz | Thrown, then smoothed with the back of the trowel in uneven strokes; small raw nests stay. One coat | 15th century after [1]; a list by a conservator puts it in the Romanesque period |
-| `trowelDrawn` ≈ | Altdeutscher Kellenzug | Thrown and drawn off with the blade of the trowel in changing directions; torn, slightly slanting | Rappputz, also Kellenzugputz: mainly 16th and 17th century [1]. No source found defines the "old German" form |
+| `trowelDrawn` | Altdeutscher Kellenzug, Altdeutscher Putz, gedeckter Putz | Thrown in one uneven coat, drawn upright or in arcs with a board, then slurried with a wet brush: soft swells, sandy skin, a few torn rims | Mainly 13th and 14th century, in use since [3] |
 | `trowelThrown` | Kellenwurfputz | Tongues of mortar thrown one over the other and left alone | Old practice, a favourite again from about 1900 |
 | `sprayed` | Spritzputz | Thin fine mortar in up to three coats of 2 to 4 mm in all; small drops | Historicism to the 1960s |
 | `crankSprayed` | Leierspritzputz | The same from a hand-cranked device, finer and very even | From Historicism, common 1905 to 1960 |
-| `trickled` ≈ | Rieselputz | Small coarse grains lie close together | Baroque and about 1900, Austria and the south. The name has three meanings, see below |
+| `trickled` | Rieselputz, also Rieselwurf | Coarse grains sit close together and proud, left unpainted in their natural grey, often as panels between smooth frames | Known since the 17th century [6], Austria and the south; baroque abbeys such as Dürnstein and Herzogenburg [7]. The name has several meanings, see below |
 | `nested` | Nesterputz | Blobs of mortar 10 to 15 mm thick rubbed together: flat islands, raw hollows between | Offered by a render maker in 1930 |
-| `rodBeaten` ≈ | Rutenschlägerputz | A broom of birch or hazel twigs struck into the coat: short irregular dents | Described as Besenschlagputz, near Leipzig until the 1930s [1]. This exact name was not found |
+| `rodBeaten` ≈ | Rutenschlägerputz | A broom of birch or hazel twigs struck into the coat: short irregular dents | Described as Besenschlagputz, near Leipzig until the 1930s [1]. Brooms of twigs were drawn, pressed, dabbed or struck above all from the 1870s to Art Nouveau [4]. No picture under this exact name was found |
 | `broomThrown` | Besenwurf, Besenspritzputz | Mortar struck off a short broom against a stick: uneven drops | Old rural practice on rubble and timber framing |
 | `stippled` | Stippputz | Ends of a twig bundle or broom pressed in: hole beside hole | 18th century, again about 1900 |
 | `nailBoard` | Nagelbrettputz | A board of nails pressed in: rows of small holes, board beside board | About 1880 to 1915 |
 | `scratched` | Kratzputz | Coloured render scraped after 12 to 36 hours; grains jump out and leave pits | Factory-made from the 1890s, common 1905 to 1960. Not the ornamental Hessian Kratzputz |
 | `stoneFaced` | Steinputz | Hard render with visible stone grit, tooled by a mason: here bush-hammered, with level hollows like shell limestone and fine false joints in long blocks | About 1900 to 1960, plinths, surrounds, department stores |
-| `lambsTail` ≈ | Lämmerschwanzputz, Lämmer- or Zopfputz | A coarse comb led down along a lath in small steps: plaited upright ribs | From the late 19th century [1]. Today's trade also calls curved, overlapping trowel strokes by this name |
+| `lambsTail` | Lämmerschwanzputz, Lämmer- or Zopfputz | A coarse comb led down in small steps: leaning upright ribs of thin layers with a ledge at every halt | From the late 19th century [1] |
 | `erlwein` | Erlweinputz | Thrown twice, drawn upwards with a wide lath over gauges; coarse grain, lively upright marks | Dresden from 1904, named after the city architect Hans Erlwein |
 | `combed` | Kammzugputz | A toothed board drawn along a lath, here 9.5 mm from groove to groove | Late Historicism and Jugendstil, panels and bands |
 | `broomed` | Besenstrich | A blunt broom drawn through the coat: wavering ridges | As combed render, in simple use until the 1950s |
@@ -71,12 +71,17 @@ The years are rough, for picking a plausible finish. **≈** marks an approximat
 
 `turn` rotates the work: `turn: 90` gives an upright comb or broom. `ashlar: { course, length, joint, depth, bevel, rise, bond, upright }` changes the blocks or puts joints into any finish. `colour` replaces the usual colour of the finish. `plasterFinishes[name]` holds the German term, `span` and `peak` years, `regions` and `uses`.
 
-**Where sources disagree.** Rieselputz means trowel-sprayed render in Austria, sand strewn into soft render in one conservation study, and a render dragged with coarse grain elsewhere [1]. The German Wikipedia describes coarse mortar thrown on, part of which trickles down [2]; `trickled` follows this and the pictures of trowel-sprayed render. For Lämmerputz the comb is described in [1], the trowel by makers of render today.
+**Where sources disagree.** Rieselputz means trowel-sprayed render in Austria, sand strewn into soft render in one conservation study, and a render dragged with coarse grain elsewhere [1]. The German Wikipedia describes coarse mortar thrown on, part of which trickles down [2]; `trickled` follows the pictures of baroque walls in [7]. A Vienna thesis treats Rieselputz and Rieselwurf as two related techniques [6]; no source gave a grain size, so ours is judged by eye. Lämmerputz is combed in [1] and in the pictures of [5]; the text of [5] also speaks of fan-shaped trowel strokes.
 
-**Sources.** The looks of thrown, stippled, combed, drawn, nested, stone-faced and stamped finishes were compared with the pictures in [1], as were the false joints. Block sizes, diamond blocks and the grooves of rustication were built from descriptions and measures, not from a photograph.
+**Sources.** The looks of thrown, stippled, combed, drawn, nested, stone-faced and stamped finishes were compared with the pictures in [1], as were the false joints. `trowelDrawn` follows the pictures in [3], `lambsTail` those in [5]; both show render made today in the old way. `trickled` follows an unrestored wall in [7]. Block sizes, diamond blocks and the grooves of rustication were built from descriptions and measures, not from a photograph.
 
 1. FH Potsdam, Institut für Bauforschung und Bauerhaltung: [Edelputze und Steinputze](https://www.fh-potsdam.de/en/media/3457/download), final report, 2013, section 1.3, with references to Gasch and Glaser, *Historische Putze*, Dresden 2011.
 2. German Wikipedia: [Rieselputz](https://de.wikipedia.org/wiki/Rieselputz), [Steinputz](https://de.wikipedia.org/wiki/Steinputz), [Quaderputz](https://de.wikipedia.org/wiki/Quaderputz).
+3. H. Pfaff: [Rustikale Oberflächen](https://www.bauhandwerk.de/artikel/bhw_Rustikale_Oberflaechen-2380888.html), bauhandwerk 7-8/2015.
+4. H. Faltenbacher: [Alte Handwerkskunst, neue Materialien](https://www.bauhandwerk.de/artikel/bhw_alte_handwerkskunst_neue_materialien-3041271.html), bauhandwerk 11/2017.
+5. bauhandwerk: [Acht traditionelle Strukturen](https://www.bauhandwerk.de/artikel/wie-sich-mit-dem-edelputz-creativ-classico-von-baumit-acht-verschiedene-traditionelle-strukturen-realisieren-lassen-4385860.html), on makers' samples.
+6. S. Asimus: [Rieselputz](https://www.hornemann-institut.de/en/epubl_ha_ausgabe.php?haid=3438&ha_sort=mt&l=o&th=20&spra=deutsch&sort=ea_name), diploma thesis, Akademie der bildenden Künste Wien, 2019 (abstract only).
+7. [Denkmalpflege in Niederösterreich 55: Farbe](https://www.noe.gv.at/noe/Kunst-Kultur/Denkmal_Band_55.pdf), pages 7 and 39.
 
 ## Age
 
@@ -110,5 +115,5 @@ A wall takes one draw call for its face, one for its reveals and one for near ed
 - `arches` covers round, segment and pointed heads. Ogee and trefoil heads need a surround.
 - The relief on a flat face is shading and parallax. Only blocks, joints and edges change the outline.
 - Gaps in lost render meet at a corner only if both walls name it in `corners` and share one plaster. With `material`, `curved` and `plain` alone, lost render is drawn and the outline stays straight.
-- Long lines of `broomed` repeat after 2 m.
+- Long lines of `broomed` repeat after 2 m, ribs of `lambsTail` after 1.6 m.
 - Sill streaks darken what lies behind them and do not work through transparent walls.
