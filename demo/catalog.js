@@ -253,6 +253,7 @@ export const visible = (field,o) => {
   if(field.key==='door')return o.gate!=='none'
   if(field.key==='spacing'&&['pipe','cross','panel'].includes(o.style))return false
   if(field.key==='finial'||field.key==='plinth')return o.masonry!=='none'
+  if(field.key==='merlonCap')return o.parapet==='battlement'&&o.roof!=='clay'
   if((field.key==='railingHeight'||field.key==='railBay')&&'parapet' in o)return o.parapet!=='none'
   if(field.key==='progress')return o.cover==='slatted'
   if(field.key==='shallowDepth')return o.floor==='slope'

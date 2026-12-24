@@ -1,4 +1,4 @@
-import { Vector3 } from 'three'
+import { Color, Vector3 } from 'three'
 import { clamp, dimension, hash, random, survey, swatch } from './solid.js'
 import { endCopingInset, endSupport } from './joints.js'
 
@@ -18,6 +18,18 @@ const shifted = (p, v, t) => ({ x: p.x + t * v.x, z: p.z + t * v.z })
 const offset = (at, s) => {
   const p = at(s), q = at(s, 1)
   return { x: q.x - p.x, z: q.z - p.z }
+}
+
+// Host pigments replace the palette of the finish. Each stone picks one and
+// keeps its own small change of tone.
+function pigments(name, list) {
+  if (list === undefined) return
+  if (!Array.isArray(list) || !list.length || list.length > 32) throw new RangeError('Give ' + name + ' 1 to 32 colors.')
+  return list.map(value => {
+    if (!value?.isColor && !(Number.isInteger(value) && value >= 0 && value <= 0xffffff))
+      throw new TypeError('Expected ' + name + ' as Three.js colors or 24-bit numbers.')
+    return new Color(value)
+  })
 }
 
 function optionsFor(plan, options) {
@@ -330,7 +342,7 @@ export function field(site, section, a, b, bottom, top, recess = false) {
       const level = y - section.topY
       const age = Math.sin(.99 * left + .55 * level + plan.seed) + Math.cos(2.4 * level - left * .49)
       const dark = age + rng() * 1.6 > 2.5
-      const palette = dark ? patina : rubbleWork ? rubble : sandstone
+      const palette = site.colors?.stone ?? (dark ? patina : rubbleWork ? rubble : sandstone)
       const tone = recess ? .44 : .83 + .17 * clamp((y1 - section.low) / .64, 0, 1)
       const put = (corners, sub) => block(site, recess ? 'niche-backing' : sub ? 'packing' : 'wall-stone',
         corners, depths, hash(id + sub), palette, rubbleWork ? 1 : .72, meta, tone)
@@ -352,7 +364,7 @@ export function field(site, section, a, b, bottom, top, recess = false) {
 export function archwork(site, section, arch) {
   const { plan } = site
   const { a, b, center, width, scale, radius, ring, centerY, springY, crownY, sillY, through } = arch
-  const half = plan.width / 2
+  const half = plan.width / 2, trim = site.colors?.trim ?? ashlar
   const start = center - width / (2 * scale), end = center + width / (2 * scale)
   const seed = hash(plan.seed + section.index * 3617)
   const meta = { section: section.index }
@@ -373,7 +385,7 @@ export function archwork(site, section, arch) {
     const n = Math.ceil((b - a) / .64)
     for (let i = 0; i < n; i++) {
       block(site, through ? 'window-sill' : 'niche-sill', box(mix(a, b, i / n), mix(a, b, (i + 1) / n), sillY - h, sillY),
-        [-half, front + .036], hash(seed + i), ashlar, .17, meta, .81)
+        [-half, front + .036], hash(seed + i), trim, .17, meta, .81)
     }
   }
   const base = sill ? sillY : section.baseY
@@ -385,9 +397,9 @@ export function archwork(site, section, arch) {
       const impost = through && i === rows - 1
       const split = impost ? top - Math.min(.085, (top - y) * .42) : top
       block(site, 'jamb', box(l, r, y, split), [back, front], hash(seed + j * 79 + i * 19),
-        ashlar, broken ? .51 : through ? .09 : .24, meta, broken ? .8 : 1)
+        trim, broken ? .51 : through ? .09 : .24, meta, broken ? .8 : 1)
       if (impost) block(site, 'impost', box(j ? l : l - .035, j ? r + .035 : r, split, top),
-        [back - .025, front + .046], seed + j, ashlar, .06, meta, 1.15)
+        [back - .025, front + .046], seed + j, trim, .06, meta, 1.15)
     }
   }
 
@@ -415,11 +427,11 @@ export function archwork(site, section, arch) {
     const key = i === mid, p = intrados[i], q = intrados[i + 1], r = extrados[i + 1], s = extrados[i]
     const polygon = key ? [p, [center, crownY], q, r, s] : [p, q, r, s]
     block(site, key ? 'keystone' : 'voussoir', polygon, [back, front + (key ? .035 : 0)],
-      hash(seed + i * 557), ashlar, broken ? .52 : through ? .065 : .22, { ...meta, wedge: i },
+      hash(seed + i * 557), trim, broken ? .52 : through ? .065 : .22, { ...meta, wedge: i },
       key ? 1.13 : broken ? .86 : 1)
     if (through && !key && !broken && arch.shape !== 'round') {
       const bead = [between(p, s, .23), between(q, r, .23), between(q, r, .46), between(p, s, .46)]
-      block(site, 'arch-moulding', bead, [front - .009, front + .018], seed + i * 41, ashlar, 0, meta, 1.14)
+      block(site, 'arch-moulding', bead, [front - .009, front + .018], seed + i * 41, trim, 0, meta, 1.14)
     }
   }
 
@@ -434,9 +446,9 @@ export function archwork(site, section, arch) {
       if (i) polygon.unshift([boundary, arc[i][1]])
       polygon.push([boundary, arc[next][1]])
       if (side > 0) polygon.reverse()
-      const palette = plan.finish === 'rubble' ? rubble : sandstone
+      const palette = site.colors?.stone ?? (plan.finish === 'rubble' ? rubble : sandstone)
       block(site, 'spandrel', polygon, [back, through && !broken ? front - .012 : half],
-        hash(seed + side * 251 + i * 31), through && !broken ? ashlar : palette, broken ? .73 : .22, meta)
+        hash(seed + side * 251 + i * 31), through && !broken ? trim : palette, broken ? .73 : .22, meta)
       i = next
     }
   }
@@ -468,7 +480,7 @@ function buttress(site, station, width, adjacent, index, jointEnd) {
   plan.buttresses.push({ station, width, projection, baseY, topY })
   const count = Math.max(3, Math.round((topY - baseY) / (plan.courseHeight * 1.15)))
   const face = y => half + mix(projection, .098, (y - baseY) / (topY - baseY))
-  const support = { ...site, at }
+  const support = { ...site, at }, trim = site.colors?.trim ?? ashlar
   const reach = i => width * mix(.5, .325, i / count)
   const key = hash(plan.seed + index * 149)
   for (let i = 0; i < count; i++) {
@@ -477,7 +489,7 @@ function buttress(site, station, width, adjacent, index, jointEnd) {
     const trim = cap ? .022 : (random(key + i * 19)() - .5) * .022
     const lo = reach(i) + trim, hi = reach(i + 1) + trim
     const corners = [[station - lo, y], [station + lo, y], [station + hi, top], [station - hi, top]]
-    const palette = cap ? ashlar : plan.finish === 'rubble' ? rubble : sandstone
+    const palette = cap ? trim : site.colors?.stone ?? (plan.finish === 'rubble' ? rubble : sandstone)
     block(support, cap ? 'buttress-cap' : 'buttress', corners, [half - .082, cap ? h => face(h) + .038 : face],
       hash(key + i * 2729), palette, cap ? .12 : .72,
       { buttress: index, course: i, ...(jointEnd ? { jointEnd } : {}) }, cap ? 1 : .84)
@@ -506,7 +518,7 @@ export function coping(site, section) {
     plan.crowns.push({ from: point(from, top), to: point(to, top), width })
     const batch = site.member('coping', { section: index, stationStart: l, stationEnd: r, bottomY: base, topY: top,
       ...(jointEnd ? { jointEnd } : {}) },
-      swatch(ashlar, hash(plan.seed + index * 1129 + i * 13), .92))
+      swatch(site.colors?.trim ?? ashlar, hash(plan.seed + index * 1129 + i * 13), .92))
     function ring(y, cut, tone) {
       const h = width / 2 - cut
       return [[l, -h], [l, h], [r, h], [r, -h]].map(([s, t]) => {
@@ -542,7 +554,8 @@ export function articulation(plan) {
 export function vineyardWall(input, options = {}) {
   const { plan } = input
   const recipe = optionsFor(plan, options)
-  const site = { ...input, sign: plan.side === 'right' ? 1 : -1 }
+  const site = { ...input, sign: plan.side === 'right' ? 1 : -1,
+    colors: { stone: pigments('stoneColors', options.stoneColors), trim: pigments('trimColors', options.trimColors) } }
   const bays = layout(site, recipe)
   Object.assign(site, articulation(plan))
   for (const { section, arch } of bays) {

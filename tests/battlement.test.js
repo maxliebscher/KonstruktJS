@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { Matrix4, Raycaster, Vector3 } from 'three'
+import { Color, Matrix4, Raycaster, Vector3 } from 'three'
 import { buildStructure, createAssemblyRig, prepareStructure } from '../src/index.js'
 
 const base={parapet:'battlement',niches:'none',buttresses:false,finish:'rubble',width:.7,height:2.2,railingHeight:1,railBay:2.2,gapWidth:.6}
@@ -65,4 +65,36 @@ test('merlons are placed after the coping, move with an instance and reject narr
   wall.dispose()
   assert.throws(()=>buildStructure('vineyardWall',line,{...base,railBay:1.2,gapWidth:1}),/merlon/)
   assert.throws(()=>buildStructure('vineyardWall',line,{...base,gapWidth:NaN}),TypeError)
+})
+
+test('plain merlons end in wall stones at the same height',()=>{
+  for(const detail of ['low','full']){
+    const capped=buildStructure('vineyardWall',line,{...base,detail})
+    const plain=buildStructure('vineyardWall',line,{...base,detail,merlonCap:'none'})
+    assert.ok(capped.plan.parts.some(p=>p.role==='merlon-cap'))
+    assert.ok(!plain.plan.parts.some(p=>p.role==='merlon-cap'))
+    assert.deepEqual(plain.plan.merlons,capped.plan.merlons)
+    const top=Math.max(...plain.plan.parts.filter(p=>p.role==='merlon-stone').map(p=>p.topY))
+    assert.ok(Math.abs(top-3.2)<1e-6)
+    const ray=new Raycaster(new Vector3(plain.plan.merlons[1].from.x+.5,9,0),new Vector3(0,-1,0))
+    assert.ok(Math.abs(ray.intersectObject(plain.group)[0].point.y-3.2)<.03)
+    capped.dispose();plain.dispose()
+  }
+  assert.throws(()=>buildStructure('vineyardWall',line,{...base,merlonCap:'round'}),RangeError)
+})
+
+test('host pigments recolor stones and trim without moving them',()=>{
+  const plain=buildStructure('vineyardWall',line,{...base,niches:'single',buttresses:true,detail:'low'})
+  const input={...base,niches:'single',buttresses:true,detail:'low',stoneColors:[0xff0000],trimColors:[new Color(0x0000ff)]}
+  const model=buildStructure('vineyardWall',line,input)
+  const at=(m,name)=>m.group.children[0].geometry.attributes[name].array
+  assert.deepEqual(at(model,'position'),at(plain,'position'))
+  const color=at(model,'color')
+  const trim=/coping|cap|jamb|impost|voussoir|keystone|sill|moulding/
+  for(const part of model.plan.parts){
+    const i=part.triangleStart*9
+    assert.equal(color[i]>color[i+2],!trim.test(part.role),part.role)
+  }
+  for(const stoneColors of [[],'red',[-1],[.5],['#fff']])
+    assert.throws(()=>buildStructure('vineyardWall',line,{...base,stoneColors}))
 })

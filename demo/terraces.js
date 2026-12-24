@@ -5,7 +5,8 @@ const options=[range('seed','Seed',17,1,255,1,''),choice('detail','Detail','full
 export const parapets=(value='none')=>[
   choice('parapet','Wall top',value,'none','iron','pipe','turned','panel','cross','lattice','rails','picket','battlement'),
   range('railingHeight','Rail height',1.0,.68,1.5,.01),
-  range('railBay','Rail bay',2.45,1.2,3.8,.05)
+  range('railBay','Rail bay',2.45,1.2,3.8,.05),
+  choice('merlonCap','Merlon cap','coping','coping','none')
 ]
 export const terraces=[
   ['terraceStairs','Terrace stairs','Stonecraft',3.65,[
