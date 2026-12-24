@@ -126,3 +126,8 @@ test('Ashlar checks its sizes and shares', () => {
   assert.throws(() => F.createAshlar({ stones: [{ color: 0, share: .7 }, { color: 0, share: .5 }] }), RangeError)
   assert.throws(() => F.createAshlar({ course: 0 }), RangeError)
 })
+
+test('noise fields repeat after one tile, also for negative places, and keep their values', () => {
+  const n = F.noiseField(5); for (const k of [1, 2, 7, 61, 90]) for (const [x, y] of [[.13, .77], [.999, .001], [.5, .5]]) assert.ok(Math.abs(n(x, y, k) - n(x - 3, y - 2, k)) < 1e-9)
+  let s = 0; for (let i = 0; i < 4000; i++) for (const k of [1, 2, 7, 16, 61, 64, 90]) s += n(i * .0137 - 20, i * .0071 - 9, k) * (i % 7 + 1); assert.ok(Math.abs(s - 60387.852847928) < 1e-6)
+})
