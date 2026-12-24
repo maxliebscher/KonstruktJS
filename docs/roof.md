@@ -1,0 +1,29 @@
+# Tiled roofs
+
+`konstruktjs/roof` lays roofs tile by tile on any flat polygon and round towers and apses. Use it for planes that `gardenPortal` and `gazebo` do not cover: hips, valleys, dormers, gables with a notch, cones and bell roofs. It is a separate entry point, so garden scenes do not load it.
+
+Run `npm run dev` and open `/roof.html` to see every tile kind.
+
+```js
+import * as THREE from 'three'
+import { TileRoof } from 'konstruktjs/roof'
+
+const roof = new TileRoof()
+roof.plane([[-3, 3, 2.5], [3, 3, 2.5], [3, 6, 0], [-3, 6, 0]])
+roof.plane([[3, 3, -2.5], [-3, 3, -2.5], [-3, 6, 0], [3, 6, 0]], { seed: 2 })
+roof.ridge([-3, 6, 0], [3, 6, 0])
+roof.turned([[2, 0], [1.3, 1], [.05, 4]], { centre: [7, 3, 0], sides: 8, ribs: true })
+
+const plain = color => new THREE.MeshStandardMaterial({ color, roughness: .9, vertexColors: true })
+scene.add(roof.toGroup({ tile: plain(0xffffff), slate: plain(0xffffff), bed: plain(0x4a3a30), mortar: plain(0x9a8f80) }))
+```
+
+- **Planes** · Corners are `[x, y, z]` in metres and may run either way round. Courses start at the lowest corner. The polygon may be concave. `skip(along, up)` leaves tiles out, for example under a chimney or where tiles are missing. `sag` in metres lets an old roof wave.
+- **Kinds** · `beaver` is the plain tile with a rounded tip, laid in double lap. `diamond` and `square` are slates. `tileKinds` holds their spacing.
+- **Ridges and hips** · `ridge` takes the lower end first. Pass the mean direction away from both planes as `up` on a hip. `mortar: null` lays the tiles dry.
+- **Turned roofs** · `profile` lists `[radius, height]` from the eave upwards. `sides` gives flat facets and `ribs` covers their edges. `from` and `to` limit the angle, anticlockwise from +x seen from above.
+- **Colours** · `roofPalettes.clay` and `.slate` mix base, weathered and replaced tiles. Pass your own with the same fields. Each tile gets one instance colour.
+- **Cost** · Tiles are instanced, one draw per kind and length. Heads are cut at ridges and hips in steps of 20 mm. A 6 × 4 m plane has about 800 tiles. `new TileRoof({ detail: 'low' })` keeps the places and simplifies the tip.
+- **Other hosts** · `roof.instances` lists geometry, matrices and colours by kind, `roof.surface(zone)` returns the closed surface below.
+
+Tiles at a hip or verge keep their full width. Cover the edge with `ridge` or a board.

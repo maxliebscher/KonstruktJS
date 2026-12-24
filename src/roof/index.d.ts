@@ -1,0 +1,24 @@
+import type { BufferGeometry, Color, Group, Material, Matrix4, Vector3 } from 'three'
+
+export type RoofPoint = readonly [number, number, number] | readonly number[]
+export type TileKind = 'beaver' | 'diamond' | 'square'
+export type RoofZone = 'tile' | 'slate' | 'bed' | 'mortar' | (string & {})
+export interface RoofPalette { base: number[]; old: number[]; fresh: number[]; oldShare: number; freshShare: number }
+export const roofPalettes: { clay: RoofPalette; slate: RoofPalette }
+/** `width` is the spacing along a course, `gauge` the visible height of one, metres. */
+export const tileKinds: Readonly<Record<TileKind, { width: number; gauge: number; length: number; zone: RoofZone; palette: RoofPalette; jitter: number; make(low?: boolean, head?: number): BufferGeometry }>>
+
+export class TileRoof {
+  constructor(options?: { detail?: 'full' | 'low' })
+  /** Number of laid tiles, hollow ones included. */
+  readonly tiles: number
+  /** By kind. Tiles with a shortened head have their length in millimetres in the name, such as `beaver-200`. */
+  readonly instances: ReadonlyMap<string, { zone: RoofZone; geometry: BufferGeometry; matrices: Matrix4[]; colours: Color[] }>
+  readonly surfaces: ReadonlyMap<RoofZone, number[][]>
+  /** `skip` gets metres along the course and up the slope from the lowest corner. `bed: null` leaves the closed surface out. */
+  plane(polygon: readonly RoofPoint[], options?: { kind?: TileKind; palette?: RoofPalette; seed?: number; bed?: RoofZone | null; sag?: number; skip?: (along: number, up: number) => boolean }): { normal: Vector3; along: Vector3; up: Vector3 }
+  ridge(from: RoofPoint, to: RoofPoint, options?: { up?: RoofPoint; seed?: number; gauge?: number; lift?: number; scale?: number; palette?: RoofPalette; mortar?: RoofZone | null; tone?: number }): this
+  turned(profile: readonly (readonly [number, number])[], options?: { centre?: RoofPoint; sides?: number; from?: number; to?: number; ribs?: boolean; ribScale?: number; seed?: number; kind?: TileKind; palette?: RoofPalette; bed?: RoofZone | null }): this
+  surface(zone: RoofZone): BufferGeometry
+  toGroup(materials: Readonly<Record<string, Material>>, options?: { name?: string }): Group
+}
