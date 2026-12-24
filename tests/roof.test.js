@@ -1,0 +1,70 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { Box3, MeshBasicMaterial, Vector3 } from 'three'
+import { TileRoof, tileKinds } from 'konstruktjs/roof'
+
+const slope = [[0, 3, 2], [6, 3, 2], [6, 6, -1], [0, 6, -1]]
+const plain = Object.fromEntries(['tile', 'slate', 'bed', 'mortar'].map(z => [z, new MeshBasicMaterial()]))
+const laid = (roof, name = 'beaver') => [...roof.instances].filter(([k]) => k.split('-')[0] === name).flatMap(([, p]) => p.matrices)
+const places = (roof, name) => laid(roof, name).map(m => new Vector3().setFromMatrixPosition(m))
+
+test('A plane is covered by level courses that stay on it', () => {
+  const roof = new TileRoof(), { normal, up } = roof.plane(slope), { width, gauge } = tileKinds.beaver
+  assert.ok(normal.distanceTo(new Vector3(0, 1, 1).normalize()) < 1e-9 && up.y > 0)
+  assert.ok(Math.abs(roof.tiles / (6 * Math.hypot(3, 3) / width / gauge) - 1) < 0.06)
+  for (const p of places(roof)) {
+    assert.ok(Math.abs(p.clone().sub(new Vector3(0, 3, 2)).dot(normal)) < 0.02)
+    assert.ok(p.x > -0.1 && p.x < 6.1 && p.y < 6 && p.y > 2.9)
+  }
+})
+test('Corner order does not turn a roof inside out', () => {
+  const a = new TileRoof(), b = new TileRoof(), n = a.plane(slope).normal, m = b.plane([...slope].reverse()).normal
+  assert.ok(n.distanceTo(m) < 1e-9); assert.equal(a.tiles, b.tiles)
+})
+test('A notch in a concave plane and a skipped field stay empty', () => {
+  const notch = new TileRoof(); notch.plane([[0, 3, 2], [2, 3, 2], [2, 4, 1], [4, 4, 1], [4, 3, 2], [6, 3, 2], [6, 6, -1], [0, 6, -1]])
+  assert.ok(!places(notch).some(p => p.x > 2.15 && p.x < 3.85 && p.y < 3.85))
+  const all = new TileRoof(), part = new TileRoof(); all.plane(slope); part.plane(slope, { skip: (x, y) => y > 2 })
+  assert.ok(part.tiles < all.tiles * 0.55 && part.tiles > all.tiles * 0.4)
+})
+test('The same seed lays the same roof, low detail keeps the places', () => {
+  const lay = (seed, detail) => { const r = new TileRoof({ detail }); r.plane(slope, { seed }); return r }
+  const key = r => laid(r).flatMap(m => m.elements).join()
+  assert.equal(key(lay(4)), key(lay(4))); assert.notEqual(key(lay(4)), key(lay(5))); assert.equal(key(lay(4)), key(lay(4, 'low')))
+  const count = r => r.instances.get('beaver').geometry.attributes.position.count
+  assert.ok(count(lay(4, 'low')) < count(lay(4)))
+})
+test('Turned roofs follow profile, facets, angle and centre', () => {
+  const roof = new TileRoof(), centre = [10, 2, -5]; roof.turned([[3, 0], [1.5, 1], [0.1, 4]], { centre, sides: 8, ribs: true })
+  for (const p of places(roof)) { const r = Math.hypot(p.x - 10, p.z + 5); assert.ok(r < 3.01 && p.y > 1.9 && p.y < 6.1) }
+  assert.ok(laid(roof, 'ridge').length > 8 * 10)
+  const half = new TileRoof(); half.turned([[3, 0], [0.1, 4]], { to: Math.PI })
+  assert.ok(places(half).every(p => p.z < 0.1))
+})
+test('Hollow tiles climb a hip and stand off the roof', () => {
+  const roof = new TileRoof(); roof.ridge([0, 0, 0], [3, 3, 3], { lift: 0.05 })
+  const p = places(roof, 'ridge'); assert.equal(p.length, Math.round(Math.hypot(3, 3, 3) / 0.33))
+  for (let i = 1; i < p.length; i++) assert.ok(p[i].y > p[i - 1].y)
+})
+test('A group needs a material for each zone and holds finite geometry', () => {
+  const roof = new TileRoof(); roof.plane(slope); roof.plane(slope.map(([x, y, z]) => [x, y, -2 - z]), { kind: 'diamond' }); roof.ridge([0, 6, -1], [6, 6, -1])
+  const group = roof.toGroup(plain); assert.ok(group.children.length >= 5)
+  for (const m of group.children) assert.ok(m.geometry.attributes.position.count > 0 && m.geometry.attributes.color && [...m.geometry.attributes.normal.array].every(Number.isFinite))
+  assert.throws(() => roof.toGroup({ tile: plain.tile }), /Missing roof material/)
+})
+test('Impossible input is refused', () => {
+  const roof = new TileRoof()
+  assert.throws(() => roof.plane([[0, 0, 0], [1, 0, 0]]), RangeError)
+  assert.throws(() => roof.plane([[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]]), /slope/)
+  assert.throws(() => roof.plane([[0, 0, 0], [4, 0, 0], [4, 3, -3], [0, 1, -3]]), /one plane/)
+  assert.throws(() => roof.plane(slope, { kind: 'thatch' }), /Unknown tile kind/)
+  assert.throws(() => roof.ridge([0, 0, 0], [0, 0, 0]), RangeError)
+  assert.throws(() => roof.ridge([0, 0, 0], [0, 2, 0]), RangeError)
+})
+test('Tile heads end at the ridge', () => {
+  for (const kind of Object.keys(tileKinds)) {
+    const roof = new TileRoof(), box = new Box3(); roof.plane(slope, { kind })
+    for (const { geometry, matrices } of roof.instances.values()) { geometry.computeBoundingBox(); for (const m of matrices) box.union(geometry.boundingBox.clone().applyMatrix4(m)) }
+    assert.ok(box.max.y < 6.06 && box.max.y > 5.8, kind + ' ends at ' + box.max.y)
+  }
+})
