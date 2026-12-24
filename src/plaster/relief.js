@@ -1,4 +1,5 @@
 import { BufferAttribute, BufferGeometry, DoubleSide, Group, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MultiplyBlending, ShapeUtils, Vector2, Vector3 } from 'three'
+import { lost } from './material.js'
 import { clamp, random } from './tiles.js'
 
 const cross = (a, b, p) => (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])
@@ -43,20 +44,31 @@ function facets(a, x0, x1, y0, y1, left, right) {
 }
 
 /** Wedges round an arch. `around` is the area they take from the level blocks, down to a chord inside the opening. */
-function voussoirs(a, { s, y, r, from = 0, to = 180, width = a.course, stones = 9 }) {
-  if (!(r > 0) || !(width > a.joint + 2 * a.bevel) || !(to > from) || to - from > 180 || !(Number.isInteger(stones) && stones > 1)) throw new RangeError('Invalid arch.')
+function voussoirs(a, { s, y, r, rise = r, from = 0, to = 180, width = a.course, stones = 9 }) {
+  if (rise > r) return pointed(a, { s, y, r, rise, width, stones })
+  if (!(r > 0) || rise !== r || !(width > a.joint + 2 * a.bevel) || !(to > from) || to - from > 180 || !(Number.isInteger(stones) && stones > 1)) throw new RangeError('Invalid arch.')
   const step = (to - from) / stones * Math.PI / 180, low = r * Math.cos(step / 2) * .96, spot = (q, i) => { const t = from * Math.PI / 180 + step * i; return [s + Math.cos(t) * q, y + Math.sin(t) * q] }
-  const wedge = i => {
-    const o = [spot(low, i), spot(r + width, i), spot(r + width, i + 1), spot(low, i + 1)], h = a.joint / 2, f = -a.depth, list = []
-    const inset = by => o.map((p, e) => { const l = [o[(e + 3) % 4], p], m = [p, o[(e + 1) % 4]], move = ([a, b], d) => { const n = Math.hypot(b[0] - a[0], b[1] - a[1]), x = -(b[1] - a[1]) / n * d, z = (b[0] - a[0]) / n * d; return [[a[0] + x, a[1] + z], [b[0] + x, b[1] + z]] }
-      const [a, b] = move(l, e === 0 ? 0 : by), [c, d] = move(m, e === 3 ? 0 : by), u = (c[0] - a[0]) * (d[1] - c[1]) - (c[1] - a[1]) * (d[0] - c[0]), v = (b[0] - a[0]) * (d[1] - c[1]) - (b[1] - a[1]) * (d[0] - c[0]), t = u / v; return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t] })
-    const rings = [[o, f], [inset(h), f], [inset(h + a.bevel), 0]]
-    for (const k of [0, 1]) for (const e of [0, 1, 2]) { const [p, d] = rings[k], [q, g] = rings[k + 1]; list.push([[...p[e], d], [...p[e + 1], d], [...q[e + 1], g], [...q[e], g]]) }
-    const face = rings[2][0], top = [...spot(r + width / 2, i + .5), a.rise]
-    if (a.rise) for (let e = 0; e < 4; e++) list.push([[...face[e], 0], [...face[(e + 1) % 4], 0], top]); else list.push(face.map(p => [...p, 0]))
-    return list
-  }
-  return { around: [...Array.from({ length: stones + 1 }, (_, i) => spot(r + width, i)), spot(low, stones), spot(low, 0)], facets: Array.from({ length: stones }, (_, i) => wedge(i)).flat() }
+  return { around: [...Array.from({ length: stones + 1 }, (_, i) => spot(r + width, i)), spot(low, stones), spot(low, 0)], facets: Array.from({ length: stones }, (_, i) => wedge(a, [spot(low, i), spot(r + width, i), spot(r + width, i + 1), spot(low, i + 1)], spot(r + width / 2, i + .5))).flat() }
+}
+
+/** Two arcs that meet in a point over the middle, with an upright joint there. `rise` is the height of the point above the springing. */
+function pointed(a, { s, y, r, rise, width, stones }) {
+  if (!(r > 0) || !(width > a.joint + 2 * a.bevel) || !(Number.isInteger(stones) && stones > 1)) throw new RangeError('Invalid arch.')
+  const R = (r * r + rise * rise) / (2 * r), c = R - r, n = Math.ceil(stones / 2), end = Math.acos(c / R), low = R - r * .06, out = []
+  const spot = (q, i, side) => i === n ? [s, y + Math.sqrt(Math.max(0, q * q - c * c))] : [s + side * Math.max(0, Math.cos(end / n * i) * q - c), y + Math.sin(end / n * i) * q]
+  for (const side of [1, -1]) out.push({ around: [...Array.from({ length: n + 1 }, (_, i) => spot(R + width, i, side)), [s, y]], facets: Array.from({ length: n }, (_, i) => { const o = [spot(low, i, side), spot(R + width, i, side), spot(R + width, i + 1, side), spot(low, i + 1, side)]; return wedge(a, side > 0 ? o : [o[3], o[2], o[1], o[0]], o[0].map((_, k) => (o[0][k] + o[1][k] + o[2][k] + o[3][k]) / 4)) }).flat() })
+  return out
+}
+/** Bevels and face of one wedge. Its first and third edge are joints, the second is the back; the last lies inside the opening. */
+function wedge(a, o, middle) {
+  const h = a.joint / 2, f = -a.depth, list = []
+  const inset = by => o.map((p, e) => { const l = [o[(e + 3) % 4], p], m = [p, o[(e + 1) % 4]], move = ([a, b], d) => { const n = Math.hypot(b[0] - a[0], b[1] - a[1]), x = -(b[1] - a[1]) / n * d, z = (b[0] - a[0]) / n * d; return [[a[0] + x, a[1] + z], [b[0] + x, b[1] + z]] }
+    const [a, b] = move(l, e === 0 ? 0 : by), [c, d] = move(m, e === 3 ? 0 : by), u = (c[0] - a[0]) * (d[1] - c[1]) - (c[1] - a[1]) * (d[0] - c[0]), v = (b[0] - a[0]) * (d[1] - c[1]) - (b[1] - a[1]) * (d[0] - c[0]), t = u / v; return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t] })
+  const rings = [[o, f], [inset(h), f], [inset(h + a.bevel), 0]]
+  for (const k of [0, 1]) for (const e of [0, 1, 2]) { const [p, d] = rings[k], [q, g] = rings[k + 1]; list.push([[...p[e], d], [...p[e + 1], d], [...q[e + 1], g], [...q[e], g]]) }
+  const face = rings[2][0], top = [...middle, a.rise]
+  if (a.rise) for (let e = 0; e < 4; e++) list.push([[...face[e], 0], [...face[(e + 1) % 4], 0], top]); else list.push(face.map(p => [...p, 0]))
+  return list
 }
 
 class Build {
@@ -71,6 +83,7 @@ class Build {
  * `lift` moves the block faces out of the wall. With `lift` equal to the joint depth the relief sits on an existing wall.
  * `corners` lists building edges as `{ s, normal }` with the outward normal of the neighbour wall: blocks run round them without a joint, and joints are mitred.
  * `arches` lays wedges round arched openings: `{ s, y, r, from, to, width, stones }` with the centre, the radius, and the angles of the arch in degrees from the right.
+ * A `rise` above `r` makes it pointed; `r` is then half the width of the opening.
  */
 export function plasterRelief(options) { return skin(blocks(options)[0], options.plaster.plain, 'plaster-relief') }
 const skin = (g, m, name) => { const mesh = new Mesh(g, m); mesh.name = name; mesh.castShadow = mesh.receiveShadow = true; return mesh }
@@ -78,7 +91,7 @@ const skin = (g, m, name) => { const mesh = new Mesh(g, m); mesh.name = name; me
 /** Geometry of all blocks. With `far` only the wedges are built, and a flat sheet that leaves room for them. */
 function blocks({ frame, outline, holes = [], plaster, lift = 0, ends = lift > 0, corners = [], arches = [], origin = [0, 0], far = false }) {
   const a = plaster.ashlar; if (!a) throw new RangeError('Real relief needs a finish with joints; use `plasterEdges` for rough render.')
-  const outer = parts(outline).map(o => Object.assign(o, { box: box(o) })), free = holes.flatMap(parts).map(o => Object.assign(o, { box: box(o) })), rounds = arches.map(o => voussoirs(a, o)), rings = rounds.map(o => { const c = ccw(o.around); return Object.assign(c, { box: box(c) }) }), cut = [...free, ...rings], all = box(outline), work = new Build(), sheet = new Build(), front = frame.at(0, 0, 1).sub(frame.at(0, 0, 0)), axis = frame.at(1, 0, 0).sub(frame.at(0, 0, 0))
+  const outer = parts(outline).map(o => Object.assign(o, { box: box(o) })), free = holes.flatMap(parts).map(o => Object.assign(o, { box: box(o) })), rounds = arches.flatMap(o => voussoirs(a, o)), rings = rounds.map(o => { const c = ccw(o.around); return Object.assign(c, { box: box(c) }) }), cut = [...free, ...rings], all = box(outline), work = new Build(), sheet = new Build(), front = frame.at(0, 0, 1).sub(frame.at(0, 0, 0)), axis = frame.at(1, 0, 0).sub(frame.at(0, 0, 0))
   const turns = corners.map(({ s, normal }) => { const n = normal.isVector3 ? normal : new Vector3(...normal); return [s, (1 - front.dot(n)) / axis.dot(n)] }), turn = s => turns.find(c => Math.abs(c[0] - s) < 1e-6), at = p => frame.at(p[0] + (turn(p[0])?.[1] ?? 0) * lift, p[1], p[2] + lift)
   let out = work
   // Joints end in the plane that halves the corner.
@@ -191,29 +204,55 @@ function jambs(frame, holes, d0, d1) {
   return out.geometry()
 }
 
+/** Tells each vertex its place on the front, for gaps that agree on faces, reveals, edges and the wall behind. */
+function place(geometry, frame, corners, side) {
+  const zero = frame.at(0, 0, 0), axis = frame.at(1, 0, 0).sub(zero), up = frame.at(0, 1, 0).sub(zero), front = frame.at(0, 0, 1).sub(zero), pos = geometry.attributes.position, n = pos.count, face = new Float32Array(n * 4), edge = new Float32Array(n * 3), p = new Vector3()
+  const ends = corners.map(({ s, normal }) => { const c = frame.at(s, 0, 0), m = normal.isVector3 ? normal : new Vector3(...normal); return { s, key: c.x * .83 + c.z * .56, right: m.dot(axis) > 0, bend: Math.abs(m.dot(axis)) } }), left = ends.find(e => !e.right), right = ends.find(e => e.right)
+  for (let i = 0; i < n; i++) {
+    p.fromBufferAttribute(pos, i).sub(zero); let s = p.dot(axis), depth = -p.dot(front), round = null
+    // The strip along a corner lies half on the neighbour.
+    if (side) for (const e of ends) if (Math.abs(s - e.s) < .03 && depth > .001) { round = e; s = e.s + (e.right ? -1 : 1) * depth / e.bend; depth = 0 }
+    face.set([s, p.dot(up), left ? s - left.s : 1e3, right ? right.s - s : 1e3], i * 4); edge.set([left?.key ?? 0, right?.key ?? 0, depth], i * 3)
+  }
+  geometry.setAttribute('plasterFace', new BufferAttribute(face, 4)); geometry.setAttribute('plasterEdge', new BufferAttribute(edge, 3)); return geometry
+}
+
 /**
- * A complete rendered front with openings. Near the camera it has real joints and rough edges, farther away a flat face with the same pattern.
+ * A complete rendered front with openings. Near the camera it has real joints, rough edges and gaps where render is lost, farther away a flat face with the same pattern.
  * Call `update(camera)` before each frame. `corners` lists the s of upright building edges as `{ s, normal }` with the outward normal of the neighbour wall.
- * Both walls name their common edge; one of them says `strip: false`, so that the rough edge is built once.
+ * Both walls name their common edge and share one plaster; one of them says `strip: false`, so that the rough edge is built once.
  */
 export function createPlasterWall({ frame, outline, holes = [], plaster, reveal = .2, revealPlaster = plaster, corners = [], arches = [], near = 9, edge = {}, skipSill = true, origin = [0, 0] }) {
-  const a = plaster.ashlar, depth = a?.depth ?? 0, group = new Group(), close = new Group(), away = new Group(), centre = new Vector3(), eye = new Vector3(); group.name = 'plaster-wall'; close.name = 'near'; away.name = 'far'
-  const add = (to, g, m, name) => { const mesh = new Mesh(g, m); mesh.name = name; mesh.castShadow = mesh.receiveShadow = true; to.add(mesh) }
-  const real = a && depth + a.rise >= .006, flat = () => plate(frame, outline.map(([s, y]) => [s - origin[0], y - origin[1]]), holes.map(h => h.map(([s, y]) => [s - origin[0], y - origin[1]])), 0)
+  const a = plaster.ashlar, depth = a?.depth ?? 0, group = new Group(), close = new Group(), away = new Group(), centre = new Vector3(), eye = new Vector3(), swap = []; group.name = 'plaster-wall'; close.name = 'near'; away.name = 'far'
+  const add = (to, g, m, name, side) => { const mesh = skin(place(g, frame, corners, side), m, name); to.add(mesh); return mesh }
+  // Hairlines are drawn. Round an arch they are cut like the deeper joints.
+  const real = a && (depth + a.rise >= .006 || arches.length > 0)
   // UVs count from the origin of the joints.
-  const face = real && arches.length ? null : origin[0] || origin[1] ? flat().translate(...frame.at(origin[0], origin[1], 0).sub(frame.at(0, 0, 0)).toArray()) : flat()
-  if (real) { close.add(plasterRelief({ frame, outline, holes, plaster, corners, arches, origin })); if (face) add(away, face, plaster.curved, 'plaster-face'); else { const [rings, sheet] = blocks({ frame, outline, holes, plaster, corners, arches, origin, far: true }); add(away, sheet, plaster.curved, 'plaster-face'); add(away, rings, plaster.plain, 'plaster-arches') } } else add(group, face, plaster.curved, 'plaster-face')
-  if (holes.length && reveal > 0) { add(real ? close : group, jambs(frame, holes, real ? -depth : 0, -reveal), revealPlaster.plain, 'plaster-reveal'); if (real) add(away, jambs(frame, holes, 0, -reveal), revealPlaster.plain, 'plaster-reveal') }
+  const sheet = d => { const g = plate(frame, outline, holes, 0), uv = g.attributes.uv, pos = g.attributes.position, zero = frame.at(0, 0, 0); for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) - origin[0], uv.getY(i) - origin[1])
+    if (d) { const axis = frame.at(1, 0, 0).sub(zero), front = frame.at(0, 0, 1).sub(zero), p = new Vector3(); for (let i = 0; i < pos.count; i++) { p.fromBufferAttribute(pos, i); const s = p.clone().sub(zero).dot(axis), c = corners.find(c => Math.abs(c.s - s) < 1e-4), n = c && (c.normal.isVector3 ? c.normal : new Vector3(...c.normal)), k = c ? -d * (1 - front.dot(n)) / axis.dot(n) : 0; p.addScaledVector(axis, k).addScaledVector(front, -d); pos.setXYZ(i, p.x, p.y, p.z); uv.setX(i, uv.getX(i) + k) } g.computeBoundingSphere(); g.computeBoundingBox() }
+    return g }
+  if (real) {
+    add(close, plasterRelief({ frame, outline, holes, plaster, corners, arches, origin }).geometry, plaster.face('skin'), 'plaster-relief')
+    if (arches.length) { const [rings, flat] = blocks({ frame, outline, holes, plaster, corners, arches, origin, far: true }), t = flat.attributes.uv; for (let i = 0; i < t.count; i++) t.setXY(i, t.getX(i) - origin[0], t.getY(i) - origin[1]); add(away, flat, plaster.face('wall'), 'plaster-face'); add(away, rings, plaster.plain, 'plaster-arches') } else add(away, sheet(0), plaster.face('wall'), 'plaster-face')
+  } else swap.push([add(group, sheet(0), plaster.face('wall'), 'plaster-face'), plaster.face('wall'), plaster.face('gaps')])
+  if (holes.length && reveal > 0) {
+    const m = add(real ? close : group, jambs(frame, holes, real ? -depth : 0, -reveal), real ? revealPlaster.face('skin') : revealPlaster.plain, 'plaster-reveal')
+    if (real) add(away, jambs(frame, holes, 0, -reveal), revealPlaster.plain, 'plaster-reveal'); else swap.push([m, revealPlaster.plain, revealPlaster.face('skin')])
+  }
   if (!real && plaster.tile.relief >= .003) {
     const front = frame.at(0, 0, 1).sub(frame.at(0, 0, 0)), y = outline.map(p => p[1]), list = [...holes.flatMap(h => openingEdge(frame, h, { skipSill })), ...corners.filter(c => c.strip !== false).map(({ s, normal, from = Math.min(...y), to = Math.max(...y) }) => ({ path: [frame.at(s, from, 0), frame.at(s, to, 0)], a: front, b: normal, start: frame.at(0, 0, 0) }))]
-    if (list.length) close.add(plasterEdges(plaster, list, edge))
+    if (list.length) add(close, plasterEdges(plaster, list, edge).geometry, plaster.face('skin'), 'plaster-edges', true)
   }
+  const core = add(close, sheet(lost + depth), plaster.face('core'), 'plaster-core'), edges = core.geometry.attributes.plasterEdge; core.castShadow = false; for (let i = 0; i < edges.count; i++) edges.setZ(i, 0) // It follows the pattern of the face.
   group.add(close, away); const b = box(outline); centre.copy(frame.at((b[0] + b[2]) / 2, (b[1] + b[3]) / 2, 0)); const w = (b[2] - b[0]) / 2, h = (b[3] - b[1]) / 2, axis = frame.at(1, 0, 0).sub(frame.at(0, 0, 0))
   const count = o => { let n = 0; o.traverse(m => { if (m.isMesh) n += (m.geometry.index?.count ?? m.geometry.attributes.position.count) / 3 }); return n }, shared = count(group) - count(close) - count(away)
   close.visible = false
   return {
     group, triangles: { near: shared + count(close), far: shared + count(away) },
-    update(camera) { group.worldToLocal(eye.setFromMatrixPosition(camera.matrixWorld)).sub(centre); const s = eye.dot(axis), gap = Math.hypot(Math.max(0, Math.abs(s) - w), Math.max(0, Math.abs(eye.y) - h), Math.sqrt(Math.max(0, eye.x ** 2 + eye.z ** 2 - s * s))); close.visible = gap < near; away.visible = !close.visible },
+    update(camera) {
+      group.worldToLocal(eye.setFromMatrixPosition(camera.matrixWorld)).sub(centre); const s = eye.dot(axis), gap = Math.hypot(Math.max(0, Math.abs(s) - w), Math.max(0, Math.abs(eye.y) - h), Math.sqrt(Math.max(0, eye.x ** 2 + eye.z ** 2 - s * s)))
+      close.visible = gap < near; away.visible = !close.visible; core.visible = plaster.age.loss > 0; const open = close.visible && core.visible; for (const [m, whole, cut] of swap) m.material = open ? cut : whole
+    },
     dispose() { group.traverse(m => { if (m.isMesh) m.geometry.dispose() }); group.removeFromParent() }
   }
 }

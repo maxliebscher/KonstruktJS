@@ -37,7 +37,7 @@ Not sure what suits the house? `pickPlasters({ year: 1900, use: 'tenement' })` r
 - **Real joints on an existing wall** · `plasterRelief({ frame, outline, holes, plaster, lift: render.ashlar.depth })` lays blocks in front of it. Give the wall behind `render.plain`.
 - **Rough edges on an existing wall** · `plasterEdges(render, edges)` wraps corners and reveals with a strip of small triangles. `openingEdge(frame, outline)` makes the edges of an opening.
 - **Corners** · Name the edge in `corners` for both walls and add `strip: false` to one, so the rough edge is built once. Blocks run round the corner and level joints are mitred. Choose an ashlar `length` that divides the fronts into whole or half blocks.
-- **Arches** · `arches: [{ s, y, r }]` lays wedges round an arched opening, in `createPlasterWall` and `plasterRelief`. `s, y` is the centre of the arch and `r` its radius; `from` and `to` are angles for segment arches, `width` and `stones` set the ring. It looks best when `y` lies on a level joint.
+- **Arches** · `arches: [{ s, y, r }]` lays wedges round an arched opening, in `createPlasterWall` and `plasterRelief`. `s, y` is the centre of the arch and `r` its radius; `from` and `to` are angles for segment arches, `width` and `stones` set the ring. For a pointed arch let `r` be half the width of the opening and add `rise`, the height of the point above `y`. It looks best when `y` lies on a level joint.
 - **Moving walls** · `material` stands still in the world while the wall moves. Use `curved` or `plain` for doors and other moving parts.
 
 ## Finishes
@@ -86,7 +86,7 @@ The years are rough, for picking a plausible finish. **≈** marks an approximat
 | --- | --- |
 | `cracks` | Branching cracks in metres-wide nets |
 | `patches` | Cut and refilled repairs with their own tone and smoother work |
-| `loss` | Fallen render with a broken rim; `masonry: 'brick'` or `'rubble'` shows behind it |
+| `loss` | Fallen render with a broken rim; `masonry: 'brick'` or `'rubble'` shows behind it. On walls from `createPlasterWall` the gaps are open near the camera: the bare wall lies 16 mm back, also at corners and reveals |
 | `damp` | Rising damp with a tide line, salts and some green at the foot. Set `ground`, or a vertex attribute `plasterGround` with `groundAttribute: true` on slopes |
 | `runoff` | Faint streaks over the wall. For dirt below a sill add `createSillStreaks` |
 | `soot` | Darkening in hollows and joints |
@@ -102,14 +102,13 @@ Measured on a front of 6 × 4.6 m with two windows and one corner. Triangles are
 | `'medium'` | 2.8 MB | 4.1 MB | 28,400 / 28 | 2,600 / 28 | 0.2 to 0.7 s |
 | `'low'` | 0.8 MB | 1.1 MB | 11,400 / 28 | 2,600 / 28 | 0.1 to 0.4 s |
 
-A wall takes one draw call for its face, one for its reveals and one for near edges, twice that with shadows. Each further finish in a shared set adds 5.3, 1.3 or 0.3 MB. `high` also traces relief and its small shadows within 7 m of the camera; the other two keep pattern, joints, ageing and colour. Use `high` for walls the visitor walks along, `low` for a town. Coarse edges cost the most triangles: raise `edge: { cell: 0.02 }` or lower `near`. The baking time is for one processor core; bake while loading. Frame rates on graphics cards were not measured.
+A wall takes one draw call for its face, one for its reveals and one for near edges, twice that with shadows. With `loss` the bare wall adds one more near the camera. Each further finish in a shared set adds 5.3, 1.3 or 0.3 MB. `high` also traces relief and its small shadows within 7 m of the camera; the other two keep pattern, joints, ageing and colour. Use `high` for walls the visitor walks along, `low` for a town. Coarse edges cost the most triangles: raise `edge: { cell: 0.02 }` or lower `near`. The baking time is for one processor core; bake while loading. Frame rates on graphics cards were not measured.
 
 ## Limits
 
 - The materials need `WebGLRenderer`. With `WebGPURenderer` walls keep their colour, blocks and edges, but not the finish.
-- Wedges need a finish with cut joints of 6 mm depth or more. The hairlines of `scoredAshlar` stay level round arches.
-- Pointed arches need a surround: `arches` covers circular ones up to a half circle.
+- `arches` covers round, segment and pointed heads. Ogee and trefoil heads need a surround.
 - The relief on a flat face is shading and parallax. Only blocks, joints and edges change the outline.
-- Fallen render is drawn on the wall and leaves its outline straight.
+- Gaps in lost render meet at a corner only if both walls name it in `corners` and share one plaster. With `material`, `curved` and `plain` alone, lost render is drawn and the outline stays straight.
 - Long lines of `broomed` repeat after 2 m.
 - Sill streaks darken what lies behind them and do not work through transparent walls.

@@ -120,8 +120,8 @@ export interface Plaster {
 export function createPlaster(options?: PlasterOptions): Plaster
 
 export interface WallCorner { s: number; normal: Point; from?: number; to?: number; strip?: boolean }
-/** Wedge-shaped blocks round an arch. Metres on the front, angles in degrees from the right. */
-export interface WallArch { s: number; y: number; r: number; from?: number; to?: number; width?: number; stones?: number }
+/** Wedge-shaped blocks round an arch. Metres on the front, angles in degrees from the right. A `rise` above `r` makes it pointed; `r` is then half the width. */
+export interface WallArch { s: number; y: number; r: number; rise?: number; from?: number; to?: number; width?: number; stones?: number }
 export interface EdgeOptions { width?: number; cell?: number; bevel?: number; roughness?: number }
 export interface PlasterEdge { path: readonly Point[]; a: Point | readonly Point[]; b: Point | readonly Point[]; start?: Point }
 
