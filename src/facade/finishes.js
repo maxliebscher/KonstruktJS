@@ -8,8 +8,8 @@ export function noiseField(seed) {
   const r = rng(seed), v = Float32Array.from({ length: 4096 }, r), f = t => t * t * (3 - 2 * t)
   return (x, y, n) => {
     const a = x * n, b = y * n, i = Math.floor(a), j = Math.floor(b), u = f(a - i), w = f(b - j)
-    const g = (p, q) => v[((p % n + n) % n + ((q % n + n) % n) * 67) & 4095]
-    return mix(mix(g(i, j), g(i + 1, j), u), mix(g(i, j + 1), g(i + 1, j + 1), u), w)
+    const p = (i % n + n) % n, q = (j % n + n) % n * 67, p1 = p + 1 === n ? 0 : (p + 1) % n, q1 = (q / 67 + 1) % n * 67
+    return mix(mix(v[p + q & 4095], v[p1 + q & 4095], u), mix(v[p + q1 & 4095], v[p1 + q1 & 4095], u), w)
   }
 }
 function texture(data, size, repeat, srgb) {
@@ -24,13 +24,13 @@ export function tileMaps(size, w, h, paint) {
   const color = new Uint8Array(size * size * 4), height = new Float32Array(size * size), rough = new Uint8Array(size * size * 4), normal = new Uint8Array(size * size * 4)
   for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) {
     const k = j * size + i, [r, g, b, z, q] = paint((i + .5) / size, (j + .5) / size)
-    color.set([clamp(r, 0, 255), clamp(g, 0, 255), clamp(b, 0, 255), 255], k * 4); height[k] = z
-    rough.set([255, clamp(q) * 255, 0, 255], k * 4)
+    const o = k * 4; color[o] = clamp(r, 0, 255); color[o + 1] = clamp(g, 0, 255); color[o + 2] = clamp(b, 0, 255); height[k] = z
+    rough[o] = color[o + 3] = rough[o + 3] = 255; rough[o + 1] = clamp(q) * 255
   }
   const z = (i, j) => height[((j + size) % size) * size + (i + size) % size]
   for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) {
     const dx = (z(i - 1, j) - z(i + 1, j)) * size / (2 * w), dy = (z(i, j - 1) - z(i, j + 1)) * size / (2 * h), l = Math.hypot(dx, dy, 1)
-    normal.set([dx / l * 127 + 128, dy / l * 127 + 128, 127 / l + 128, 255], (j * size + i) * 4)
+    const o = (j * size + i) * 4; normal[o] = dx / l * 127 + 128; normal[o + 1] = dy / l * 127 + 128; normal[o + 2] = 127 / l + 128; normal[o + 3] = 255
   }
   const repeat = [1 / w, 1 / h]
   return { map: texture(color, size, repeat, true), normalMap: texture(normal, size, repeat), roughnessMap: texture(rough, size, repeat), roughness: 1 }
