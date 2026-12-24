@@ -40,6 +40,10 @@
       "types": "./src/castle/index.d.ts",
       "import": "./src/castle/index.js"
     },
+    "./gothic": {
+      "types": "./src/gothic/index.d.ts",
+      "import": "./src/gothic/index.js"
+    },
     "./roof": {
       "types": "./src/roof/index.d.ts",
       "import": "./src/roof/index.js"
