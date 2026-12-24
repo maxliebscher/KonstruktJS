@@ -36,6 +36,10 @@
       "types": "./src/facade/index.d.ts",
       "import": "./src/facade/index.js"
     },
+    "./gothic": {
+      "types": "./src/gothic/index.d.ts",
+      "import": "./src/gothic/index.js"
+    },
     "./roof": {
       "types": "./src/roof/index.d.ts",
       "import": "./src/roof/index.js"

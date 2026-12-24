@@ -2,7 +2,7 @@
 
 `konstruktjs/facade` builds the recurring parts of brick and stone fronts from the sixteenth to the early twentieth century: scrolled gables, volutes, obelisks, balustrades, quoins, cornices, columns, shell and strapwork ornament, stone cross windows, dormers and chimneys. It is a separate entry point, so garden scenes do not load it.
 
-Run `npm run dev` and open `/facade.html` to see one made-up bay with every part, or `/facade.html?bay=gothic` for the pointed ones.
+Run `npm run dev` and open `/facade.html` to see one made-up bay with every part, `/facade.html?bay=gothic` for the pointed ones or `/facade.html?bay=chapel` for the larger parts of `konstruktjs/gothic`.
 
 ## Quick start
 
@@ -57,6 +57,28 @@ F.piercedParapet(mesh, front, 0, 6, 9.7, { motif: 'star' })
 - `colonnette` has a leaf capital; `twist` turns the shaft into a rope moulding.
 - `balcony` stands on scrolled consoles and carries a balustrade on three sides. `billets` lays a border of small staggered blocks along any path.
 - The curves `pointedArch`, `ogeeArch`, `trefoilArch`, `foil` and `starOutline` are exported for shapes of your own.
+
+## Whole Gothic buildings
+
+`konstruktjs/gothic` adds the larger parts. They draw into the same `FacadeMesh`. A plan is a list of `[x, z]`, south side first and then anticlockwise seen from above, so that every side looks outwards.
+
+```js
+import * as G from 'konstruktjs/gothic'
+
+const plan = G.rect(-4, -10, 4, 0), [south] = G.sides(plan)
+const light = { s: 4, y: 2, w: 2.4, h: 5, head: 'pointed' }
+G.wall(mesh, south, 0, 9, [light])
+G.window(mesh, south, light, { lights: 3, transoms: [.4], foils: 'packed' })
+G.crown(mesh, plan, 9)
+G.pinnacle(mesh, [-4, 9, 0], { size: .6, shaft: 1.6, spire: 2.6 })
+```
+
+- `window` is a complete tracery window with order, sill and hood. `traceryWindow` leaves these out. `foils: 'packed'` fills the head with the largest foils that fit.
+- `battlement`, `crown` and `rake` are parapets along a front, round a plan and up a gable. `plinth` and `band` run round a plan.
+- `buttress` takes its stages as `[top height, projection]`. `pinnacle` is instanced, `crockets` and `leafFinial` stand alone.
+- `portal` sets a doorway back through moulded orders and returns the innermost opening. `ogeeHood`, `oriel` and `blindPanels` complete a front.
+- For rooms: `fan`, `rib` and `boss` build vaults, `timberTruss` an open roof, `tudorArch` with `archMoulding` a four-centred archway, `pierced` a balustrade that may climb. `inward` turns a plan into frames that look into the room.
+- Zones beyond the finishes of the facade module: `lead`, `glass`, `dark`, `vault`, `timber`.
 
 ## Rooms
 
