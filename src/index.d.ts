@@ -156,7 +156,9 @@ export interface VineyardWallOptions extends Jointed {
   finish?: 'sandstone'|'rubble'; niches?: 'none'|'single'|'each'
   side?: 'left'|'right'; buttresses?:boolean; courseHeight?:number; bay?:number
   passage?:boolean; openingAt?:number; openingWidth?:number; openingHeight?:number
-  parapet?: 'none'|RailStyle|'turned'|'panel'; railingHeight?:number; railBay?:number
+  parapet?: 'none'|RailStyle|'turned'|'panel'|'battlement'; railingHeight?:number; railBay?:number
+  /** Clear gap between two merlons of a battlement, 0.25–1.2 m. */
+  gapWidth?:number
 }
 export interface OptionsByKind {
   stonePath:Seeded & {profile?:'flags'|'coursed'|'cobbles'|'earth'|'rill'; walls?:'left'|'right'|'both'|'none'
@@ -638,6 +640,7 @@ export interface CulvertProfile {
   inlet:'left'|'right'; grade:number; fall:number; bedThickness:number
   sections:{station:number; center:Position; across:Position; invert:Position; width:number}[]
 }
+export interface Merlon { from:Position; to:Position; width:number; topY:number }
 export interface RailRun {
   style:RailStyle; height:number; bays:{from:Position;to:Position}[]
   posts:{position:Position;base:number;top:number}[]
@@ -700,6 +703,7 @@ export interface Plan<K extends Kind = Kind> {
   stepHeights?:number[]
   stair?:{steps:number; riser:number; going:number; landing:number; rise:number; wings:number; run:number}
   crowns?:CrownSpan[]
+  merlons?:Merlon[]
   endPlanes?:{start:EndPlane|null;end:EndPlane|null}
   arch?:StoneArch
   sidewalks?:Sidewalk[]
@@ -862,6 +866,7 @@ export interface SiteData {
   rotunda?:Rotunda & {up:Position; steps:Position[]}
   columns?:Column[]
   crowns?:CrownSpan[]
+  merlons?:Merlon[]
   endPlanes?:{start:EndPlane|null;end:EndPlane|null}
   arch?:StoneArch
   sidewalks?:Sidewalk[]

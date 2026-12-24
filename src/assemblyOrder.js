@@ -15,7 +15,7 @@ const training = ['stone-pad wall-plate pier-plate','post-shoe shoe-bolt wall-bo
 const bed = ['corner-stile base','plank end-plank','rim rim-end bolt','soil','trellis-post','trellis-rail','trellis-crest training-lath','trellis-cap']
 const stoneSpan = ['abutment','abutment-stone','arch-voussoir','keystone','spandrel','spandrel-stone','deck-core','paving','cornice','parapet','baluster','coping-cap']
 const walls = ['packing wall-stone niche-backing buttress niche-sill jamb impost voussoir spandrel keystone arch-moulding',
-  'coping buttress-cap','plinth pier-step pilaster','baluster recessed-panel','handrail pier-cap','lining-bead hinge-lining transom',
+  'coping buttress-cap','merlon-stone','merlon-cap','plinth pier-step pilaster','baluster recessed-panel','handrail pier-cap','lining-bead hinge-lining transom',
   'fan-rim fan-ray fan-arc fan-boss', ...rail]
 const stages = {
   stonePath:['bedding','packing fieldstone','coping','cobble flagstone'],

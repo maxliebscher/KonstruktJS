@@ -192,6 +192,7 @@ export const presets={
     ['elbe','Riverside rail',{niches:'none',buttresses:false,parapet:'iron',height:2.05,railingHeight:.94,railBay:2.25,courseHeight:.16},8],
     ['vines','Vineyard fence',{niches:'none',buttresses:false,parapet:'lattice',height:1.55,railingHeight:.82,railBay:2.15},6],
     ['embankment','Buttressed bank',{niches:'none',finish:'rubble',bay:2.4,height:3.1},12],
+    ['battlement','Battlements',{niches:'none',buttresses:false,finish:'rubble',parapet:'battlement',height:2.6,width:.7,railingHeight:1.05,railBay:2.2},0,straight(9.4)],
     ['niches','Recessed bays',{niches:'each',finish:'rubble',parapet:'pipe'},0]
   ],
   gardenPortal:[

@@ -550,7 +550,7 @@ export function vineyardWall(input, options = {}) {
     else field(site, section, section.fromStation, section.toStation, section.baseY, section.fieldTopY)
     coping(site, section)
   }
-  if (!recipe.buttresses || plan.length < .9) return
+  if (!recipe.buttresses || plan.length < .9) return site
   for (let i = 0; i < bays.length + (plan.closed ? 0 : 1); i++) {
     const left = bays[i - 1] ?? (plan.closed ? bays.at(-1) : null)
     const right = bays[i]
@@ -568,4 +568,5 @@ export function vineyardWall(input, options = {}) {
     const station = !left ? width / 2 : !right ? plan.length - width / 2 : right.section.fromStation
     buttress(site, station, width, adjacent.map(b => b.section), i, end)
   }
+  return site
 }

@@ -182,6 +182,7 @@ export function describePose(plan, matrix=new Matrix4(), include=()=>true, displ
       columns:plan.columns.map(c=>({...c,position:at(c.position)}))
     } : {}),
     ...(plan.crowns ? {crowns:plan.crowns.map(c=>({...c,from:at(c.from),to:at(c.to)}))} : {}),
+    ...(plan.merlons ? {merlons:plan.merlons.map(m=>({...m,from:at(m.from),to:at(m.to),topY:at({...m.from,y:m.topY}).y}))} : {}),
     ...(plan.endPlanes ? {endPlanes:{start:endPlane(plan.endPlanes.start),end:endPlane(plan.endPlanes.end)}} : {}),
     ...(plan.joinery ? {joinery:joinery(plan.joinery)} : {}),
     ...(plan.supportAxes ? {supportWidth:plan.supportWidth,clearWidth:plan.clearWidth,
