@@ -48,6 +48,14 @@
       "types": "./src/roof/index.d.ts",
       "import": "./src/roof/index.js"
     },
+    "./loghouse": {
+      "types": "./src/loghouse/index.d.ts",
+      "import": "./src/loghouse/index.js"
+    },
+    "./waterwheel": {
+      "types": "./src/waterwheel/index.d.ts",
+      "import": "./src/waterwheel/index.js"
+    },
     "./ruin": {
       "types": "./src/ruin/index.d.ts",
       "import": "./src/ruin/index.js"

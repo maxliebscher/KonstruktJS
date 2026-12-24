@@ -395,3 +395,10 @@ const brokenHouse = breakGroup(facadeMesh.toGroup(createFacadeFinishes({ size: 6
 brokenHouse.add(debris(rubble, [-6, -6, 8, 6], [{ size: [.4, .3, .3], count: 100, colours: [0xb9aa88] }], { seed: 3 }))
 // @ts-expect-error The break needs a distance function.
 breakGroup(brokenHouse, 4)
+import { logHouse } from 'konstruktjs/loghouse'
+import { createPumpingWheel, launder, waterFall } from 'konstruktjs/waterwheel'
+const hutRidge: number = logHouse(facadeMesh, { roof: 'hipped', bell: true, openings: { front: [{ s: 1, y: 1, w: .6, h: .5 }] } }).ridge
+createPumpingWheel({ radius: 2, ground: () => -2.4 }).set(hutRidge).group.clear()
+launder(facadeMesh, [[0, 3, -4], [0, 2.9, 0]], { fill: 0 }); waterFall(facadeMesh, [0, 3, 0], [0, 1], { to: 2 })
+// @ts-expect-error A log house has no flat roof.
+logHouse(facadeMesh, { roof: 'flat' })
