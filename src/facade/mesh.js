@@ -1,0 +1,223 @@
+import {
+  BufferAttribute, BufferGeometry, Group, InstancedMesh, Matrix4, Mesh, ShapeUtils, Vector2, Vector3
+} from 'three'
+
+const v = (x, y, z) => new Vector3(x, y, z)
+
+/**
+ * A vertical working plane. `s` runs left to right as seen from outside, `y` is up and `d` points out of the wall.
+ * Everything on a front is placed with these three numbers.
+ */
+export class Frame {
+  constructor(a, b, y = 0) {
+    const [ax, az] = a, [bx, bz] = b, length = Math.hypot(bx - ax, bz - az)
+    if (!(length > 1e-6)) throw new RangeError('A front needs two different end points.')
+    this.length = length
+    this.x = ax; this.z = az; this.y = y
+    this.ux = (bx - ax) / length; this.uz = (bz - az) / length
+  }
+  at(s, y, d = 0) { return v(this.x + this.ux * s - this.uz * d, this.y + y, this.z + this.uz * s + this.ux * d) }
+  /** The same plane moved out by d. */
+  out(d, s = 0) {
+    const p = this.at(s, 0, d), f = Object.create(Frame.prototype)
+    return Object.assign(f, this, { x: p.x, z: p.z, length: this.length - s })
+  }
+  matrix(s, y, d = 0) {
+    const p = this.at(s, y, d)
+    return new Matrix4().makeBasis(v(this.ux, 0, this.uz), v(0, 1, 0), v(-this.uz, 0, this.ux)).setPosition(p)
+  }
+}
+
+const area = o => o.reduce((sum, p, i) => { const q = o[(i + 1) % o.length]; return sum + p[0] * q[1] - q[0] * p[1] }, 0) / 2
+const ccw = o => area(o) < 0 ? [...o].reverse() : o
+
+/** Collects triangles by material zone. UVs are in metres. */
+export class FacadeMesh {
+  constructor() { this.zones = new Map(); this.shared = new Map() }
+
+  zone(name) {
+    let z = this.zones.get(name)
+    if (!z) this.zones.set(name, z = { position: [], normal: [], uv: [] })
+    return z
+  }
+
+  tri(zone, p, n, t) {
+    const z = this.zone(zone)
+    for (let i = 0; i < 3; i++) {
+      z.position.push(p[i].x, p[i].y, p[i].z); z.normal.push(n[i].x, n[i].y, n[i].z); z.uv.push(t[i][0], t[i][1])
+    }
+  }
+
+  /** Flat polygon in 3D, counter-clockwise from outside. U runs level, V up the slope. */
+  polygon(points, zone, holes = []) {
+    const n = v(0, 0, 0)
+    points.forEach((p, i) => {
+      const q = points[(i + 1) % points.length]
+      n.x += (p.y - q.y) * (p.z + q.z); n.y += (p.z - q.z) * (p.x + q.x); n.z += (p.x - q.x) * (p.y + q.y)
+    })
+    if (!(n.lengthSq() > 1e-16)) return this
+    n.normalize()
+    const level = Math.abs(n.y) > .9999 ? v(1, 0, 0) : v(0, 1, 0).cross(n).normalize(), up = n.clone().cross(level)
+    const to2 = p => new Vector2(p.dot(level), p.dot(up))
+    const all = [...points, ...holes.flat()], flat = all.map(to2)
+    for (const f of ShapeUtils.triangulateShape(points.map(to2), holes.map(h => h.map(to2)))) {
+      let [a, b, c] = f
+      if (all[b].clone().sub(all[a]).cross(all[c].clone().sub(all[a])).dot(n) < 0) [b, c] = [c, b]
+      this.tri(zone, [all[a], all[b], all[c]], [n, n, n], [a, b, c].map(i => [flat[i].x, flat[i].y]))
+    }
+    return this
+  }
+
+  /** Face on a front at depth d, with optional holes and their reveals. */
+  face(frame, outline, zone, { d = 0, holes = [], reveal = 0, revealZone = zone } = {}) {
+    const place = o => o.map(([s, y]) => frame.at(s, y, d))
+    this.polygon(place(ccw(outline)), zone, holes.map(h => place(ccw(h))))
+    if (reveal) for (const h of holes) {
+      const o = ccw(h)
+      this.loft(o.map(([s, y]) => [frame.at(s, y, d), frame.at(s, y, d - reveal)]), revealZone, { wrap: true })
+    }
+    return this
+  }
+
+  /** Solid plate between two depths. The back stays open: it sits on the wall. */
+  slab(frame, outline, d0, d1, zone, { holes = [], back = false } = {}) {
+    const o = ccw(outline)
+    this.face(frame, o, zone, { d: d1, holes, reveal: d1 - d0 })
+    this.loft(o.map(([s, y]) => [frame.at(s, y, d0), frame.at(s, y, d1)]), zone, { wrap: true })
+    if (back) this.polygon([...o].reverse().map(([s, y]) => frame.at(s, y, d0)), zone, holes.map(h => ccw(h).map(([s, y]) => frame.at(s, y, d0))))
+    return this
+  }
+
+  box(frame, s0, s1, y0, y1, d0, d1, zone) {
+    return this.slab(frame, [[s0, y0], [s1, y0], [s1, y1], [s0, y1]], d0, d1, zone, { back: true })
+  }
+
+  /**
+   * Skin over consecutive rings of points. Normals are smoothed across edges flatter than `crease` degrees.
+   * Outside is (next ring) x (next point in the ring).
+   */
+  loft(rings, zone, { closed = false, wrap = false, crease = 32, caps = false } = {}) {
+    const n = rings.length, m = rings[0].length, limit = Math.cos(crease * Math.PI / 180)
+    const I = wrap ? n : n - 1, J = closed ? m : m - 1, faces = []
+    const e1 = v(), e2 = v()
+    for (let i = 0; i < I; i++) for (let j = 0; j < J; j++) {
+      const a = rings[i][j], b = rings[(i + 1) % n][j], c = rings[(i + 1) % n][(j + 1) % m], d = rings[i][(j + 1) % m]
+      const normal = e1.subVectors(c, a).cross(e2.subVectors(d, b)).clone(), size = normal.length()
+      faces.push(size > 1e-12 ? { normal: normal.divideScalar(size), size } : null)
+    }
+    const face = (i, j) => {
+      if (wrap) i = (i + I) % I
+      if (closed) j = (j + J) % J
+      return i < 0 || j < 0 || i >= I || j >= J ? null : faces[i * J + j]
+    }
+    const corner = (own, i, j) => {
+      const sum = v()
+      for (const f of [face(i, j), face(i - 1, j), face(i, j - 1), face(i - 1, j - 1)])
+        if (f && f.normal.dot(own.normal) > limit) sum.addScaledVector(f.normal, f.size)
+      return sum.lengthSq() ? sum.normalize() : own.normal
+    }
+    const along = [0], across = [0]
+    const widest = j => { let best = 0; for (let i = 0; i < n; i++) best = Math.max(best, rings[i][j % m].distanceTo(rings[i][(j + 1) % m])); return best }
+    for (let i = 0; i < I; i++) {
+      let step = 0
+      for (let j = 0; j < m; j++) step = Math.max(step, rings[i][j].distanceTo(rings[(i + 1) % n][j]))
+      along.push(along[i] + step)
+    }
+    for (let j = 0; j < J; j++) across.push(across[j] + widest(j))
+    for (let i = 0; i < I; i++) for (let j = 0; j < J; j++) {
+      const own = face(i, j)
+      if (!own) continue
+      const k = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]]
+      const p = k.map(([a, b]) => rings[a % n][b % m]), q = k.map(([a, b]) => corner(own, a, b)), t = k.map(([a, b]) => [along[a], across[b]])
+      for (const f of [[0, 1, 2], [0, 2, 3]]) {
+        const [a, b, c] = f
+        if (p[a].distanceToSquared(p[b]) < 1e-14 || p[b].distanceToSquared(p[c]) < 1e-14 || p[a].distanceToSquared(p[c]) < 1e-14) continue
+        this.tri(zone, f.map(x => p[x]), f.map(x => q[x]), f.map(x => t[x]))
+      }
+    }
+    if (caps && !wrap) { this.polygon([...rings[0]], zone); this.polygon([...rings[n - 1]].reverse(), zone) }
+    return this
+  }
+
+  /** Moulding along a plan line [[x, z], ...], left to right seen from outside. Profile [[d, y], ...] from bottom to top. */
+  run(line, profile, zone, { closed = false, y = 0, caps = true } = {}) {
+    const n = line.length
+    const dir = i => { const a = line[(i + n) % n], b = line[(i + 1 + n) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [(b[0] - a[0]) / l, (b[1] - a[1]) / l] }
+    const rings = line.map(([x, z], i) => {
+      const p = closed || i > 0 ? dir(i - 1) : dir(i), q = closed || i < n - 1 ? dir(i) : dir(i - 1)
+      const a = [-p[1], p[0]], b = [-q[1], q[0]], k = 1 + a[0] * b[0] + a[1] * b[1], mx = (a[0] + b[0]) / Math.max(k, .15), mz = (a[1] + b[1]) / Math.max(k, .15)
+      return profile.map(([d, h]) => v(x + mx * d, y + h, z + mz * d))
+    })
+    this.loft(rings, zone, { wrap: closed, crease: 20 })
+    if (!closed && caps) {
+      const back = r => [...r, ...[[0, profile.at(-1)[1]], [0, profile[0][1]]].map(([, h]) => v(0, y + h, 0))]
+      for (const [ring, i] of [[rings[0], 0], [rings[n - 1], n - 1]]) {
+        const points = back(ring)
+        for (const k of [1, 2]) { points.at(-k).x = line[i][0]; points.at(-k).z = line[i][1] }
+        this.polygon(i ? points.reverse() : points, zone)
+      }
+    }
+    return this
+  }
+
+  /** Moulding along a curve in the plane of a front. Profile [[offset, d], ...] from the right of the travel to its left. */
+  strip(frame, curve, profile, zone, { closed = false, caps = true, scale = null, crease = 32 } = {}) {
+    const n = curve.length
+    const dir = i => { const a = curve[(i + n) % n], b = curve[(i + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / l, (b[1] - a[1]) / l] }
+    const rings = curve.map(([s, y], i) => {
+      const p = closed || i > 0 ? dir((i - 1 + n) % n) : dir(i), q = closed || i < n - 1 ? dir(i) : dir(i - 1)
+      const k = Math.max(1 + p[0] * q[0] + p[1] * q[1], .3), mx = -(p[1] + q[1]) / k, my = (p[0] + q[0]) / k, f = scale ? scale(i / (n - 1)) : 1
+      return profile.map(([o, d]) => frame.at(s + mx * o * f, y + my * o * f, d))
+    })
+    return this.loft(rings, zone, { wrap: closed, crease, caps: caps && !closed })
+  }
+
+  /** Turned or polygonal body around a vertical axis. Profile [[radius, y], ...] from bottom to top. */
+  lathe([x, y, z], profile, zone, { sides = 24, turn = 0, from = 0, to = 2 * Math.PI, crease = sides > 10 ? 40 : 20 } = {}) {
+    const full = to - from > 2 * Math.PI - 1e-6, rings = []
+    for (let i = 0; i < (full ? sides : sides + 1); i++) {
+      const a = turn + from + (to - from) * i / sides, s = Math.sin(a), c = Math.cos(a)
+      rings.push(profile.map(([r, h]) => v(x + r * s, y + h, z + r * c)))
+    }
+    return this.loft(rings, zone, { wrap: full, crease })
+  }
+
+  /** Builds a part once and places it many times. */
+  repeat(name, build, matrix) {
+    let part = this.shared.get(name)
+    if (!part) { const mesh = new FacadeMesh(); build(mesh); this.shared.set(name, part = { mesh, matrices: [] }) }
+    part.matrices.push(matrix.clone())
+    return this
+  }
+
+  get triangles() {
+    let sum = 0
+    for (const z of this.zones.values()) sum += z.position.length / 9
+    for (const p of this.shared.values()) sum += p.mesh.triangles * p.matrices.length
+    return sum
+  }
+
+  /** `materials` maps zone names to materials. Unknown zones throw, so that no part goes missing silently. */
+  toGroup(materials, { name = 'facade', scale = 1 } = {}) {
+    const group = new Group()
+    group.name = name
+    const geometry = z => {
+      const g = new BufferGeometry()
+      g.setAttribute('position', new BufferAttribute(new Float32Array(z.position), 3).applyMatrix4(new Matrix4().makeScale(scale, scale, scale)))
+      g.setAttribute('normal', new BufferAttribute(new Float32Array(z.normal), 3))
+      g.setAttribute('uv', new BufferAttribute(Float32Array.from(z.uv, t => t * scale), 2))
+      g.computeBoundingSphere()
+      return g
+    }
+    const material = zone => { const m = materials[zone]; if (!m) throw new RangeError('No material for zone ' + zone + '.'); return m }
+    const finish = (mesh, zone) => { mesh.name = zone; mesh.castShadow = mesh.receiveShadow = true; group.add(mesh) }
+    for (const [zone, z] of this.zones) finish(new Mesh(geometry(z), material(zone)), zone)
+    for (const [part, { mesh, matrices }] of this.shared) for (const [zone, z] of mesh.zones) {
+      const m = new InstancedMesh(geometry(z), material(zone), matrices.length)
+      matrices.forEach((x, i) => m.setMatrixAt(i, scale === 1 ? x : x.clone().setPosition(v().setFromMatrixPosition(x).multiplyScalar(scale))))
+      m.computeBoundingSphere()
+      finish(m, zone); m.name = part + ':' + zone
+    }
+    return group
+  }
+}
