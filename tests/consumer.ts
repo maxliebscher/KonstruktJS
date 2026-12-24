@@ -377,7 +377,7 @@ castleWork.toGroup(createCastleMaterials())
 import { createPlaster, createPlasterSet, createPlasterWall, createSillStreaks, pickPlasters, plasterRelief, wallUVs, type PlasterName } from 'konstruktjs/plaster'
 const plasterSet = createPlasterSet({ seed: 2 }), suited: PlasterName = pickPlasters({ year: 1900, use: 'tenement', sure: true })[0].name
 const render = createPlaster({ finish: suited, weathering: 'moderate', age: { loss: 0 }, detail: 'low', shared: plasterSet, colour: 0xccbb99, side: 2 })
-const plasterWall = createPlasterWall({ frame: facadeFront, outline: [[0, 0], [6, 0], [6, 5], [0, 5]], holes: [openingOutline({ s: 3, y: 1, w: 1, h: 2 })], plaster: render, corners: [{ s: 6, normal: [1, 0, 0] }] })
+const plasterWall = createPlasterWall({ frame: facadeFront, outline: [[0, 0], [6, 0], [6, 5], [0, 5]], holes: [openingOutline({ s: 3, y: 1, w: 1, h: 2 })], plaster: render, corners: [{ s: 6, normal: [1, 0, 0] }], arches: [{ s: 3, y: 2.5, r: .5 }] })
 const nearTriangles: number = plasterWall.triangles.near
 render.setAge({ soot: .4 })
 plasterRelief({ frame: facadeFront, outline: [[0, 0], [2, 0], [2, 3]], plaster: createPlaster({ finish: 'diamondAshlar', shared: plasterSet }), lift: .014 })

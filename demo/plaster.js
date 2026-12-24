@@ -18,7 +18,7 @@ function house(plaster, { trim, width = 6, height = 4.6, x = 0, streak = .6 } = 
   const group = new THREE.Group(), front = new F.Frame([-width, 0], [0, 0]), side = new F.Frame([0, 0], [0, -4]), y = 1.05, out = .06 + (plaster.ashlar?.rise ?? 0), windows = width > 4 ? [{ s: 1.5, y, w: 1.05, h: 1.9 }, { s: 4.15, y, w: 1.05, h: 1.9 }] : [{ s: width / 2, y, w: 1.05, h: 1.9 }], arch = { s: 1.7, y: 1.5, w: .9, h: 1.5, head: 'round' }
   const rect = (w, h) => [[0, 0], [w, 0], [w, h], [0, h]], walls = [
     P.createPlasterWall({ frame: front, outline: rect(width, height), holes: windows.map(F.openingOutline), plaster, reveal: .24, corners: [{ s: width, normal: [1, 0, 0] }] }),
-    P.createPlasterWall({ frame: side, outline: rect(4, height), holes: [F.openingOutline(arch)], plaster, reveal: .24, corners: [{ s: 0, normal: [0, 0, 1], strip: false }] })
+    P.createPlasterWall({ frame: side, outline: rect(4, height), holes: [F.openingOutline(arch)], plaster, reveal: .24, corners: [{ s: 0, normal: [0, 0, 1], strip: false }], arches: [{ s: arch.s, y: arch.y + arch.h - arch.w / 2, r: arch.w / 2 }] })
   ], mesh = new F.FacadeMesh()
   for (const o of windows) { F.windowLights(mesh, front, o, { cols: 2, rows: [.66], stone: 'sash', mullion: .09, transom: .09, stoneDepth: .07, d: -.2 }); mesh.box(front, o.s - o.w / 2 - .06, o.s + o.w / 2 + .06, o.y - .07, o.y, -.2, out, 'stone') }
   F.windowLights(mesh, side, arch, { cols: 2, rows: [.6], stone: 'sash', mullion: .08, transom: .08, stoneDepth: .07, bars: 0, d: -.2 }); mesh.box(side, arch.s - .5, arch.s + .5, arch.y - .06, arch.y, -.2, out, 'stone')

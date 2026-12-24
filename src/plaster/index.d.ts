@@ -120,15 +120,17 @@ export interface Plaster {
 export function createPlaster(options?: PlasterOptions): Plaster
 
 export interface WallCorner { s: number; normal: Point; from?: number; to?: number; strip?: boolean }
+/** Wedge-shaped blocks round an arch. Metres on the front, angles in degrees from the right. */
+export interface WallArch { s: number; y: number; r: number; from?: number; to?: number; width?: number; stones?: number }
 export interface EdgeOptions { width?: number; cell?: number; bevel?: number; roughness?: number }
 export interface PlasterEdge { path: readonly Point[]; a: Point | readonly Point[]; b: Point | readonly Point[]; start?: Point }
 
-export function plasterRelief(options: { frame: WallFrame; outline: readonly WallPoint[]; holes?: readonly (readonly WallPoint[])[]; plaster: Plaster; lift?: number; ends?: boolean; corners?: readonly WallCorner[]; origin?: WallPoint }): Mesh<BufferGeometry, MeshStandardMaterial>
+export function plasterRelief(options: { frame: WallFrame; outline: readonly WallPoint[]; holes?: readonly (readonly WallPoint[])[]; plaster: Plaster; lift?: number; ends?: boolean; corners?: readonly WallCorner[]; arches?: readonly WallArch[]; origin?: WallPoint }): Mesh<BufferGeometry, MeshStandardMaterial>
 export function plasterEdges(plaster: Plaster, edges: readonly PlasterEdge[], options?: EdgeOptions): Mesh<BufferGeometry, MeshStandardMaterial>
 export function openingEdge(frame: WallFrame, outline: readonly WallPoint[], options?: { d?: number; skipSill?: boolean }): PlasterEdge[]
 
 export interface PlasterWall { readonly group: Group; readonly triangles: { readonly near: number; readonly far: number }; update(camera: Camera): void; dispose(): void }
-export function createPlasterWall(options: { frame: WallFrame; outline: readonly WallPoint[]; holes?: readonly (readonly WallPoint[])[]; plaster: Plaster; reveal?: number; revealPlaster?: Plaster; corners?: readonly WallCorner[]; near?: number; edge?: EdgeOptions; skipSill?: boolean; origin?: WallPoint }): PlasterWall
+export function createPlasterWall(options: { frame: WallFrame; outline: readonly WallPoint[]; holes?: readonly (readonly WallPoint[])[]; plaster: Plaster; reveal?: number; revealPlaster?: Plaster; corners?: readonly WallCorner[]; arches?: readonly WallArch[]; near?: number; edge?: EdgeOptions; skipSill?: boolean; origin?: WallPoint }): PlasterWall
 
 export function wallUVs(geometry: BufferGeometry, options?: { crease?: number }): BufferGeometry
 
