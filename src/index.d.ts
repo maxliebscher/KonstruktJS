@@ -193,7 +193,7 @@ export interface OptionsByKind {
     startY?:number; endY?:number}
   basin: Seeded & {shape?:BasinShape; source?:BasinSource; width?:number; depth?:number; rimWidth?:number
     stone?:'limestone'|'sandstone'|'slate'; fill?:number; entry?:boolean; courseHeight?:number
-    tapAt?:'side'|'start'|'end'; slotDrain?:boolean; timberCoping?:boolean}
+    tapAt?:'side'|'start'|'end'; slotDrain?:boolean; timberCoping?:boolean; bowlHeight?:number; bowlRatio?:number}
   driveway: Seeded & {trackWidth?:number; trackSpacing?:number; slabLength?:number; jointGap?:number
     thickness?:number; clearance?:number; maxGrade?:number; maxCrossSlope?:number; startY?:number; endY?:number}
   roundabout: Seeded & {arms?:3|4; island?:'open'|'gravel'|'paved'; markings?:'zebra'|'none'
@@ -455,9 +455,10 @@ export interface StreetDetails {
   crossings:(Required<StreetCrossing> & {id:string; ramp:number; tactileLength:number})[]
 }
 export type BasinShape = 'round'|'octagon'|'rectangle'|'capsule'|'apse'
-export type BasinSource = 'none'|'jet'|'wall'|'tap'
+export type BasinSource = 'none'|'jet'|'wall'|'tap'|'bowl'
 export interface BasinProfile {
   courses:number; tapAt?:'side'|'start'|'end'; timberCoping:boolean
+  bowl?:{center:Position; levelY:number; radius:number; waterline:Position[]}
   drain?:{from:Position; to:Position; width:number; slots:number; slotWidth:number
     depth:number; invertId:string; barIds:string[]}
   shape:BasinShape; source:BasinSource; stone:'limestone'|'sandstone'|'slate'

@@ -252,7 +252,7 @@ async function start() {
     radialSteps:'gartentreppe fächertreppe gebogen amphitheater arena curved stairs amphitheatre fan seating',
     arborGate:'gartenpforte holztor tor zaun pergolapforte rankbogen gate arch trellis wicket door',
     timberBridge:'holzbrücke gedeckt überdacht fachwerksteg holzsteg truss timber arcade covered footbridge',
-    basin:'trog brunnen trinkbrunnen ablauf schlitzrinne trough tap slot drain becken brunnen wandbrunnen steinbecken springbrunnen trog wasserstelle wasser spiegelbecken kneipp fountain tap jet water trough reflecting pool wading',
+    basin:'schalenbrunnen bowl tazza trog brunnen trinkbrunnen ablauf schlitzrinne trough tap slot drain becken brunnen wandbrunnen steinbecken springbrunnen trog wasserstelle wasser spiegelbecken kneipp fountain tap jet water trough reflecting pool wading',
     playTower:'spielplatz tower playground',slide:'rutsche playground',ladder:'leiter playground',climbingNet:'netz playground',
     roseArch:'rosenbogen',vineArbor:'laubengang weinreben',wireTrellis:'spalier rankhilfe',raisedBed:'hochbeet',
     bench:'bank garden seat',lounge:'sofa couch',parasol:'umbrella sonnenschirm',shadeSail:'sonnensegel',
@@ -491,7 +491,7 @@ async function start() {
       greenhouse:['profile','door','doorAngle','roofVents','ventAngle','width','height'],
       vault:['mode','gateLift','splitGates','secondLift','width','springHeight','rise'],
       plaza:['shape','width','sectors','pedestal','settSize','pattern','openingRatio'],
-      basin:['shape','source','tapAt','fill','slotDrain','timberCoping','width','depth']
+      basin:['shape','source','bowlHeight','bowlRatio','tapAt','fill','slotDrain','timberCoping','width','depth']
     }[recipe.kind]
     if(priority){
       const rank=field=>{

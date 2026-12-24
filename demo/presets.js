@@ -120,6 +120,7 @@ export const presets={
     ['wall','Wall fountain',{source:'wall',width:1,depth:.39,rimWidth:.14},0,straight(3.55)],
     ['round','Round basin',{shape:'round',source:'none',fill:.5},0,straight(3.25)],
     ['octagon','Octagonal fountain',{shape:'octagon',stone:'slate',depth:.28},0,straight(3.6)],
+    ['bowl','Bowl fountain',{shape:'octagon',source:'bowl',stone:'sandstone',depth:.42,fill:.7,bowlHeight:.75},0,straight(3)],
     ['tap','Drinking trough',{source:'tap',width:.9,rimWidth:.12,stone:'sandstone',fill:.34},0,straight(1.35)],
     ['trough','Stone water trough',{shape:'capsule',source:'tap',tapAt:'start',slotDrain:true,timberCoping:true,depth:.35,width:1.05,rimWidth:.19,courseHeight:.13,fill:0},0,straight(4.2)],
     ['mirror','Reflecting pool',{shape:'apse',source:'none',width:2.1,depth:.19,fill:.8},0,straight(6.7)],
