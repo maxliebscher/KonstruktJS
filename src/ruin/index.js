@@ -1,5 +1,5 @@
 // Breaks finished groups of any origin: cuts them along a ragged surface, closes the walls with a rough core and scatters debris.
-import { BoxGeometry, BufferAttribute, BufferGeometry, Color, Group, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, Object3D, Vector3 } from 'three'
+import { BoxGeometry, BufferAttribute, BufferGeometry, Color, DoubleSide, Group, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, Object3D, Vector3 } from 'three'
 
 const hash = (a, b, c = 0) => { let h = Math.imul(a + 374761393, 668265263) ^ Math.imul(b + 982451653, 2147483647) ^ Math.imul(c + 40503, 1274126177); h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296 }
 const smooth = t => t * t * (3 - 2 * t)
@@ -53,7 +53,7 @@ export function breakGroup(source, keep, { thick = .7, walls = /^(stone|brick|re
     if (!res[P].length) return
     const r = new BufferGeometry(); names.forEach((n, i) => r.setAttribute(n, new BufferAttribute(new Float32Array(res[i]), size[i]))); const c = new Mesh(r, o.material); c.name = o.name; c.castShadow = o.castShadow; c.receiveShadow = true; out.add(c)
   })
-  if (rough.length) { const r = new BufferGeometry(); r.setAttribute('position', new BufferAttribute(new Float32Array(rough), 3)); r.setAttribute('normal', new BufferAttribute(new Float32Array(normal), 3)); r.setAttribute('uv', new BufferAttribute(new Float32Array(tex), 2)); const c = new Mesh(r, core); c.name = 'core'; c.castShadow = c.receiveShadow = true; out.add(c) }
+  if (rough.length) { const r = new BufferGeometry(); r.setAttribute('position', new BufferAttribute(new Float32Array(rough), 3)); r.setAttribute('normal', new BufferAttribute(new Float32Array(normal), 3)); r.setAttribute('uv', new BufferAttribute(new Float32Array(tex), 2)); const c = new Mesh(r, core ?? new MeshStandardMaterial({ color: 0x9b8a70, roughness: 1, side: DoubleSide })); c.name = 'core'; c.castShadow = c.receiveShadow = true; out.add(c) }
   return out
 }
 

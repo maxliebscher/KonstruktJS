@@ -10,6 +10,9 @@ test('a wall is cut near the asked height, gets a back and leaves the source alo
   const g = wall(), before = g.children[0].geometry.attributes.position.array.join(), core = new MeshBasicMaterial(), out = breakGroup(g, (x, y) => 5 - y, { core, thick: .6 }), b = bounds(out)
   assert.ok(b[4] > 4 && b[4] < 7.2, 'top ' + b[4]); assert.ok(Math.abs(b[2] + .6) < 1e-6, 'back ' + b[2]); assert.ok(out.children.some(o => o.material === core)); assert.equal(g.children[0].geometry.attributes.position.array.join(), before)
 })
+test('without a core material the back is stone, not white', () => {
+  const back = breakGroup(wall(), (x, y) => 5 - y).children.find(o => o.material !== material); assert.ok(back.material.isMeshStandardMaterial && back.material.color.r < .5)
+})
 test('without raggedness the cut is exact, and what is far from it stays whole', () => {
   const b = bounds(breakGroup(wall(), (x, y) => 5 - y, { ragged: 0 })); assert.ok(Math.abs(b[4] - 5) < 1e-6)
   assert.ok(Math.abs(bounds(breakGroup(wall(), () => 50))[4] - 8) < 1e-6); assert.equal(breakGroup(wall(), () => -50).children.length, 0)
