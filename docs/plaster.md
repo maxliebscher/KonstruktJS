@@ -42,7 +42,7 @@ Not sure what suits the house? `pickPlasters({ year: 1900, use: 'tenement' })` r
 
 ## Finishes
 
-The years are rough, for picking a plausible finish. **≈** marks an approximate finish (`sure: false`): the name, look or date is not settled by the sources below.
+The years are rough, for picking a plausible finish. **≈** marks an approximate finish (`sure: false`): the name, look or date is not settled by the sources below. At present none is.
 
 | Name | German term | Look and making | Period and place |
 | --- | --- | --- | --- |
@@ -54,7 +54,7 @@ The years are rough, for picking a plausible finish. **≈** marks an approximat
 | `crankSprayed` | Leierspritzputz | The same from a hand-cranked device, finer and very even | From Historicism, common 1905 to 1960 |
 | `trickled` | Rieselputz, also Rieselwurf | Coarse grains sit close together and proud, left unpainted in their natural grey, often as panels between smooth frames | Known since the 17th century [6], Austria and the south; baroque abbeys such as Dürnstein and Herzogenburg [7]. The name has several meanings, see below |
 | `nested` | Nesterputz | Blobs of mortar 10 to 15 mm thick rubbed together: flat islands, raw hollows between | Offered by a render maker in 1930 |
-| `rodBeaten` ≈ | Rutenschlägerputz | A broom of birch or hazel twigs struck into the coat: short irregular dents | Described as Besenschlagputz, near Leipzig until the 1930s [1]. Brooms of twigs were drawn, pressed, dabbed or struck above all from the 1870s to Art Nouveau [4]. No picture under this exact name was found |
+| `rodBeaten` | Rutenschlägerputz, Besenschlagputz | A coarse broom of birch or hazel twigs struck into the wet coat, blow over blow: short lying gashes with torn lips | A special form of Stippputz, in villages near Leipzig until the 1930s [1]; brooms of twigs were popular from the 1870s to Art Nouveau [4] |
 | `broomThrown` | Besenwurf, Besenspritzputz | Mortar struck off a short broom against a stick: uneven drops | Old rural practice on rubble and timber framing |
 | `stippled` | Stippputz | Ends of a twig bundle or broom pressed in: hole beside hole | 18th century, again about 1900 |
 | `nailBoard` | Nagelbrettputz | A board of nails pressed in: rows of small holes, board beside board | About 1880 to 1915 |
@@ -71,9 +71,9 @@ The years are rough, for picking a plausible finish. **≈** marks an approximat
 
 `turn` rotates the work: `turn: 90` gives an upright comb or broom. `ashlar: { course, length, joint, depth, bevel, rise, bond, upright }` changes the blocks or puts joints into any finish. `colour` replaces the usual colour of the finish. `plasterFinishes[name]` holds the German term, `span` and `peak` years, `regions` and `uses`.
 
-**Where sources disagree.** Rieselputz means trowel-sprayed render in Austria, sand strewn into soft render in one conservation study, and a render dragged with coarse grain elsewhere [1]. The German Wikipedia describes coarse mortar thrown on, part of which trickles down [2]; `trickled` follows the pictures of baroque walls in [7]. A Vienna thesis treats Rieselputz and Rieselwurf as two related techniques [6]; no source gave a grain size, so ours is judged by eye. Lämmerputz is combed in [1] and in the pictures of [5]; the text of [5] also speaks of fan-shaped trowel strokes.
+**Where sources disagree.** Rieselputz means trowel-sprayed render in Austria, sand strewn into soft render in one conservation study, and a render dragged with coarse grain elsewhere [1]. The German Wikipedia describes coarse mortar thrown on, part of which trickles down [2]; `trickled` follows the pictures of baroque walls in [7]. A Vienna thesis treats Rieselputz and Rieselwurf as two related techniques [6]; no source gave a grain size, so ours is judged by eye. Lämmerputz is combed in [1] and in the pictures of [5]; the text of [5] also speaks of fan-shaped trowel strokes. The sources describe and show render struck with a broom of twigs as Besenschlagputz; that Rutenschlägerputz is the same is our reading of the name.
 
-**Sources.** The looks of thrown, stippled, combed, drawn, nested, stone-faced and stamped finishes were compared with the pictures in [1], as were the false joints. `trowelDrawn` follows the pictures in [3], `lambsTail` those in [5]; both show render made today in the old way. `trickled` follows an unrestored wall in [7]. Block sizes, diamond blocks and the grooves of rustication were built from descriptions and measures, not from a photograph.
+**Sources.** The looks of thrown, stippled, broom-struck, combed, drawn, nested, stone-faced and stamped finishes were compared with the pictures in [1], as were the false joints. `trowelDrawn` follows the pictures in [3], `lambsTail` those in [5]; both show render made today in the old way. `trickled` follows an unrestored wall in [7]. Block sizes, diamond blocks and the grooves of rustication were built from descriptions and measures, not from a photograph.
 
 1. FH Potsdam, Institut für Bauforschung und Bauerhaltung: [Edelputze und Steinputze](https://www.fh-potsdam.de/en/media/3457/download), final report, 2013, section 1.3, with references to Gasch and Glaser, *Historische Putze*, Dresden 2011.
 2. German Wikipedia: [Rieselputz](https://de.wikipedia.org/wiki/Rieselputz), [Steinputz](https://de.wikipedia.org/wiki/Steinputz), [Quaderputz](https://de.wikipedia.org/wiki/Quaderputz).
