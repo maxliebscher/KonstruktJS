@@ -95,7 +95,8 @@ export function armsPanel(painting: Painting, coat: Coat, options?: { helm?: boo
 export function quarryPanel(painting: Painting, options?: { pitch?: number; tones?: readonly Tincture[]; sign?: string | null; signs?: readonly Tincture[]; strewn?: readonly [string, Tincture]; border?: readonly [Tincture, Tincture, Tincture]; width?: number }): void
 export function eyePanel(painting: Painting, coat: Coat, options?: { leaf?: Tincture; ground?: Tincture; count?: number }): void
 export function mellow(painting: Painting, seed?: number, amount?: number): Painting
-export interface GlassPicture { w: number; h: number; scale?: number; paint: (painting: Painting) => void }
+/** `paint` draws the picture. If it returns a generator, `paintSheet` runs that and pauses wherever it pauses. */
+export interface GlassPicture { w: number; h: number; scale?: number; paint: (painting: Painting) => unknown }
 export interface GlassCell extends GlassPicture { name: string; x: number; y: number; nx: number; ny: number; uv: [number, number, number, number] }
 export interface GlassSheet { width: number; height: number; cells: Record<string, GlassCell> }
 export function glassSheet(pictures: Record<string, GlassPicture>, options?: { scale?: number; gap?: number }): GlassSheet

@@ -29,6 +29,11 @@ test('pictures on a sheet do not touch and look the same at a quarter of the siz
   for (const q of c) assert.ok(Math.abs(mean(full, 1, q) - mean(small, 4, q)) < 6, q.name)
   assert.throws(() => all(G.paintSheet(demoSheet, { coarse: 3 })), RangeError); assert.throws(() => G.glassSheet({ a: { w: 99, h: 99, paint() {} } }), RangeError)
 })
+test('a picture painted in steps pauses the sheet at each of them and looks the same', () => {
+  const dots = [[.25, 'gules'], [.75, 'azure']], draw = (p, [x, c]) => p.fill(box(x - .1, .4, x + .1, .6), c)
+  const once = G.glassSheet({ a: { w: 1, h: 1, scale: 64, paint: p => { for (const d of dots) draw(p, d) } } }), steps = G.glassSheet({ a: { w: 1, h: 1, scale: 64, * paint(p) { for (const d of dots) { draw(p, d); yield } } } })
+  assert.equal([...G.paintSheet(once)].length, 1); assert.equal([...G.paintSheet(steps)].length, 3); assert.deepEqual(all(G.paintSheet(steps)).image.data, all(G.paintSheet(once)).image.data)
+})
 test('a window reports its lights, and pictures fill them on the right side', () => {
   const f = new Frame([0, 0], [6, 0]), o = { s: 3, y: 1, w: 2, h: 4, head: 'pointed' }, grid = G.window(new FacadeMesh(), f, o, { lights: 2, transoms: [.4] })
   assert.equal(grid.lights.length, 4); assert.equal(grid.eyes.length, 1); for (const l of grid.lights) assert.ok(l.s0 > 2 && l.s1 < 4 && l.y0 > 1 && l.y1 < 5 && l.s1 > l.s0 && l.y1 > l.y0)

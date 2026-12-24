@@ -313,7 +313,7 @@ export function* paintSheet({ width, height, cells }, { coarse = 1 } = {}) {
   if (![1, 2, 4].includes(coarse)) throw new RangeError('coarse must be 1, 2 or 4')
   const n = width / coarse, data = new Uint8Array(n * height / coarse * 4).fill(255)
   for (const c of Object.values(cells)) {
-    const nx = c.nx / coarse, ny = c.ny / coarse, p = new Painting(c.w, c.h, nx / c.w); p.nx = nx; p.ny = ny; p.data = new Uint8Array(nx * ny * 4).fill(255); p.frame = [1, ny / p.scale / c.h, 0, 0]; c.paint(p)
+    const nx = c.nx / coarse, ny = c.ny / coarse, p = new Painting(c.w, c.h, nx / c.w); p.nx = nx; p.ny = ny; p.data = new Uint8Array(nx * ny * 4).fill(255); p.frame = [1, ny / p.scale / c.h, 0, 0]; const steps = c.paint(p); if (typeof steps?.next === 'function') yield* steps
     const g = 4 / coarse; for (let j = -g; j < ny + g; j++) for (let i = -g; i < nx + g; i++) { const a = (clamp(j, 0, ny - 1) * nx + clamp(i, 0, nx - 1)) * 4, b = ((c.y / coarse + j) * n + c.x / coarse + i) * 4; for (let k = 0; k < 3; k++) data[b + k] = p.data[a + k] }
     yield
   }
