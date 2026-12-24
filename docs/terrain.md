@@ -67,6 +67,8 @@ For a boardwalk, the planner surveys both rims, the centre, intermediate lanes a
 
 ## Roads and paths
 
+The road, plaza and path kinds are kept as they are. No new paving or ground kinds are added to this library: it covers what stands on the ground.
+
 ```js
 import { buildStructure, createWalkSurface } from 'konstruktjs'
 

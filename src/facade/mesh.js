@@ -28,6 +28,51 @@ export class Frame {
   }
 }
 
+/**
+ * A front that curves in plan. `sag` is how far its middle stands behind the straight line from a to b; negative values
+ * bow outwards. `s` is measured along the curve. Faces and mouldings are cut every `step` metres.
+ */
+export class ArcFrame extends Frame {
+  constructor(a, b, sag, { y = 0, step = .3 } = {}) {
+    super(a, b, y)
+    const half = this.length / 2
+    if (!(Math.abs(sag) > 1e-4 && Math.abs(sag) <= half)) throw new RangeError('The sag must lie between zero and half the width.')
+    if (!(step > 0)) throw new RangeError('The step must be positive.')
+    const r = (half * half + sag * sag) / (2 * Math.abs(sag)), m = super.at(half, 0, Math.sign(sag) * (r - Math.abs(sag)))
+    this.side = Math.sign(sag); this.radius = r; this.cx = m.x; this.cz = m.z; this.step = step
+    this.half = 2 * Math.atan(Math.abs(sag) / half); this.length = 2 * this.half * r; this.d = 0; this.s = 0
+  }
+  /** Direction along the front and out of it at s. */
+  axes(s) {
+    const t = ((s + this.s) / this.radius - this.half) * this.side, c = Math.cos(t), n = Math.sin(t)
+    return [this.ux * c - this.uz * n, this.uz * c + this.ux * n]
+  }
+  at(s, y, d = 0) {
+    const [ux, uz] = this.axes(s), r = this.radius * this.side - this.d - d
+    return v(this.cx + uz * r, this.y + y, this.cz - ux * r)
+  }
+  /** The same curve moved out by d. `s` keeps its angle, so that parts at one s stay in line. */
+  out(d, s = 0) { return Object.assign(Object.create(ArcFrame.prototype), this, { d: this.d + d, s: this.s + s, length: this.length - s }) }
+  matrix(s, y, d = 0) {
+    const [ux, uz] = this.axes(s)
+    return new Matrix4().makeBasis(v(ux, 0, uz), v(0, 1, 0), v(-uz, 0, ux)).setPosition(this.at(s, y, d))
+  }
+  /** Adds a point wherever a line crosses one of the cuts. */
+  split(line, closed = true) {
+    const out = [], n = closed ? line.length : line.length - 1, k = this.step
+    for (let i = 0; i < n; i++) {
+      const [s0, y0] = line[i], [s1, y1] = line[(i + 1) % line.length], up = s1 > s0, cuts = []
+      out.push(line[i])
+      for (let c = Math.floor(Math.min(s0, s1) / k) + 1; c * k < Math.max(s0, s1) - 1e-6; c++) if (c * k > Math.min(s0, s1) + 1e-6) cuts.push(c * k)
+      for (const c of up ? cuts : cuts.reverse()) out.push([c, y0 + (y1 - y0) * (c - s0) / (s1 - s0)])
+    }
+    if (!closed) out.push(line.at(-1))
+    return out
+  }
+}
+/** Outline as the frame needs it: a curved front gets points at its cuts. */
+const fit = (frame, line, closed = true) => frame.split ? frame.split(line, closed) : line
+
 const area = o => o.reduce((sum, p, i) => { const q = o[(i + 1) % o.length]; return sum + p[0] * q[1] - q[0] * p[1] }, 0) / 2
 const ccw = o => area(o) < 0 ? [...o].reverse() : o
 
@@ -71,10 +116,32 @@ export class FacadeMesh {
   /** Face on a front at depth d, with optional holes and their reveals. */
   face(frame, outline, zone, { d = 0, holes = [], reveal = 0, revealZone = zone } = {}) {
     const place = o => o.map(([s, y]) => frame.at(s, y, d))
-    this.polygon(place(ccw(outline)), zone, holes.map(h => place(ccw(h))))
+    if (frame.split) this.bent(frame, ccw(outline), zone, d, holes.map(ccw))
+    else this.polygon(place(ccw(outline)), zone, holes.map(h => place(ccw(h))))
     if (reveal) for (const h of holes) {
-      const o = ccw(h)
+      const o = fit(frame, ccw(h))
       this.loft(o.map(([s, y]) => [frame.at(s, y, d), frame.at(s, y, d - reveal)]), revealZone, { wrap: true })
+    }
+    return this
+  }
+
+  /** Face on a curved front: triangles are cut at the steps of the frame and shaded round. */
+  bent(frame, outline, zone, d, holes = [], back = false) {
+    const flat = o => o.map(([s, y]) => new Vector2(s, y)), all = [...outline, ...holes.flat()], k = frame.step
+    const cut = (o, c, side) => o.flatMap((p, i) => {
+      const q = o[(i + 1) % o.length], a = (p[0] - c) * side, b = (q[0] - c) * side, cross = a * b < -1e-14
+      return [...(a >= 0 ? [p] : []), ...(cross ? [[c, p[1] + (q[1] - p[1]) * a / (a - b)]] : [])]
+    })
+    for (const f of ShapeUtils.triangulateShape(flat(outline), holes.map(flat))) {
+      const t = ccw(f.map(i => all[i])), lo = Math.min(...t.map(p => p[0])), hi = Math.max(...t.map(p => p[0]))
+      for (let c = Math.floor(lo / k + 1e-6); c * k < hi - 1e-6; c++) {
+        const o = cut(cut(t, c * k, 1), (c + 1) * k, -1)
+        for (let i = 1; i + 1 < o.length; i++) {
+          const g = back ? [o[0], o[i + 1], o[i]] : [o[0], o[i], o[i + 1]]
+          if (Math.abs(area(g)) < 1e-10) continue
+          this.tri(zone, g.map(([s, y]) => frame.at(s, y, d)), g.map(([s]) => { const [ux, uz] = frame.axes(s), n = back ? -1 : 1; return v(-uz * n, 0, ux * n) }), g)
+        }
+      }
     }
     return this
   }
@@ -83,8 +150,9 @@ export class FacadeMesh {
   slab(frame, outline, d0, d1, zone, { holes = [], back = false } = {}) {
     const o = ccw(outline)
     this.face(frame, o, zone, { d: d1, holes, reveal: d1 - d0 })
-    this.loft(o.map(([s, y]) => [frame.at(s, y, d0), frame.at(s, y, d1)]), zone, { wrap: true })
-    if (back) this.polygon([...o].reverse().map(([s, y]) => frame.at(s, y, d0)), zone, holes.map(h => ccw(h).map(([s, y]) => frame.at(s, y, d0))))
+    this.loft(fit(frame, o).map(([s, y]) => [frame.at(s, y, d0), frame.at(s, y, d1)]), zone, { wrap: true })
+    if (back && frame.split) this.bent(frame, o, zone, d0, holes.map(ccw), true)
+    else if (back) this.polygon([...o].reverse().map(([s, y]) => frame.at(s, y, d0)), zone, holes.map(h => ccw(h).map(([s, y]) => frame.at(s, y, d0))))
     return this
   }
 
@@ -162,6 +230,7 @@ export class FacadeMesh {
 
   /** Moulding along a curve in the plane of a front. Profile [[offset, d], ...] from the right of the travel to its left. */
   strip(frame, curve, profile, zone, { closed = false, caps = true, scale = null, crease = 32 } = {}) {
+    if (!scale) curve = fit(frame, curve, closed)
     const n = curve.length
     const dir = i => { const a = curve[(i + n) % n], b = curve[(i + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / l, (b[1] - a[1]) / l] }
     const rings = curve.map(([s, y], i) => {

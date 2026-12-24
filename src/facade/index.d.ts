@@ -15,6 +15,17 @@ export class Frame {
   out(d: number, s?: number): Frame
   matrix(s: number, y: number, d?: number): Matrix4
 }
+/** Front that curves in plan. A positive `sag` recedes in the middle, a negative one bows outwards. `s` runs along the curve. */
+export class ArcFrame extends Frame {
+  constructor(a: PlanPoint, b: PlanPoint, sag: number, options?: { y?: number; step?: number })
+  readonly radius: number
+  readonly step: number
+  out(d: number, s?: number): ArcFrame
+  /** Unit direction [x, z] along the front at s. */
+  axes(s: number): [number, number]
+  /** The line with a point at every cut of the curve. */
+  split(line: readonly FrontPoint[], closed?: boolean): FrontPoint[]
+}
 export class FacadeMesh {
   readonly triangles: number
   polygon(points: readonly Vector3[], zone: Zone, holes?: readonly (readonly Vector3[])[]): this
@@ -88,6 +99,8 @@ export function billets(mesh: FacadeMesh, frame: Frame, path: readonly FrontPoin
 
 /** Colours are sRGB hex values. */
 export function createFacadeFinishes(options?: { brick?: number; mortar?: number; stone?: number; plinth?: number; slate?: number; metal?: number; wood?: number; sash?: number; variation?: number; size?: number; seed?: number }): { materials: Record<string, MeshStandardMaterial>; dispose(): void }
+/** Coursed ashlar computed in the shader, without repetition. `share` is the part of all blocks cut from another stone. Needs UVs in metres and `WebGLRenderer`. */
+export function createAshlar(options?: { stone?: number | string; stones?: readonly { color: number | string; share: number }[]; course?: number; length?: readonly [number, number]; joint?: number; variation?: number; relief?: number; roughness?: number; seed?: number }): MeshStandardMaterial
 /** Repeating colour, normal and roughness maps from one function; it returns [r, g, b, height in metres, roughness] with r, g, b from 0 to 255. */
 export function tileMaps(size: number, width: number, height: number, paint: (u: number, v: number) => readonly number[]): { map: Texture; normalMap: Texture; roughnessMap: Texture; roughness: number }
 /** Repeating value noise from 0 to 1 with n cells per tile. */

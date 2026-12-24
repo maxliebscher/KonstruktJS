@@ -380,7 +380,7 @@ function house(model, s, f) {
       if (side.door && x0 === side.door[0]) {
         line('wall-rail', x0, x1, doorTop + .07, .14)
         if (framed && plate - doorTop > .2) infill(x0, x1, doorTop + .14, plate)
-        holes.push([x0, x1, 0, framed ? 0 : doorTop])
+        holes.push([x0, x1, -Infinity, doorTop])
         hangDoor(model, s, plane, x0, x1, floorY, doorTop, joistTop, inset)
         continue
       }

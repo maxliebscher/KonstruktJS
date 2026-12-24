@@ -1,4 +1,4 @@
-import { Color, DataTexture, LinearFilter, LinearMipmapLinearFilter, MeshStandardMaterial, RepeatWrapping, SRGBColorSpace } from 'three'
+import { Color, DataTexture, LinearFilter, LinearMipmapLinearFilter, MeshStandardMaterial, RepeatWrapping, SRGBColorSpace, Vector4 } from 'three'
 
 const rng = seed => () => { seed = seed + 0x6d2b79f5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 }
 const mix = (a, b, t) => a + (b - a) * t
@@ -110,4 +110,57 @@ export function createFacadeFinishes({ brick = 0xa4533d, mortar = 0xb9a48c, ston
     materials,
     dispose() { for (const m of Object.values(materials)) { for (const k of ['map', 'normalMap', 'roughnessMap']) m[k]?.dispose(); m.dispose() } }
   }
+}
+
+const ashlarGLSL = /* glsl */`
+uniform vec4 fsAshlar; uniform vec4 fsAshlarLook; uniform vec4 fsAshlarStones[ ASHLAR_STONES ];
+float faHash( vec2 p ) { vec3 q = fract( vec3( p.xyx ) * .1031 ); q += dot( q, q.yzx + 33.33 ); return fract( ( q.x + q.y ) * q.z ); }
+float faNoise( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3. - 2. * f );
+  return mix( mix( faHash( i ), faHash( i + vec2( 1, 0 ) ), f.x ), mix( faHash( i + vec2( 0, 1 ) ), faHash( i + vec2( 1, 1 ) ), f.x ), f.y ); }
+float faFbm( vec2 p ) { return faNoise( p ) * .5 + faNoise( p * 2.3 + 7. ) * .3 + faNoise( p * 5.1 + 3. ) * .2; }
+// xy: number of the block, z: distance to its nearest joint in metres
+vec3 faBlock( vec2 m ) {
+  float row = floor( m.y / fsAshlar.x ), seed = fsAshlarLook.w, len = mix( fsAshlar.y, fsAshlar.z, faHash( vec2( row, seed ) ) );
+  float x = m.x / len + 50. * faHash( vec2( row + .5, seed ) ), i = floor( x );
+  #define FA_CUT( k ) ( ( k ) + ( faHash( vec2( ( k ), row * 3.7 + seed ) ) - .5 ) * .5 )
+  if ( x < FA_CUT( i ) ) i -= 1.; else if ( x >= FA_CUT( i + 1. ) ) i += 1.;
+  float bed = m.y - row * fsAshlar.x;
+  return vec3( i, row, min( min( x - FA_CUT( i ), FA_CUT( i + 1. ) - x ) * len, min( bed, fsAshlar.x - bed ) ) );
+}`
+
+/**
+ * Coursed ashlar that never repeats: every block takes its length, tone and stone from its place on the wall.
+ * `stones` mixes in other quarries, `share` is the part of all blocks each of them gets. Lengths in metres.
+ */
+export function createAshlar({ stone = 0xcbb894, stones = [], course = .42, length = [.55, 1.15], joint = .008, variation = .12, relief = 1, roughness = .92, seed = 1 } = {}) {
+  if (!(course > 0 && length[0] > 0 && length[1] >= length[0])) throw new RangeError('Courses and blocks need positive sizes.')
+  if (stones.reduce((sum, s) => sum + s.share, 0) > 1) throw new RangeError('The shares of the other stones exceed one.')
+  let sum = 0
+  const list = stones.map(s => { const c = new Color(s.color); return new Vector4(c.r, c.g, c.b, sum += s.share) }), c = new Color(stone)
+  list.push(new Vector4(c.r, c.g, c.b, 2))
+  const material = new MeshStandardMaterial({ roughness })
+  material.name = 'ashlar'
+  material.defines = { ...material.defines, USE_UV: '', ASHLAR_STONES: list.length }
+  const uniforms = { fsAshlar: { value: new Vector4(course, ...length, joint) }, fsAshlarLook: { value: new Vector4(variation, relief, 0, seed) }, fsAshlarStones: { value: list } }
+  material.userData.ashlar = uniforms
+  material.onBeforeCompile = s => {
+    Object.assign(s.uniforms, uniforms)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + ashlarGLSL)
+      .replace('#include <map_fragment>', `#include <map_fragment>
+      vec3 faB = faBlock( vUv ); vec2 faW = fwidth( vUv ); float faPixel = max( max( faW.x, faW.y ), 1e-4 );
+      float faWide = max( fsAshlar.w * .5, faPixel * .6 ), faJoint = ( 1. - smoothstep( faWide * .7, faWide * 1.5, faB.z ) ) * min( 1., fsAshlar.w * .5 / faWide );
+      float faNear = 1. - smoothstep( .004, .03, faPixel ), faGrain = faFbm( vUv * vec2( 26., 40. ) + faB.xy * 9. ) - .5;
+      { float pick = faHash( faB.xy * 1.7 + fsAshlarLook.w ); vec3 stone = fsAshlarStones[ ASHLAR_STONES - 1 ].rgb;
+        for ( int i = ASHLAR_STONES - 2; i >= 0; i -- ) if ( pick < fsAshlarStones[ i ].w ) stone = fsAshlarStones[ i ].rgb;
+        float tone = ( faHash( faB.xy + 11.3 ) - .5 ) * 2. * fsAshlarLook.x, warm = ( faHash( faB.xy + 5.9 ) - .5 ) * fsAshlarLook.x * .7;
+        float veins = faFbm( vUv * vec2( 1.3, 9. ) + faB.xy * 3.1 ) - .5;
+        stone *= ( 1. + tone + veins * .16 + faGrain * .2 * faNear ) * vec3( 1. + warm, 1., 1. - warm );
+        diffuseColor.rgb *= mix( stone, stone * .42, faJoint ); }`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      { float h = ( - faJoint * .006 + faGrain * .0022 * faNear + min( faB.z, .02 ) * .06 ) * fsAshlarLook.y;
+        vec3 px = dFdx( - vViewPosition ), py = dFdy( - vViewPosition ), r1 = cross( py, normal ), r2 = cross( normal, px ); float det = dot( px, r1 ) * faceDirection;
+        normal = normalize( abs( det ) * normal - sign( det ) * ( dFdx( h ) * r1 + dFdy( h ) * r2 ) * faNear ); }`)
+  }
+  material.customProgramCacheKey = () => 'ashlar' + list.length
+  return material
 }

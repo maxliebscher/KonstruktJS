@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Matrix4, Vector3 } from 'three'
+import { Box3, Matrix4, Vector3 } from 'three'
 import { axisLimits, buildStructure, createAssemblyRig, createMotionRig, createWalkSurface, describePlacement } from 'konstruktjs'
 
 const axis = [{ x: -4.6, z: 0 }, { x: 4.6, z: 0 }]
@@ -195,4 +195,16 @@ test('impossible mills fail with a clear reason', () => {
   bad({ wheelRadius: 2 }, /Lengthen/, RangeError, () => 0, [{ x: 0, z: 0 }, { x: 4, z: 0 }])
   bad({}, /two points/, RangeError, river, [...axis, { x: 6, z: 1 }])
   bad({}, /finite/, RangeError, () => NaN)
+})
+
+test('a mill keeps its shape at any elevation', () => {
+  for (const options of variants) {
+    const site = mirrored(options), size = lift => {
+      const m = build(options, { heightAt: (x, z) => site.heightAt(x, z) + lift, waterAt: site.waterAt + lift }), out = new Box3().setFromObject(m.group)
+      m.dispose()
+      return [out.min.x, out.min.y - lift, out.min.z, out.max.x, out.max.y - lift, out.max.z]
+    }
+    const level = size(0)
+    for (const lift of [-80, 80]) size(lift).forEach((n, i) => near(n, level[i], 1e-3))
+  }
 })
