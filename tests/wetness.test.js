@@ -240,6 +240,24 @@ test('invalid roots, options, levels, and callback results fail before replacing
   material.dispose()
 })
 
+test('a mesh takes one wetness at a time and a refused second one changes nothing', () => {
+  const root = new Group(), material = new MeshStandardMaterial()
+  const dry = new Mesh(new BoxGeometry(1, 1, 1), new MeshStandardMaterial()), dryMaterial = dry.material
+  const mesh = new Mesh(new BoxGeometry(1, 1, 1), material)
+  root.add(dry, mesh)
+  const first = createWetness(mesh, 0), installed = mesh.material
+  assert.throws(() => createWetness(root, 1), /already has wetness/)
+  assert.equal(mesh.material, installed)
+  assert.equal(dry.material, dryMaterial)
+  assert.equal(shaderFor(installed).fragmentShader.match(/uniform float uKJSWetMode;/g).length, 1)
+  first.dispose()
+  const second = createWetness(root, 1)
+  assert.equal(shaderFor(mesh.material).fragmentShader.match(/uniform float uKJSWetMode;/g).length, 1)
+  second.dispose()
+  assert.equal(mesh.material, material)
+  for (const m of [dry, mesh]) { m.geometry.dispose(); m.material.dispose() }
+})
+
 test('dispose does not overwrite a material assigned by the caller after wetness setup', () => {
   const original = new MeshStandardMaterial()
   const callerMaterial = new MeshStandardMaterial({ color: new Color('red') })
