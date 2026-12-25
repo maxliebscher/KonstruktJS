@@ -1,3 +1,4 @@
+export * from './carving.js'
 export * from './parts.js'
 export * from './rooms.js'
 export * from './glass.js'

@@ -26,13 +26,17 @@ export class ArcFrame extends Frame {
   /** The line with a point at every cut of the curve. */
   split(line: readonly FrontPoint[], closed?: boolean): FrontPoint[]
 }
+/** The same outline moved out by c, in by a negative c, with mitred corners. */
+export function grow(outline: readonly FrontPoint[], c: number): [number, number][]
+/** Worked arris: the radius of a rounded one, or a profile as [inset, depth below the front], from the face to the side. */
+export type Arris = number | readonly (readonly [number, number])[]
 export class FacadeMesh {
   readonly triangles: number
   polygon(points: readonly Vector3[], zone: Zone, holes?: readonly (readonly Vector3[])[]): this
   face(frame: Frame, outline: readonly FrontPoint[], zone: Zone, options?: { d?: number; holes?: readonly (readonly FrontPoint[])[]; reveal?: number; revealZone?: Zone }): this
-  slab(frame: Frame, outline: readonly FrontPoint[], d0: number, d1: number, zone: Zone, options?: { holes?: readonly (readonly FrontPoint[])[]; back?: boolean }): this
+  slab(frame: Frame, outline: readonly FrontPoint[], d0: number, d1: number, zone: Zone, options?: { holes?: readonly (readonly FrontPoint[])[]; back?: boolean; edge?: Arris; holeEdge?: Arris; backEdge?: Arris; turned?: boolean }): this
   box(frame: Frame, s0: number, s1: number, y0: number, y1: number, d0: number, d1: number, zone: Zone): this
-  loft(rings: readonly (readonly Vector3[])[], zone: Zone, options?: { closed?: boolean; wrap?: boolean; crease?: number; caps?: boolean }): this
+  loft(rings: readonly (readonly Vector3[])[], zone: Zone, options?: { closed?: boolean; wrap?: boolean; crease?: number; caps?: boolean; turned?: boolean }): this
   /** Moulding along a plan line; profile rows are [out, up]. */
   run(line: readonly PlanPoint[], profile: readonly (readonly [number, number])[], zone: Zone, options?: { closed?: boolean; y?: number; caps?: boolean }): this
   /** Moulding along a curve on a front; profile rows are [offset, out]. */
@@ -88,7 +92,7 @@ export function hoodedDormer(mesh: FacadeMesh, frame: Frame, s: number, y: numbe
 export function chimney(mesh: FacadeMesh, position: Vector3, options?: { width?: number; depth?: number; height?: number; turn?: number; zone?: Zone; cap?: Zone; panels?: boolean }): void
 
 type GothicOpening = Omit<Opening, 'head'> & { head: GothicHead }
-export function hoodMould(mesh: FacadeMesh, frame: Frame, opening: GothicOpening, options?: Placed & { width?: number; depth?: number; gap?: number; drop?: number }): void
+export function hoodMould(mesh: FacadeMesh, frame: Frame, opening: GothicOpening, options?: Placed & { width?: number; depth?: number; gap?: number; drop?: number; returns?: number }): void
 /** `twist` is the height of one full turn of a rope moulding; 0 leaves the shaft plain. */
 export function colonnette(mesh: FacadeMesh, position: Vector3, options?: { height?: number; radius?: number; capital?: number; base?: number; leaves?: number; twist?: number; strands?: number; turn?: number; zone?: Zone; detail?: Detail }): void
 /** `spring`, `rise` and `top` are measured from y. Returns the outlines of all openings. */

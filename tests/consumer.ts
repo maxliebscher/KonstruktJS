@@ -352,8 +352,8 @@ createGateRig(wall)
 pivot.dispose();opening.dispose();shrine.dispose();post.dispose();arcade.dispose();flight.dispose();wall.dispose()
 model.dispose()
 finishes.dispose()
-import { armsPanel, fan, glassSheet, glaze, pinnacle, portal, rect, sides, window as traceryWindow } from 'konstruktjs/gothic'
-import { FacadeMesh, Frame, createFacadeFinishes, hoodMould, openingOutline, scrolledGable, tracery } from 'konstruktjs/facade'
+import { armsPanel, crockets, fan, labelProfile, stringProfile, whorl, glassSheet, glaze, pinnacle, portal, rect, sides, window as traceryWindow } from 'konstruktjs/gothic'
+import { FacadeMesh, Frame, grow, createFacadeFinishes, hoodMould, openingOutline, scrolledGable, tracery } from 'konstruktjs/facade'
 const facadeMesh = new FacadeMesh(), facadeFront = new Frame([0, 0], [6, 0])
 scrolledGable(facadeMesh, facadeFront, { s: 3, half: [[2, 0], [0, 3]], holes: [openingOutline({ s: 3, y: 1, w: .6, h: 1, head: 'round' })] })
 facadeMesh.face(facadeFront, [[0, 0], [6, 0], [6, 5], [0, 5]], 'stone', { holes: tracery(facadeMesh, facadeFront, 1, 5, 1, { head: 'ogee', foils: null }) })
@@ -362,6 +362,9 @@ for (const side of sides(rect(-2, -2, 2, 2))) traceryWindow(facadeMesh, side, { 
 pinnacle(facadeMesh, [0, 5, 0], { size: .5 })
 const glassPictures = glassSheet({ arms: { w: .5, h: .8, paint: p => armsPanel(p, { field: ['paly', 'or', 'gules'], charges: [['lion', 'sable', 1]] }) } })
 glaze(facadeMesh, facadeFront, traceryWindow(facadeMesh, facadeFront, { s: 2, y: 1, w: 1, h: 2, head: 'pointed' }), glassPictures, ({ eye }) => eye === undefined ? 'arms' : null, { zone: 'picture' })
+facadeMesh.slab(facadeFront, grow([[0, 0], [2, 0], [2, 2], [0, 2]], -.1), 0, .2, 'stone', { edge: .02, holeEdge: [[.05, 0], [0, .05]], holes: [openingOutline({ s: 1, y: .5, w: .6, h: 1, head: 'pointed' })] })
+facadeMesh.run([[0, 0], [6, 0]], stringProfile(.2), 'stone', { y: 4 }).strip(facadeFront, [[0, 3], [3, 5], [6, 3]], labelProfile(-.05, .05, 0, .1), 'stone')
+whorl(facadeMesh, [0, 5, 0], .05, .2, 4, 'stone'); crockets(facadeMesh, facadeFront, [[0, 3], [3, 5]], { size: .2 })
 const doorDepth: number = portal(facadeMesh, facadeFront, { s: 3, y: 0, w: 3, h: 4, head: 'pointed' }).d
 facadeMesh.toGroup(createFacadeFinishes({ size: 64 }).materials, { scale: 1 })
 import { TileRoof, roofPalettes, tileKinds } from 'konstruktjs/roof'

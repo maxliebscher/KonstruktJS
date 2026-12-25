@@ -13,10 +13,10 @@ const head = (o, grow = 0) => {
   return { spring, points: heads[o.head](o.w / 2 + grow, rise + grow).map(([x, y]) => [o.s + x, spring + y]) }
 }
 
-/** Moulding over the head of a pointed, ogee or trefoil opening. `drop` runs it down the jambs. */
-export function hoodMould(mesh, frame, o, { width = .16, depth = .1, gap = 0, drop = 0, d = 0, zone = 'stone' } = {}) {
-  const { points } = head(o, gap + width / 2), a = points[0], b = points.at(-1)
-  mesh.strip(frame, drop ? [[a[0], a[1] - drop], ...points, [b[0], b[1] - drop]] : points, hood(width, depth, d), zone, { crease: 40 })
+/** Moulding over the head of a pointed, ogee or trefoil opening. `drop` runs it down the jambs, `returns` turns its feet outwards. */
+export function hoodMould(mesh, frame, o, { width = .16, depth = .1, gap = 0, drop = 0, returns = 0, d = 0, zone = 'stone' } = {}) {
+  const { points } = head(o, gap + width / 2), a = points[0], b = points.at(-1), feet = returns ? [[[a[0] - returns, a[1] - drop], [a[0], a[1] - drop]], [[b[0], b[1] - drop], [b[0] + returns, b[1] - drop]]] : drop ? [[[a[0], a[1] - drop]], [[b[0], b[1] - drop]]] : [[], []]
+  mesh.strip(frame, [...feet[0], ...points, ...feet[1]], hood(width, depth, d), zone, { crease: 40 })
 }
 
 /** Slender shaft with a moulded foot and a leaf capital. `twist` is the height of one full turn of a rope moulding. */

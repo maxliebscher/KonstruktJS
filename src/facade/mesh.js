@@ -75,6 +75,15 @@ const fit = (frame, line, closed = true) => frame.split ? frame.split(line, clos
 
 const area = o => o.reduce((sum, p, i) => { const q = o[(i + 1) % o.length]; return sum + p[0] * q[1] - q[0] * p[1] }, 0) / 2
 const ccw = o => area(o) < 0 ? [...o].reverse() : o
+/** The same outline moved out by c, in by a negative c, with mitred corners. */
+export function grow(outline, c) {
+  const o = ccw(outline).filter((p, i, a) => { const q = a[(i + 1) % a.length]; return Math.hypot(p[0] - q[0], p[1] - q[1]) > 1e-7 }), n = o.length
+  const dir = i => { const a = o[(i + n) % n], b = o[(i + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [(b[1] - a[1]) / l, (a[0] - b[0]) / l] }
+  return o.map((p, i) => { const a = dir(i - 1), b = dir(i), k = Math.max(1 + a[0] * b[0] + a[1] * b[1], .35); return [p[0] + c * (a[0] + b[0]) / k, p[1] + c * (a[1] + b[1]) / k] })
+}
+/** An arris as [inset, depth] from the front: a number gives a rounded one, a list any profile. */
+const arris = e => typeof e === 'number' ? [[1, 0], [.5, .134], [.134, .5], [0, 1]].map(([a, b]) => [a * e, b * e]) : e
+const clean = o => ccw(o).filter((p, i, a) => { const q = a[(i + 1) % a.length]; return Math.hypot(p[0] - q[0], p[1] - q[1]) > 1e-7 })
 
 /** Collects triangles by material zone. UVs are in metres. */
 export class FacadeMesh {
@@ -146,11 +155,25 @@ export class FacadeMesh {
     return this
   }
 
-  /** Solid plate between two depths. The back stays open: it sits on the wall. */
-  slab(frame, outline, d0, d1, zone, { holes = [], back = false } = {}) {
+  /**
+   * Solid plate between two depths. The back stays open: it sits on the wall. `edge` and `holeEdge` work the arrises of
+   * the front: a number rounds them, a list of [inset, depth] from the front edge inwards cuts any profile. `backEdge` does the same behind.
+   */
+  slab(frame, outline, d0, d1, zone, { holes = [], back = false, edge = 0, holeEdge = 0, backEdge = 0, turned = false } = {}) {
+    if (edge || holeEdge || backEdge) {
+      const cut = o => fit(frame, clean(o)), body = cut(outline), open = holes.map(cut), E = edge ? arris(edge) : [[0, 0]], H = holeEdge ? arris(holeEdge) : [[0, 0]], B = backEdge ? arris(backEdge) : [[0, 0]]
+      const skin = (o, F, sign, G) => {
+        const lines = [...(G ? G.map(([c, t]) => [grow(o, sign * c), d0 + t]) : [[o, d0]]), ...[...F].reverse().map(([c, t]) => [grow(o, sign * c), d1 - t])]
+        this.loft(o.map((_, i) => (r => sign < 0 ? r : r.reverse())(lines.map(([l, d]) => frame.at(l[i][0], l[i][1], d)))), zone, { wrap: true, turned })
+      }
+      skin(body, E, -1, backEdge && B); for (const o of open) skin(o, H, 1)
+      this.face(frame, grow(body, -E[0][0]), zone, { d: d1, holes: open.map(o => grow(o, H[0][0])) })
+      if (back) { const o = grow(body, -B[0][0]); if (frame.split) this.bent(frame, o, zone, d0, open, true); else this.polygon([...o].reverse().map(([s, y]) => frame.at(s, y, d0)), zone, open.map(h => h.map(([s, y]) => frame.at(s, y, d0)))) }
+      return this
+    }
     const o = ccw(outline)
     this.face(frame, o, zone, { d: d1, holes, reveal: d1 - d0 })
-    this.loft(fit(frame, o).map(([s, y]) => [frame.at(s, y, d0), frame.at(s, y, d1)]), zone, { wrap: true })
+    this.loft(fit(frame, o).map(([s, y]) => [frame.at(s, y, d0), frame.at(s, y, d1)]), zone, { wrap: true, turned })
     if (back && frame.split) this.bent(frame, o, zone, d0, holes.map(ccw), true)
     else if (back) this.polygon([...o].reverse().map(([s, y]) => frame.at(s, y, d0)), zone, holes.map(h => ccw(h).map(([s, y]) => frame.at(s, y, d0))))
     return this
@@ -172,9 +195,9 @@ export class FacadeMesh {
 
   /**
    * Skin over consecutive rings of points. Normals are smoothed across edges flatter than `crease` degrees.
-   * Outside is (next ring) x (next point in the ring).
+   * Outside is (next ring) x (next point in the ring). U follows the rings, V the points of a ring; `turned` swaps them.
    */
-  loft(rings, zone, { closed = false, wrap = false, crease = 32, caps = false } = {}) {
+  loft(rings, zone, { closed = false, wrap = false, crease = 32, caps = false, turned = false } = {}) {
     const n = rings.length, m = rings[0].length, limit = Math.cos(crease * Math.PI / 180)
     const I = wrap ? n : n - 1, J = closed ? m : m - 1, faces = []
     const e1 = v(), e2 = v()
@@ -206,7 +229,7 @@ export class FacadeMesh {
       const own = face(i, j)
       if (!own) continue
       const k = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]]
-      const p = k.map(([a, b]) => rings[a % n][b % m]), q = k.map(([a, b]) => corner(own, a, b)), t = k.map(([a, b]) => [along[a], across[b]])
+      const p = k.map(([a, b]) => rings[a % n][b % m]), q = k.map(([a, b]) => corner(own, a, b)), t = k.map(([a, b]) => turned ? [across[b], along[a]] : [along[a], across[b]])
       for (const f of [[0, 1, 2], [0, 2, 3]]) {
         const [a, b, c] = f
         if (p[a].distanceToSquared(p[b]) < 1e-14 || p[b].distanceToSquared(p[c]) < 1e-14 || p[a].distanceToSquared(p[c]) < 1e-14) continue

@@ -8,7 +8,7 @@ export function chapelBay() {
   const door = { s: 5, y: 0, w: 3.4, h: 5, head: 'pointed', rise: 2.6 }, gable = [[0, 0], [10, 0], [10, top], [5, top + 5], [0, top]], rose = { s: 5, y: 8.4, w: 1.5, h: 2.7, head: 'pointed' }
   G.wall(m, south, 0, top, [door, rose], { outline: gable })
   const inner = G.portal(m, south, door, { orders: 3 }); m.face(south, openingOutline(inner), 'wood', { d: inner.d + .02 })
-  G.ogeeHood(m, south, door, { lift: 1.5, finial: 1.2 }); G.window(m, south, rose, { lights: 2 })
+  G.ogeeHood(m, south, door, { lift: 1.5, finial: 1.2, returns: .3 }); G.window(m, south, rose, { lights: 2 })
   G.rake(m, south, [0, top], [5, top + 5]); G.rake(m, south, [5, top + 5], [10, top])
   for (const s of [1.3, 8.7]) G.blindPanels(m, south, s - .75, s + .75, 1.4, 7.6, { count: 2 })
   const lights = [2.3, 6.7].map(s => ({ s, y: 2.2, w: 2.3, h: 5.2, head: 'pointed' }))
