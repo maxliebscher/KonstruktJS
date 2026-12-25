@@ -13,7 +13,7 @@ export type PlasterName =
   | 'combed' | 'broomed'
   | 'scoredAshlar' | 'ashlar' | 'diamondAshlar' | 'groovedRustication'
 export type PlasterGroup = 'smooth' | 'thrown' | 'worked' | 'drawn' | 'ashlar'
-export type PlasterDetail = 'high' | 'medium' | 'low'
+export type PlasterDetail = 'ultra' | 'high' | 'medium' | 'low'
 export type PlasterWeathering = 'new' | 'light' | 'moderate' | 'heavy'
 
 /** Metres. `depth` is how far joints lie behind the face, `rise` the height of a diamond, `bond` the shift of every second course. */
@@ -131,6 +131,11 @@ export function openingEdge(frame: WallFrame, outline: readonly WallPoint[], opt
 
 export interface PlasterWall { readonly group: Group; readonly triangles: { readonly near: number; readonly far: number }; update(camera: Camera): void; dispose(): void }
 export function createPlasterWall(options: { frame: WallFrame; outline: readonly WallPoint[]; holes?: readonly (readonly WallPoint[])[]; plaster: Plaster; reveal?: number; revealPlaster?: Plaster; corners?: readonly WallCorner[]; arches?: readonly WallArch[]; near?: number; edge?: EdgeOptions; skipSill?: boolean; origin?: WallPoint }): PlasterWall
+
+/** A sheet of render with real thickness and a rounded rim: bands, infill between timbers, render that runs out against stone. Metres. */
+export function createPlasterPanel(options: { frame: WallFrame; outline: readonly WallPoint[]; holes?: readonly (readonly WallPoint[])[]; plaster: Plaster; d?: number; thickness?: number; rim?: number; swell?: number; waver?: number; foot?: number; seed?: number }): Mesh<BufferGeometry, MeshStandardMaterial>
+/** The band round an opening as an outline for `createPlasterPanel`, open at the sill. */
+export function openingBand(outline: readonly WallPoint[], width?: number): WallPoint[]
 
 export function wallUVs(geometry: BufferGeometry, options?: { crease?: number }): BufferGeometry
 

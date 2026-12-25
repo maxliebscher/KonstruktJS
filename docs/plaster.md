@@ -2,7 +2,7 @@
 
 `konstruktjs/plaster` gives walls one of 22 historic render finishes, with real relief near the eye, seven ageing controls and measures in metres. Everything is worked out in code from a seed; there are no photo textures. It is a separate entry point and depends on nothing but `three`.
 
-[Open the demo](https://maxliebscher.github.io/KonstruktJS/plaster.html), or run `npm run dev` and open `/plaster.html`. It shows each finish at eye level, by day and in grazing sun, plus a corner, 60 m of wall as a distance test and all finishes side by side.
+[Open the demo](https://maxliebscher.github.io/KonstruktJS/plaster.html), or run `npm run dev` and open `/plaster.html`. It shows each finish at eye level, by day and in grazing sun, plus a corner, bands, timber and stone, 60 m of wall as a distance test and all finishes side by side.
 
 ![Nine of the finishes in grazing light](media/plaster.webp)
 
@@ -37,6 +37,9 @@ Not sure what suits the house? `pickPlasters({ year: 1900, use: 'tenement' })` r
 - **Real joints on an existing wall** · `plasterRelief({ frame, outline, holes, plaster, lift: render.ashlar.depth })` lays blocks in front of it. Give the wall behind `render.plain`.
 - **Rough edges on an existing wall** · `plasterEdges(render, edges)` wraps corners and reveals with a strip of small triangles. `openingEdge(frame, outline)` makes the edges of an opening.
 - **Corners** · Name the edge in `corners` for both walls and add `strip: false` to one, so the rough edge is built once. Blocks run round the corner and level joints are mitred. Choose an ashlar `length` that divides the fronts into whole or half blocks.
+- **Bands round windows** · `createPlasterPanel({ frame, outline: openingBand(opening, 0.14), plaster, thickness: 0.018 })` sets a flat band with real thickness on the wall. Give it a smoother or lighter plaster than the wall.
+- **Timber framing** · One `createPlasterPanel` per field, `outline` a few millimetres smaller than the gap between the timbers. `d` is the depth of the ground behind them, `thickness` the render on it. `swell: 0.01` makes the field fuller in the middle.
+- **Stone quoins and frames** · Let `outline` follow the teeth of the stones and set `waver: 0.008`, so the render runs out by hand against them. Coarse finishes keep their grain on the rim.
 - **Arches** · `arches: [{ s, y, r }]` lays wedges round an arched opening, in `createPlasterWall` and `plasterRelief`. `s, y` is the centre of the arch and `r` its radius; `from` and `to` are angles for segment arches, `width` and `stones` set the ring. For a pointed arch let `r` be half the width of the opening and add `rise`, the height of the point above `y`. It looks best when `y` lies on a level joint.
 - **Moving walls** · `material` stands still in the world while the wall moves. Use `curved` or `plain` for doors and other moving parts.
 
@@ -90,13 +93,15 @@ The years are rough, for picking a plausible finish. **≈** marks an approximat
 
 | Control | Effect |
 | --- | --- |
-| `cracks` | Branching cracks in metres-wide nets |
+| `cracks` | Branching cracks in metres-wide nets, with broken lips. They spare fresh repairs |
 | `patches` | Cut and refilled repairs with their own tone and smoother work |
-| `loss` | Fallen render with a broken rim; `masonry: 'brick'` or `'rubble'` shows behind it. On walls from `createPlasterWall` the gaps are open near the camera: the bare wall lies 16 mm back, also at corners and reveals |
+| `loss` | Fallen render with a broken rim. The finishing coat goes first and bares the undercoat; `masonry: 'brick'` or `'rubble'` shows behind it. On walls from `createPlasterWall` the gaps are open near the camera: the bare wall lies 16 mm back, also at corners and reveals |
 | `damp` | Rising damp with a tide line, salts and some green at the foot. Set `ground`, or a vertex attribute `plasterGround` with `groundAttribute: true` on slopes |
 | `runoff` | Faint streaks over the wall. For dirt below a sill add `createSillStreaks` |
 | `soot` | Darkening in hollows and joints |
 | `fade` | Worn limewash; `base` is the colour beneath |
+
+`seed` moves losses, cracks and repairs, so give each house its own. Walls that meet in a corner share one plaster. Two layings of each pattern take turns along a wall, so a long front does not show the 6 m repeat of the texture. With `createPlasterWall` fronts in one line go on with the pattern, and every other front starts elsewhere in it.
 
 ## Cost
 
@@ -104,17 +109,18 @@ Measured on a front of 6 × 4.6 m with two windows and one corner. Triangles are
 
 | `detail` | Textures, one finish | With lost render | Triangles, coarse render | Triangles, diamond blocks | Baking a finish |
 | --- | --- | --- | --- | --- | --- |
+| `'ultra'` | 42.8 MB | 44.1 MB | 257,000 / 28 | 2,700 / 28 | 2 to 4 s |
 | `'high'` | 10.8 MB | 12.1 MB | 63,900 / 28 | 2,600 / 28 | 0.8 to 1.9 s |
 | `'medium'` | 2.8 MB | 4.1 MB | 28,400 / 28 | 2,600 / 28 | 0.2 to 0.7 s |
 | `'low'` | 0.8 MB | 1.1 MB | 11,400 / 28 | 2,600 / 28 | 0.1 to 0.4 s |
 
-A wall takes one draw call for its face, one for its reveals and one for near edges, twice that with shadows. With `loss` the bare wall adds one more near the camera. Each further finish in a shared set adds 5.3, 1.3 or 0.3 MB. `high` also traces relief and its small shadows within 7 m of the camera; the other two keep pattern, joints, ageing and colour. Use `high` for walls the visitor walks along, `low` for a town. Coarse edges cost the most triangles: raise `edge: { cell: 0.02 }` or lower `near`. The baking time is for one processor core; bake while loading. Frame rates on graphics cards were not measured.
+A wall takes one draw call for its face, one for its reveals and one for near edges, twice that with shadows. With `loss` the bare wall adds one more near the camera. Each further finish in a shared set adds 21, 5.3, 1.3 or 0.3 MB. `high` also traces relief and its small shadows within 7 m of the camera, `ultra` within 12 m in finer steps, for stills and close views; the other two keep pattern, joints, ageing and colour. Use `high` for walls the visitor walks along, `low` for a town. Coarse edges cost the most triangles: raise `edge: { cell: 0.02 }` or lower `near`. The baking time is for one processor core; bake while loading. Frame rates on graphics cards were not measured.
 
 ## Limits
 
 - The materials need `WebGLRenderer`. With `WebGPURenderer` walls keep their colour, blocks and edges, but not the finish.
 - `arches` covers round, segment and pointed heads. Ogee and trefoil heads need a surround.
-- The relief on a flat face is shading and parallax. Only blocks, joints and edges change the outline.
+- The relief on a flat face is shading and parallax. Only blocks, joints, edges and panels change the outline. Panels have no far version, and lost render on them is drawn, not open.
 - Gaps in lost render meet at a corner only if both walls name it in `corners` and share one plaster. With `material`, `curved` and `plain` alone, lost render is drawn and the outline stays straight.
 - Long lines of `broomed` repeat after 2 m, ribs of `lambsTail` after 1.6 m.
 - Sill streaks darken what lies behind them and do not work through transparent walls.
