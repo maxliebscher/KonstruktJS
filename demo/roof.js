@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
-import { TileRoof } from 'konstruktjs/roof'
+import { courses, TileRoof } from 'konstruktjs/roof'
 
 /** A hipped house with a wing, a slate shed, a bell roof, a cone and two sheds under pans and covers. */
 export function sampleRoofs() {
@@ -32,6 +32,14 @@ const wall = new THREE.MeshStandardMaterial({ color: 0xcfc5b2, roughness: 0.95 }
 body(new THREE.BoxGeometry(8.4, 3, 5.4), 0, 1.5, 0); body(new THREE.BoxGeometry(2.7, 3, 2), 0, 1.5, 3.5); body(new THREE.BoxGeometry(3.9, 2.4, 4.4), -7.9, 1.2, 0)
 body(new THREE.CylinderGeometry(1.6, 1.6, 3, 8).rotateY(Math.PI / 8), 7.4, 1.5, 0); body(new THREE.CylinderGeometry(1.6, 1.6, 3, 40), 11.6, 1.5, 0)
 for (const x of [-7.9, 5.8]) body(new THREE.BoxGeometry(3, 1.85, 2.5), x, 0.925, 5.9)
+/** Shed whose two smooth planes are stepped into courses of slate afterwards. */
+const shed = new THREE.PlaneGeometry(3.4, 2.4); shed.setAttribute('uv', new THREE.BufferAttribute(shed.getAttribute('position').array.filter((_, i) => i % 3 < 2).map((v, i) => i % 2 ? v + 1.2 : v), 2))
+const sheet = Object.assign(document.createElement('canvas'), { width: 512, height: 512 }), ink = sheet.getContext('2d') // 8 slates of 25 cm by 12 courses of 16 cm
+for (let j = 0; j < 12; j++) for (let i = -1; i < 8; i++) { const g = 96 + (i + 8) % 8 * 37 % 29 + j * 53 % 31, h = 512 / 12; ink.fillStyle = `rgb(${g},${g + 4},${g + 7})`; ink.fillRect((i + j % 2 / 2) * 64, 512 - (j + 1) * h, 64, h); ink.fillStyle = '#33383b'; ink.fillRect((i + j % 2 / 2) * 64, 512 - (j + 1) * h, 2, h); ink.fillRect(0, 512 - j * h - 4, 512, 4) }
+const slates = Object.assign(new THREE.CanvasTexture(sheet), { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, colorSpace: THREE.SRGBColorSpace, anisotropy: 8 }); slates.repeat.set(1 / 2, 1 / 1.92)
+for (const s of [0, Math.PI]) { const m = new THREE.Mesh(courses(shed.clone(), .16, .014), plain(0xffffff, { map: slates, vertexColors: false, roughness: .6 })); m.geometry.translate(0, 0, 1.2).rotateX(-Math.PI / 4).rotateY(s); m.position.set(9.7, 1.75, 5.9); m.castShadow = m.receiveShadow = true; scene.add(m) }
+body(new THREE.BoxGeometry(3, 1.9, 2.8), 10, .95, 5.9)
+const cap = new THREE.Shape([[-1.4, 0], [1.4, 0], [0, 1.4]].map(p => new THREE.Vector2(...p))); body(new THREE.ExtrudeGeometry(cap, { depth: 3, bevelEnabled: false }).rotateY(Math.PI / 2), 8.5, 1.9, 5.9)
 const gable = new THREE.Shape([[-1.35, 3], [1.35, 3], [0, 4.7]].map(p => new THREE.Vector2(...p))); body(new THREE.ExtrudeGeometry(gable, { depth: 0.1, bevelEnabled: false }), 0, 0, 4.4)
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(80, 80).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x9a9f8c, roughness: 1 })); ground.receiveShadow = true; scene.add(ground)
 const near = new URLSearchParams(location.search).get('view') === 'near'
