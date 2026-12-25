@@ -3,4 +3,5 @@ export { Stonework, planeMap, roundMap, clockwise, offset, triangulate } from '.
 export { PARAPET, quoins, polygonTower, roundTurret, ring, drumCluster, curtainWall, boundaryWall, brokenCrown, rubbleHeap, earthwork, stairs, ridgedHouse } from './parts.js'
 export { townWall, halfTower } from './town-wall.js'
 export { createCastleMaterials } from './materials.js'
-export { masonry, brickwork, slates, boards, lead, plaster, thatch, cobbles, weathered } from './textures.js'
+export { masonry, brickwork, slates, boards, lead, plaster, thatch, cobbles, tooled, weathered } from './textures.js'
+export { AshlarFacing, courseLevels, masonMarks } from './ashlar.js'

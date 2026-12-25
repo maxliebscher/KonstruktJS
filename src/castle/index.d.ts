@@ -50,6 +50,29 @@ export class StoneFacing {
   stone(map: FacingMap, u: number, v: number, w: number, h: number, d: number, tone: number[], random?: () => number): void
   geometry(): BufferGeometry
 }
+export interface AshlarOptions {
+  /** Range along the wall, the whole map by default. */
+  u?: [number, number]; v: [number, number]
+  /** Levels of the bed joints, see `courseLevels`. */
+  courses?: number[]; length?: [number, number]; closed?: boolean
+  /** Per opening: `jamb` 0 leaves out the frame, `sill` false the sill, `lintel` is its bearing. */
+  openings?: (Pick<WallOpening, 'u' | 'v' | 'w' | 'h' | 'head'> & { jamb?: number; sill?: boolean; lintel?: number; rise?: number })[]
+  joint?: number; bevel?: number; proud?: [number, number]; jamb?: [number, number]; ring?: number; sill?: number
+  tones?: (number | number[])[]; seed?: number; foot?: number; top?: number
+  /** Share of the stones with a mason's mark, and which ones. */
+  marks?: number; signs?: string[]
+}
+export interface AshlarStone { d?: number; back?: number; bevel?: number; joint?: number; tone?: number | number[]; proud?: [number, number] }
+export class AshlarFacing {
+  readonly count: number
+  lay(map: FacingMap & { du?: number }, options: AshlarOptions): number
+  block(map: FacingMap & { du?: number }, u0: number, u1: number, v0: number, v1: number, options?: AshlarStone & { solid?: boolean }): void
+  polygon(map: FacingMap, outline: readonly PlanPoint[], options?: AshlarStone): void
+  voussoirs(map: FacingMap, opening: { u: number; v: number; w: number; h: number; head: 'round' | 'pointed'; rise?: number }, options?: AshlarStone & { ring?: number; size?: number }): number
+  geometry(): BufferGeometry
+}
+export function courseLevels(v0: number, v1: number, options?: { height?: [number, number]; seed?: number }): number[]
+export const masonMarks: readonly string[]
 export function planeMap(from: PlanPoint, to: PlanPoint, options?: { slope?: number }): WallMap
 export function roundMap(centre: PlanPoint, radius: number, from?: number, to?: number, options?: { batter?: ((v: number) => number) | null; segment?: number }): WallMap
 export function clockwise(outline: PlanPoint[]): number[][]
@@ -99,4 +122,6 @@ export function lead(options?: Record<string, unknown>): BakedTexture
 export function plaster(options?: Record<string, unknown>): BakedTexture
 export function thatch(options?: Record<string, unknown>): BakedTexture
 export function cobbles(options?: Record<string, unknown>): BakedTexture
+/** Face of one cut stone, no joints. For blocks that are laid one by one. */
+export function tooled(options?: { size?: number; metres?: number; strokes?: number; relief?: number; tone?: number[]; seed?: number }): BakedTexture
 export function weathered(texture: BakedTexture, options?: { color?: number; stain?: number; moss?: number; patch?: number; bump?: number; side?: number; metalness?: number; roughness?: number }): MeshStandardMaterial
