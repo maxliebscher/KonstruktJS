@@ -1,3 +1,4 @@
+import { measures } from '../limits.js'
 // Orders carved as volumes. A capital stands on y = 0 with its axis at the origin.
 import { CatmullRomCurve3, Matrix4, Vector3 } from 'three'
 import { Frame } from '../facade/index.js'
@@ -71,6 +72,9 @@ const finest = { full: [80, .004], low: [54, .009] }, made = new Map()
  * `detail` is full or low. The same call returns the same object, so do not change it. The first one takes about a second.
  */
 export function capital(order, { radius = .2, height, width, detail = 'full' } = {}) {
+  measures({ radius })
+  if (height !== undefined) measures({ height })
+  if (width !== undefined) measures({ width })
   const kind = Object.hasOwn(kinds, order) && kinds[order], fine = Object.hasOwn(finest, detail) && finest[detail]
   if (!kind) throw new RangeError('Choose corinthian or ionic.')
   if (!fine) throw new RangeError('Choose full or low detail.')
@@ -104,6 +108,7 @@ export function addSurface(mesh, { position, normal, shade, index }, zone = 'sto
 
 /** Column with plinth, attic base, a shaft with entasis and a carved capital. `height` includes them all, `turn` is in radians. Equal columns are instanced. */
 export function carvedColumn(mesh, position, { height = 4, radius = height / 20, order = 'corinthian', taper = .85, zone = 'stone', carving = zone, detail = 'full', turn = 0 } = {}) {
+  measures({ height, radius, taper, turn })
   const r = radius, neck = r * taper, kind = Object.hasOwn(kinds, order) && kinds[order]
   if (!kind) throw new RangeError('Choose corinthian or ionic.')
   const plinth = r * .42, base = r * .73, cap = neck * kind.h, half = neck * kind.width / 2, long = height - plinth - base - cap, w = r * 1.42, sides = detail === 'low' ? 16 : 40
@@ -132,6 +137,8 @@ export function vaseBaluster(mesh, matrix, { height = .55, width = .2, zone = 's
  * wedges of the plinth. `y` is the foot at s0.
  */
 export function vaseBalustrade(mesh, frame, s0, s1, y, { height = .95, depth = .3, width = .2, pitch = width * 1.25, rise = 0, d = 0, zone = 'stone', detail = 'full' } = {}) {
+  measures({ height, depth, width, rise, d })
+  measures({ pitch }, .001, 100000)
   const L = s1 - s0, g = rise / L, foot = height * .16, rail = height * .17, step = Math.abs(g) * width / 2, n = Math.floor(L / pitch)
   if (!(L > 0 && pitch >= width && n >= 1)) throw new RangeError('The balustrade needs room for at least one baluster.')
   const h = height - foot - rail - 2 * step; if (h < width) throw new RangeError('The balustrade is too steep for its height.')
@@ -149,6 +156,8 @@ export function vaseBalustrade(mesh, frame, s0, s1, y, { height = .95, depth = .
 
 /** Row of scrolled modillions under a cornice; `y` is their upper edge. */
 export function modillions(mesh, frame, s0, s1, y, { reach = .26, width = .11, height = .11, pitch = .36, d = 0, zone = 'stone' } = {}) {
+  measures({ reach, width, height, d })
+  measures({ pitch }, .001, 100000)
   const h = height, n = Math.max(1, Math.round((s1 - s0) / pitch)), bend = (cx, cy, r, a, b) => Array.from({ length: 7 }, (_, i) => { const t = a + (b - a) * i / 6; return [cx + r * Math.cos(t), cy + r * Math.sin(t)] })
   if (!(reach > h && width > 0 && h > 0 && s1 > s0)) throw new RangeError('A modillion reaches out further than it is high.')
   const side = [[0, 0], [reach, 0], [reach, -h * .35], ...bend(reach - h * .3, -h * .42, h * .3, 0, -Math.PI * .6), [reach * .55, -h * .52], [reach * .3, -h * .75], ...bend(h * .45, -h * .62, h * .4, -.3, -Math.PI * .7), [0, -h * .95]]

@@ -1,3 +1,4 @@
+import { counts, measures } from '../limits.js'
 import { Vector3 } from 'three'
 
 const flat = () => 0, mix = (a, b, t) => a + (b - a) * t
@@ -7,6 +8,9 @@ const grey = (tint, k) => [0.86, 0.95, 1.1].map((v, i) => v * k * (typeof tint =
 
 /** Long shed on posts, open to the front: length along x from `x`, front posts at `z`, body towards -z. `eave` is the top of the wall plate, the ridge lies `rise` above it. */
 export function openShed(s, { x = 0, y = 0, z = 0, length = 18, depth = 9, eave = 3.6, rise = depth * 0.16, bay = 4.4, roof = 'felt', back = 'boards', ends = 'boards', overhang = 0.7, stock = 0, ground = flat, tint = 1, detail = 'full' } = {}) {
+  measures({ x, y, z, eave, rise, overhang, stock })
+  measures({ length, depth }, .01, 1000)
+  measures({ bay }, .01, 100000)
   const { r } = s, low = detail === 'low', n = Math.max(1, low ? Math.min(12, Math.round(length / bay)) : Math.round(length / bay)), w = length / n, half = depth / 2, pitch = rise / half, long = Math.hypot(half, rise) / half, X = i => x + i * w, wall = Array.isArray(ends) ? ends : [ends, ends]
   // Height of the rafter tops over the depth, and the ground below a point.
   const top = d => y + eave + 0.16 + rise - Math.abs(d - half) * pitch, foot = (a, d) => y + ground(a, z - d), P = (a, d, up = 0) => [a, top(d) + up, z - d], side = 0.35
@@ -123,6 +127,9 @@ export function openShed(s, { x = 0, y = 0, z = 0, length = 18, depth = 9, eave 
 
 /** Stack of sawn boards that dries in the open: bearers, layers parted by crosswise stickers, a sloping cover of loose boards. Centred at `x`, `z`, boards along x. Returns the height without the cover. */
 export function lumberStack(s, { x = 0, y = 0, z = 0, length = 4.5, width = 1.6, layers = 22, board = [0.18, 0.03], sticker = [0.04, 0.025], cover = true, leaning = 0, tint = 1, detail = 'full' } = {}) {
+  measures({ x, y, z, length, width, leaning })
+  counts({ layers }, 0, 1024)
+  measures({ board: board[0] }, .001, 1000)
   const { r } = s, [b, h] = board, [q, gap] = sticker, step = h + gap, base = y + 0.34, tall = base + layers * step - gap, age = r.range(0.78, 1.05), tone = (a, c) => paint(tint, age * r.range(a, c)), worn = (a, c) => grey(tint, age * r.range(a, c)), over = 0.35
   if (detail === 'low') {
     const slabs = Math.max(2, Math.min(7, Math.round(layers / 3))), part = (tall - base) / slabs
@@ -153,6 +160,7 @@ export function lumberStack(s, { x = 0, y = 0, z = 0, length = 4.5, width = 1.6,
 
 /** Painted panel on posts with raking struts behind, facing +z: left end at `x`, lower edge `up` above the ground. It carries no lettering. */
 export function billboard(s, { x = 0, y = 0, z = 0, width = 8, height = 2.4, up = 1.6, tint = 1, ground = flat, detail = 'full' } = {}) {
+  measures({ x, y, z, width, height, up })
   const { r } = s, low = detail === 'low', n = Math.max(1, Math.round(width / 2.6)), top = y + up + height, X = i => mix(x + 0.25, x + width - 0.25, i / n)
   for (let i = 0; i <= n; i++) {
     const a = X(i), g = y + ground(a, z - 0.16), back = up + height * 0.62, o = { tint: r.range(0.5, 0.8) }

@@ -1,9 +1,11 @@
+import { counts, measures } from '../limits.js'
 import { Frame } from './mesh.js'
 import { openingOutline } from './ornament.js'
 
 const DEG = Math.PI / 180
 /** Plane of a leaf that hangs at s and has turned `angle` degrees out of the wall. Its tip lies `width` from the hinge. */
-export function hingedFrame(frame, s, y, { width, side = 1, angle = 0, d = 0 }) {
+export function hingedFrame(frame, s, y, { width, side = 1, angle = 0, d = 0 } = {}) {
+  measures({ width, side, angle, d })
   if (!(width > 0)) throw new RangeError('A leaf needs a width.')
   const e = frame.matrix(s, y, d).elements, a = angle * DEG, c = Math.cos(a) * side * width, n = Math.sin(a) * width
   const hinge = [e[12], e[14]], tip = [e[12] + e[0] * c + e[8] * n, e[14] + e[2] * c + e[10] * n]
@@ -38,6 +40,8 @@ const PATTERNS = {
  * `pattern` paints a cross, a chevron or bands over both faces.
  */
 export function boardLeaf(mesh, frame, width, height, { style = 'boards', side = 1, thickness = .032, board = .14, pattern = null, zone = 'shutter', stripe = 'stripe', iron = 'iron' } = {}) {
+  measures({ width, height, thickness, side })
+  measures({ board }, .001, 100000)
   if (!['boards', 'panel', 'louvre'].includes(style)) throw new RangeError('Unknown leaf ' + style + '.')
   if (pattern && !PATTERNS[pattern]) throw new RangeError('Unknown pattern ' + pattern + '.')
   const t = thickness / 2, g = .003, box = (...a) => mesh.box(frame, ...a)
@@ -81,6 +85,8 @@ export function shutters(mesh, frame, o, { open = 174, leaves = 2, d = .045, ...
  * bars and a curtain. `open` turns the wings into the room, in degrees.
  */
 export function casement(mesh, frame, o, { d = -.14, wings = 2, transom = .68, rows = 2, cols = 1, open = 0, frameWidth = .055, bar = .022, sash = 'sash', glass = 'glass', room = 'room', curtain = 'curtain', drawn = .3 } = {}) {
+  counts({ wings, rows, cols }, 1, 256)
+  measures({ d, transom, frameWidth, bar, drawn })
   if (!(wings >= 1 && Number.isInteger(wings) && rows >= 1 && cols >= 1 && transom >= 0 && transom < 1)) throw new RangeError('Check wings, rows, cols and transom.')
   const f = frameWidth, a = o.s - o.w / 2, line = openingOutline(o), flat = (o.head ?? 'flat') === 'flat'
   const inner = openingOutline({ ...o, y: o.y + f, w: o.w - 2 * f, h: o.h - 2 * f, ...(o.rise && { rise: o.rise * (1 - 2 * f / o.w) }) })

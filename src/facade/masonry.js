@@ -1,3 +1,4 @@
+import { counts, measures } from '../limits.js'
 // Walls laid from single dressed stones. A plan lists the stones of a wall as outlines [s, y] on its front, `layStones` builds them.
 import { grow } from './mesh.js'
 
@@ -51,7 +52,10 @@ const ascending = levels => { if (!Array.isArray(levels) || levels.length < 2 ||
  * Stones of a coursed wall between s0 and s1. `levels` are the bed joints from bottom to top; walls that share them meet at the corners.
  * Every other course is shifted by `bond`, a share of the mean `length`; `vary` moves the upright joints. `planes` cut the wall along slopes.
  */
-export function planCourses({ s0, s1, levels, length = .7, bond = .5, vary = .18, joint = .004, openings = [], planes = [], seed = 1 }) {
+export function planCourses({ s0, s1, levels, length = .7, bond = .5, vary = .18, joint = .004, openings = [], planes = [], seed = 1 } = {}) {
+  measures({ s0, s1, bond, vary, joint })
+  if (typeof length !== 'number' || !(length > 0)) throw new RangeError('Choose length above zero.')
+  if ((s1 - s0) / length > 10000) throw new RangeError('Choose length for at most 10000 blocks per course.')
   ascending(levels); positive({ width: s1 - s0, length }, ['width', 'length'])
   if (!(joint >= 0)) throw new RangeError('The joint cannot be negative.')
   const W = s1 - s0, j = joint / 2, open = openings.map(shape), stones = []
@@ -76,7 +80,10 @@ export function planCourses({ s0, s1, levels, length = .7, bond = .5, vary = .18
  * Wedge stones round an arch with its centre at (s, y), between the radii r0 and r1. Angles are in radians, from the left springing to the right one.
  * `top` ends the stones level at that height where the sine of their angle passes `steep`; `limit` ends them upright at that distance from the axis.
  */
-export function planVoussoirs({ s = 0, y = 0, r0, r1, from = Math.PI, to = 0, count = 9, joint = .004, top, steep = 0, limit = Infinity, seed = 3 }) {
+export function planVoussoirs({ s = 0, y = 0, r0, r1, from = Math.PI, to = 0, count = 9, joint = .004, top, steep = 0, limit = Infinity, seed = 3 } = {}) {
+  counts({ count }, 1, 10000)
+  measures({ s, y, r0, r1, joint, steep })
+  measures({ from, to }, -100, 100)
   positive({ r0, ring: r1 - r0, count, arch: Math.abs(to - from) }, ['r0', 'ring', 'count', 'arch'])
   if (!Number.isInteger(count)) throw new RangeError('count must be a whole number.')
   const r = random(seed), turn = Math.sign(to - from), gap = joint / 2 / r0, stones = [], fine = Math.max(2, Math.ceil(Math.abs(to - from) / count / .09))
@@ -99,6 +106,7 @@ const dress = {
 }
 /** Section of a dressed stone as [inset, depth below its highest point], from the face to the side: `plain`, `cushion` or `boss`. */
 export function dressing(kind, stone = {}, options = {}) {
+  if (options.edge !== undefined) measures({ edge: options.edge })
   if (!Object.hasOwn(dress, kind)) throw new RangeError('Choose plain, cushion or boss stones.')
   return dress[kind]({ size: .3, wild: .5, ...stone }, options)
 }
@@ -136,6 +144,7 @@ function hull(points) {
 }
 /** Faces of a hipped stone inside a flat margin: one plane rises from every edge until they meet in ridges. Points are [s, y, height], `blunt` 0..1 cuts the top off. */
 export function planHip(outline, { rise = .14, margin = .022, blunt = 0 } = {}) {
+  measures({ rise, margin, blunt })
   positive({ rise }, ['rise']); if (!(margin >= 0 && blunt >= 0 && blunt < 1)) throw new RangeError('margin and blunt cannot be negative, blunt stays below one.')
   const base = hull(outline), edges = base.map((a, i) => { const b = base[(i + 1) % base.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; return [...n, n[0] * a[0] + n[1] * a[1]] })
   const inside = k => edges.reduce((p, [nx, ny, c]) => p.length > 2 ? clip(p, [-nx, -ny, -c - k]) : p, base)

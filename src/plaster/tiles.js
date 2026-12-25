@@ -262,6 +262,7 @@ export const ageTile = { width: 6, crack: .03, patch: .12 }
  * Shared ageing tile: distance to the next crack, order in which render falls off (0 first, evenly spread), signed distance to repairs (shallow ones vanish first), soft stains.
  */
 export function plasterAge({ size = 1024, seed = 1 } = {}) {
+  if (!Number.isInteger(size) || size < 1 || size > 2048) throw new RangeError('Choose a whole number for size between 1 and 2048.')
   const W = ageTile.width, f = new Field(size, W, W, seed * 104729 + 17), { r } = f, n = size, far = new Float32Array(n * n).fill(1)
   const line = (x0, y0, x1, y1) => { const l = Math.hypot(x1 - x0, y1 - y0), R = ageTile.crack; f.stamp((x0 + x1) / 2, (y0 + y1) / 2, l / 2 + R, R, Math.atan2(y1 - y0, x1 - x0), (u, v, k) => { const d = Math.hypot(Math.max(0, Math.abs(u) * (l / 2 + R) - l / 2), v * R) / R; if (d < far[k]) far[k] = d }) }
   const crack = (x, y, turn, length, wander, branch) => { for (let s = 0; s < length;) { const l = r.range(.02, .07), t = turn + r.bell() * wander, a = x + Math.cos(t) * l, b = y + Math.sin(t) * l; line(x, y, a, b); x = a; y = b; s += l; turn += r.bell() * .16; if (branch && r() < .05) crack(x, y, turn + (r() < .5 ? 1 : -1) * r.range(.5, 1.1), length * r.range(.15, .4), wander, false) } }

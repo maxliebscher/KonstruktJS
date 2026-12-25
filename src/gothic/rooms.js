@@ -1,3 +1,4 @@
+import { counts, measures } from '../limits.js'
 // Gothic rooms: four-centred arches with clustered mouldings, fan and rib vaults, open timber roofs.
 import { Matrix4, Vector3 } from 'three'
 import { Frame } from '../facade/mesh.js'
@@ -15,6 +16,8 @@ export const inward = plan => sides(plan).map(f => new Frame([f.at(f.length, 0).
 
 /** Four-centred (Tudor) arch from the left springing over the crown to the right. */
 export function tudorArch(half, rise, { haunch = .45, n = 14 } = {}) {
+  measures({ half, rise, haunch })
+  counts({ n }, 1, 4096)
   const r = Math.min(half * haunch, rise * .9); let a = 0, b = Math.PI / 2
   const f = t => (half - r * (1 - Math.cos(t))) * Math.cos(t) - (rise - r * Math.sin(t)) * Math.sin(t)
   for (let i = 0; i < 40; i++) { const m = (a + b) / 2; if (f(m) > 0) a = m; else b = m }
@@ -24,9 +27,10 @@ export function tudorArch(half, rise, { haunch = .45, n = 14 } = {}) {
 /** Closed outline of a doorway under any arch curve. */
 export const archway = (s, y, spring, curve) => [[s + curve[0][0], y], [s + curve.at(-1)[0], y], ...[...curve].reverse().map(([x, h]) => [s + x, spring + h])]
 /** Open path up one jamb, over the arch and down the other. */
-export const archPath = (s, y, spring, curve, grow = 0) => { const k = 1 + grow / curve.at(-1)[0]; return [[s + curve[0][0] - grow, y], ...curve.map(([x, h]) => [s + x * k, spring + h * k]), [s + curve.at(-1)[0] + grow, y]] }
+export const archPath = (s, y, spring, curve, grow = 0) => { measures({ grow }); const k = 1 + grow / curve.at(-1)[0]; return [[s + curve[0][0] - grow, y], ...curve.map(([x, h]) => [s + x * k, spring + h * k]), [s + curve.at(-1)[0] + grow, y]] }
 /** Clustered mouldings round an archway: rolls and hollows given as [grow, radius, d]. Shafts get a base and a capital. */
 export function archMoulding(mesh, f, s, y, spring, curve, rolls, { zone = 'stone', caps = true, base = .5 } = {}) {
+  measures({ base })
   for (const [grow, r, d] of rolls) {
     mesh.strip(f, archPath(s, y, spring, curve, grow), arc(0, 0, r, 0, Math.PI, 14).map(([a, b]) => [a, d + b]).reverse(), zone, { caps: false, crease: 60 })
     if (caps) for (const k of [-1, 1]) {
@@ -57,6 +61,9 @@ export function rib(mesh, points, width, depth, zone, up) {
  * `sweep` below 90 degrees gives pointed curves. Rings are bands of tracery at shares of the curve.
  */
 export function fan(mesh, foot, ends, { sweep = 80, steps = 18, web = 'vault', zone = 'stone', width = .07, depth = .08, rings = [], ribs = 1, start = .06 } = {}) {
+  measures({ width, depth, start })
+  measures({ sweep }, .0001, 179.9999)
+  counts({ steps, ribs })
   const a = sweep * Math.PI / 180, curve = e => Array.from({ length: steps + 1 }, (_, i) => { const t = lerp(start, 1, i / steps) * a, k = (1 - Math.cos(t)) / (1 - Math.cos(a)), h = Math.sin(t) / Math.sin(a); return V(lerp(foot.x, e.x, k), lerp(foot.y, e.y, h), lerp(foot.z, e.z, k)) })
   const mid = ends.reduce((s, e) => s.add(e), V(0, 0, 0)).divideScalar(ends.length), out = mid.clone().sub(foot).setY(0).normalize()
   const lines = ends.map(curve), first = lines[0][5], last = lines.at(-1)[5], turn = first.clone().sub(foot).cross(last.clone().sub(foot)).y
@@ -80,6 +87,7 @@ function bossShape(mesh, r, zone) {
 
 /** Truss of an open timber roof as one pierced plate: wall brackets with pendants, great arch, collar with cusped lights. Plane of `f`, middle at s. */
 export function timberTruss(mesh, f, s, { half = 4, foot = 12, plate = 15, ridge = 20.5, hammer = .58, collar = .5, thickness = .3, zone = 'timber' } = {}) {
+  measures({ half, foot, plate, ridge, hammer, collar, thickness })
   const h = half * hammer, y1 = lerp(plate, ridge, collar), n = 20, small = Array.from({ length: n + 1 }, (_, i) => { const a = i / n * Math.PI / 2; return [half - .12 - (half - h - .3) * (1 - Math.cos(a)), lerp(foot + .3, plate - .55, Math.sin(a))] })
   const big = Array.from({ length: n + 1 }, (_, i) => { const a = i / n * 1.22; return [(h - .18) * (1 - (1 - Math.cos(a)) / (1 - Math.cos(1.22))), lerp(plate - .5, y1 - .25, Math.sin(a) / Math.sin(1.22))] })
   const side = [[half, plate], [half, foot], [half - .12, foot], ...small, [h + .18, plate - .95], [h - .18, plate - .95], ...big]
@@ -101,6 +109,8 @@ export function timberTruss(mesh, f, s, { half = 4, foot = 12, plate = 15, ridge
 }
 /** Stone or timber balustrade of cusped openings that may climb: from [s0, y0] to [s1, y1]. */
 export function pierced(mesh, f, [s0, y0], [s1, y1], { height = .9, count = 8, thickness = .16, zone = 'stone' } = {}) {
+  measures({ height, thickness })
+  counts({ count })
   const at = t => lerp(y0, y1, t), w = (s1 - s0) / count, holes = Array.from({ length: count }, (_, i) => { const t = (i + .5) / count, s = s0 + w * (i + .5), y = at(t) + .12, k = (y1 - y0) / (s1 - s0); return openingOutline({ s, y, w: w * .6, h: height - .36, head: 'pointed' }).map(([a, b]) => [a, b + (a - s) * k]) })
   mesh.slab(f, [[s0, y0], [s1, y1], [s1, y1 + height], [s0, y0 + height]], -thickness / 2, thickness / 2, zone, { holes, back: true, holeEdge: [[.03, 0], [.012, .012], [0, .04]], backEdge: .012 })
   mesh.strip(f, [[s0, y0 + height], [s1, y1 + height]], [[-.08, -thickness * .75], [-.08, thickness * .75], [.03, thickness * .75], [.07, 0], [.03, -thickness * .75]], zone)

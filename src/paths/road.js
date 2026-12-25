@@ -178,6 +178,8 @@ export function roadOnBridge(plan,options={}) {
     throw new TypeError('Use a masonry arch or culvert built with paving: false.')
   if (!options || typeof options!=='object' || Object.keys(options).some(k=>!['detail','seed'].includes(k)))
     throw new TypeError('The bridge supplies the road dimensions. Choose only detail and seed.')
+  if (options.seed!==undefined && (!Number.isInteger(options.seed)||options.seed<0||options.seed>0xffffffff))
+    throw new RangeError('Use an unsigned 32-bit seed.')
   const pair=(a,b)=>[xyz(a),xyz(b)]
   const {points:p}=deckPanels[0]
   const sections=[pair(p[0],p[3]),...deckPanels.map(({points:q})=>pair(q[1],q[2]))]

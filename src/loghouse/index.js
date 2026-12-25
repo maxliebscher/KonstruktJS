@@ -1,3 +1,4 @@
+import { measures } from '../limits.js'
 // Block houses: round logs notched at the corners, a boarded hipped or gabled roof, small windows, a bell on the ridge.
 import { Frame } from '../facade/mesh.js'
 import { hash, pole, stick, V } from '../timber/sticks.js'
@@ -10,6 +11,8 @@ export const logHouseZones = ['log', 'logEnd', 'chink', 'board', 'window', 'iron
  * `openings` lists windows and doors by side; `s` is the middle along the wall seen from outside, `y` the sill.
  */
 export function logHouse(m, { position: [x0, y0, z0] = [0, 0, 0], turn = 0, width = 5, depth = 4, height = 2.7, log = .22, ends = .2, base = .3, openings = {}, roof = 'hipped', pitch = 32, eaves = .6, hip = .3, board = .2, bell = false, seed = 1 } = {}) {
+  measures({ base, turn })
+  measures({ board }, .001, 100000)
   range(width, 'width', 2, 16); range(depth, 'depth', 2, 12); range(height, 'height', 1.6, 6); range(log, 'log', .1, .45); range(pitch, 'pitch', 12, 60); range(hip, 'hip', 0, .5); range(eaves, 'eaves', 0, 1.5)
   if (!['hipped', 'gabled'].includes(roof)) throw new RangeError('Choose hipped or gabled for roof.')
   for (const k of Object.keys(openings)) if (!['front', 'right', 'back', 'left'].includes(k)) throw new RangeError('Unknown side ' + k + '.')

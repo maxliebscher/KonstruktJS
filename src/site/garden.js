@@ -1,3 +1,4 @@
+import { measures } from '../limits.js'
 import { Vector3 } from 'three'
 
 const flat = () => 0, mix = (a, b, t) => a + (b - a) * t
@@ -10,6 +11,9 @@ const ROOFS = ['felt', 'boards', 'metal'], METAL = [9, 9.4, 9.8], RUST = [10, 5.
  * The front runs along x at `z`, the body reaches back by `depth`. `eave` is the lower edge of the roof at the wall.
  */
 export function gardenHut(s, { x = 0, y = 0, z = 0, length = 3.6, depth = 2.8, eave = 2.05, rise = 0.65, form = 'gable', roof = 'felt', door = 0.3, window = 0.72, overhang = 0.22, board = 0.16, tint = 1, trim = tint, pipe = false, ground = flat, detail = 'full' } = {}) {
+  measures({ x, y, z, length, depth, eave, rise, overhang })
+  if (door !== false) measures({ door })
+  if (window !== false) measures({ window })
   need('length', length, 1.6); need('depth', depth, 1); need('eave', eave, 1.95); need('rise', rise, 0.05); need('board', board, 0.05); need('overhang', overhang, 0)
   if (!['gable', 'lean'].includes(form)) throw new RangeError('Choose gable or lean as the form.')
   if (!ROOFS.includes(roof)) throw new RangeError('Choose felt, boards or metal as the roof.')
@@ -118,6 +122,7 @@ export function gardenHut(s, { x = 0, y = 0, z = 0, length = 3.6, depth = 2.8, e
 
 /** Light fence of round posts with woven wire along x at `z`, open between `gate` = [from, to]. `mesh` is the width of a mesh, 0 leaves the straight wires only. */
 export function wireFence(s, { from = 0, to, z = 0, height = 1.25, bay = 2.6, mesh = 0.07, gate, ground = flat, tint = 1, detail = 'full' } = {}) {
+  measures({ from, to, z, height })
   need('to', to, from + 0.5); need('height', height, 0.4); need('bay', bay, 0.5); need('mesh', mesh, 0); if (mesh && mesh < 0.025) throw new RangeError('mesh must be 0 or at least 0.025')
   const { r } = s, low = detail === 'low', rust = () => [1, 0.8, 0.62].map(v => v * r.range(4.5, 7))
   for (const [a, b] of gate ? [[from, gate[0]], [gate[1], to]] : [[from, to]]) {

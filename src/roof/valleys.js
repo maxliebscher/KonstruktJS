@@ -1,3 +1,4 @@
+import { measures } from '../limits.js'
 import { BufferGeometry, Float32BufferAttribute, Vector3 } from 'three'
 
 function corners(source) {
@@ -48,6 +49,7 @@ export function findValleys(source, { upward = .25, area = 1.5, touch = .04, sho
 
 /** Faces of sheet-metal gutters in the valleys, four corners each, seen from above: a wing on each slope with a welt along its edge. Metres. */
 export function valleyFaces(valleys, { width = .22, lift = .06, welt = .022 } = {}) {
+  measures({ width, lift, welt })
   const faces = []
   for (const { a, b, n1, n2 } of valleys) for (const [n, other] of [[n1, n2], [n2, n1]]) {
     const t = b.clone().sub(a).normalize(), d = t.clone().cross(n); if (d.dot(other) < 0) d.negate()

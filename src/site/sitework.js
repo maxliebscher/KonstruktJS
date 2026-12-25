@@ -7,7 +7,10 @@ export function random(seed) { let a = seed >>> 0; const next = () => { a = a + 
 export const siteTones = Object.freeze({ pole: [0.3, 0.23, 0.15], plank: [0.4, 0.29, 0.17], timber: [0.3, 0.22, 0.135], rope: [0.24, 0.16, 0.08], concrete: [0.36, 0.34, 0.29], brickwork: [0.42, 0.22, 0.14], brick: [0.46, 0.24, 0.15], rebar: [0.15, 0.06, 0.03], iron: [0.024, 0.023, 0.022], earth: [0.26, 0.17, 0.08], felt: [0.075, 0.073, 0.07], render: [0.62, 0.57, 0.47], panel: [0.79, 0.74, 0.61] })
 /** Collects the pieces of a building site, one buffer per material. `uv` is in metres and runs along the grain in `v`, `color` holds a tint per piece. */
 export class Sitework {
-  constructor({ seed = 1, sides = 7, lashings = true } = {}) { this.r = random(seed); this.sides = sides; this.lashings = lashings; this.sets = new Map(); this.frame = new Matrix4() }
+  constructor({ seed = 1, sides = 7, lashings = true } = {}) {
+    if (!Number.isInteger(sides) || sides < 3 || sides > 256) throw new RangeError('Choose a whole number for sides between 3 and 256.')
+    this.r = random(seed); this.sides = sides; this.lashings = lashings; this.sets = new Map(); this.frame = new Matrix4()
+  }
   /** Sets the frame of the calls that follow: x along the front, y up, z away from the building. */
   at(matrix) { this.frame = matrix ? matrix.clone() : new Matrix4(); return this }
   set(material) { let s = this.sets.get(material); if (!s) this.sets.set(material, s = { p: [], n: [], uv: [], c: [], i: [] }); return s }

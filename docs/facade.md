@@ -253,6 +253,8 @@ const binding = new MeshStandardMaterial(F.bindingMaps())
 
 ## Limits
 
+Use a whole number of texels for `size`. The range is 4–2048 for `createFacadeFinishes` (the smallest maps use a quarter of that size), 8–2048 for `createTooledStone` and 1–2048 for `tileMaps` and `tileSteps`. The castle texture generators and `plasterAge` also accept 1–2048.
+
 - Ornament is geometric. `cartouche` leaves its field blank and `headMedallion` is a plain stand-in of the right size. Figures and emblems belong to a sculptor.
 - Parts may pass through each other. Use them for rendering, not for printing or boolean operations.
 - `createFacadeFinishes` adds large soft stains in the shader. This works with `WebGLRenderer`; other renderers show the plain tiles. `createAshlar` is plain grey-white there.

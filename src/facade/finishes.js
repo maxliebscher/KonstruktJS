@@ -1,3 +1,4 @@
+import { counts, measures } from '../limits.js'
 import { Color, DataTexture, LinearFilter, LinearMipmapLinearFilter, MeshStandardMaterial, RepeatWrapping, SRGBColorSpace, Vector4 } from 'three'
 
 const rng = seed => () => { seed = seed + 0x6d2b79f5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 }
@@ -23,6 +24,8 @@ function texture(data, size, repeat, srgb) {
 export function tileMaps(size, w, h, paint) { const steps = tileSteps(size, w, h, paint); let r = steps.next(); while (!r.done) r = steps.next(); return r.value }
 /** The same as a generator that pauses after every `rows` rows, so that a page can go on drawing meanwhile. Returns the maps. */
 export function* tileSteps(size, w, h, paint, rows = 16) {
+  counts({ size }, 1, 2048)
+  measures({ w, h }, .000001, 100000)
   if (!(rows >= 1)) throw new RangeError('rows must be at least one')
   const color = new Uint8Array(size * size * 4), height = new Float32Array(size * size), rough = new Uint8Array(size * size * 4), normal = new Uint8Array(size * size * 4)
   for (let j = 0; j < size; j++) { if (j && j % rows === 0) yield; for (let i = 0; i < size; i++) {
@@ -68,6 +71,8 @@ function weathered(material, amount, scale = .35) {
  * Colours are sRGB hex values. `variation` sets how much single bricks differ, 0 is one even firing. Dispose with `dispose()`.
  */
 export function createFacadeFinishes({ brick = 0xa4533d, mortar = 0xb9a48c, stone = 0xcbb894, plinth = 0xb7a582, slate = 0x5b6068, metal = 0x4b5150, wood = 0x4a3324, sash = 0x5a4634, variation = 1, size = 1024, seed = 5 } = {}) {
+  counts({ size }, 4, 2048)
+  measures({ variation })
   const rgb = hex => { const c = new Color(hex).convertLinearToSRGB(); return [c.r * 255, c.g * 255, c.b * 255] }
   const n1 = noiseField(seed), n2 = noiseField(seed + 7), B = rgb(brick), M = rgb(mortar), S = rgb(stone), P = rgb(plinth), L = rgb(slate), W = rgb(wood)
   const pick = Array.from({ length: 4096 }, rng(seed + 1))
@@ -136,6 +141,7 @@ vec3 faBlock( vec2 m ) {
  * `stones` mixes in other quarries, `share` is the part of all blocks each of them gets. Lengths in metres.
  */
 export function createAshlar({ stone = 0xcbb894, stones = [], course = .42, length = [.55, 1.15], joint = .008, variation = .12, relief = 1, roughness = .92, seed = 1 } = {}) {
+  measures({ course, joint, variation, relief, roughness })
   if (!(course > 0 && length[0] > 0 && length[1] >= length[0])) throw new RangeError('Courses and blocks need positive sizes.')
   if (stones.reduce((sum, s) => sum + s.share, 0) > 1) throw new RangeError('The shares of the other stones exceed one.')
   let sum = 0
@@ -174,7 +180,10 @@ export function createAshlar({ stone = 0xcbb894, stones = [], course = .42, leng
  * `strokes` is the distance between two chisel strokes and `depth` their height, both in metres. Repeats every 1.6 m, or every 4 courses and 3 blocks.
  */
 export function createTooledStone({ size = 1024, stone = 0xb9a88c, joint = 0x6f6655, course = 0, length = 1.05, strokes = .013, depth = .00045, margin = .022, seed = 3, name = 'stone' } = {}) {
-  if (!(size >= 8 && strokes > 0 && length > 0 && course >= 0)) throw new RangeError('Tooled stone needs positive sizes.')
+  counts({ size }, 8, 2048)
+  measures({ strokes, length }, .000001, 100000)
+  measures({ course }, 0, 100000)
+  measures({ depth, margin })
   const rgb = hex => { const c = new Color(hex).convertLinearToSRGB(); return [c.r * 255, c.g * 255, c.b * 255] }, S = rgb(stone), J = rgb(joint)
   const n1 = noiseField(seed), n2 = noiseField(seed + 9), hash = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7 + seed) * 43758.5453; return s - Math.floor(s) }, soft = t => { t = clamp(t); return t * t * (3 - 2 * t) }
   const rows = 4, w = course ? length * 3 : 1.6, h = course ? course * rows : 1.6, band = .1, bands = Math.max(1, Math.round(h / band)), count = Math.round(w / strokes)

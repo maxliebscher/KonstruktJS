@@ -47,6 +47,8 @@ function survey(points,o,heightAt) {
 // Offset the measured sections as a unit. Refitting a second spline
 // independently would open seams along both the inside and outside of a bend.
 export function drainAlongRoad(source,side,options={}) {
+  if (options.seed!==undefined && (!Number.isInteger(options.seed)||options.seed<0||options.seed>0xffffffff))
+    throw new RangeError('Use an unsigned 32-bit seed.')
   const road=source?.road
   if (!road?.sections?.length || road.profile==='bridge' || !source.connectors?.length)
     throw new TypeError('Choose an open ground road with measured sections.')

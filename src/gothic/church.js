@@ -1,3 +1,4 @@
+import { counts, measures } from '../limits.js'
 // Parts of large churches: rose windows and flying buttresses. Same frames as parts.js.
 import { arc, foil } from '../facade/arches.js'
 import { openingOutline } from '../facade/ornament.js'
@@ -26,6 +27,9 @@ function rayLight(cx, cy, angle, from, to, half, n) {
  * Returns the circle as { s, y, r } and the outlines of all lights.
  */
 export function roseWindow(mesh, f, o, { petals = 12, hub = .17, bar, depth = .3, d = -.3, zone = 'stone', glass = 'glass', inside: back = null, cusps = .34, ring = true, detail = 40 } = {}) {
+  counts({ petals }, 1, 256)
+  counts({ detail }, 1, 512)
+  measures({ hub, depth, d, cusps })
   if (!(petals >= 5)) throw new RangeError('A rose has five petals or more.')
   const round = o.r !== undefined, outline = round ? arc(o.s, o.y, o.r, 0, tau, petals * 6).slice(0, -1) : openingOutline({ n: 24, ...o })
   const edge = p => outline.reduce((best, a, i) => Math.min(best, spot(p, a, outline[(i + 1) % outline.length])), Infinity)
@@ -80,6 +84,8 @@ export function roseWindow(mesh, f, o, { petals = 12, hub = .17, bar, depth = .3
  * `drop` is the depth at the pier where the arch springs, `crown` the depth at the wall. `open` pierces the web with foils.
  */
 export function flyer(mesh, f, [s0, y0], [s1, y1], { width = .55, drop = 2.2, crown = .7, zone = 'stone', coping = .1, open = false, n = 20 } = {}) {
+  counts({ n })
+  measures({ width, drop, crown, coping })
   const L = s1 - s0, foot = y0 - drop, w = width / 2, top = s => y0 + (y1 - y0) * (s - s0) / L
   if (!L || !(drop > crown) || !(y1 > y0)) throw new RangeError('A flying buttress rises to the wall and is deeper at the pier than at the wall.')
   // leaves the pier upright and runs out parallel to the upper edge
@@ -98,5 +104,7 @@ export function flyer(mesh, f, [s0, y0], [s1, y1], { width = .55, drop = 2.2, cr
 
 /** Row of steps in front of a door: `profile` runs down from [out, top] by `count` risers, with returns at both ends. */
 export function perron(mesh, f, s0, s1, y, { count = 3, rise = .15, tread = .34, zone = 'stone' } = {}) {
+  counts({ count })
+  measures({ rise, tread })
   for (let i = 0; i < count; i++) { const e = tread * i; prism(mesh, f, s0 - e, s1 + e, [[-.02, y - rise * (i + 1)], [tread * (i + 1), y - rise * (i + 1)], [tread * (i + 1), y - rise * i], [-.02, y - rise * i]], zone) }
 }

@@ -1,3 +1,4 @@
+import { counts, measures } from '../limits.js'
 // Procedural, tileable building materials as data textures. Generic: no names or data of a particular site.
 import { DataTexture, RGBAFormat, RepeatWrapping, LinearFilter, LinearMipmapLinearFilter, SRGBColorSpace, NoColorSpace, MeshStandardMaterial } from 'three'
 
@@ -45,6 +46,10 @@ function bake(size, metres, { height, color, rough }) {
 
 /** Coursed masonry. wobble 0 = sawn ashlar, 1 = rough rubble. */
 export function masonry({ size = 1024, metres = 4.8, course = [.27, .36], block = [.42, .95], joint = .009, wobble = .15, relief = .012, tones = [[206, 180, 138], [200, 173, 131], [212, 188, 147], [193, 166, 126]], mortar = [168, 150, 120], seed = 1 } = {}) {
+  counts({ size }, 1, 2048)
+  measures({ metres }, .0001, 10000)
+  measures({ course: course[0], block: block[0] }, metres / 512, metres)
+  measures({ course: course[1], block: block[1] }, metres / 512, 100000)
   const r = rng(seed), rows = []; let y = 0
   while (y < metres - course[0] * .6) { const h = course[0] + (course[1] - course[0]) * r(); rows.push([y, h]); y += h }
   const k = metres / y; for (const q of rows) { q[0] *= k; q[1] *= k }
@@ -71,6 +76,9 @@ export function masonry({ size = 1024, metres = 4.8, course = [.27, .36], block 
 }
 /** Face of one cut stone, without joints: slanting strokes of a broad chisel, small pits. For blocks that are laid one by one. */
 export function tooled({ size = 512, metres = 1.2, strokes = 58, relief = .0022, tone = [226, 215, 192], seed = 15 } = {}) {
+  counts({ size }, 1, 2048)
+  measures({ metres }, .0001, 10000)
+  counts({ strokes }, 1, 100000)
   const warp = fbm(size, 5, 3, seed), wide = fbm(size, 6, 3, seed + 3), fine = fbm(size, 64, 3, seed + 5, .7), r = rng(seed), height = new Float32Array(size * size), depth = Array.from({ length: strokes * 2 }, () => .45 + r() * .75)
   for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) { // the slant closes on itself at the edge of the tile
     const i = y * size + x, s = (((x + y) / size * strokes + (warp[i] - .5) * 3.4) % strokes + strokes) % strokes, k = Math.floor(s), f = s - k
@@ -81,7 +89,11 @@ export function tooled({ size = 512, metres = 1.2, strokes = 58, relief = .0022,
 }
 /** Hand-made brick, two stretchers and a header in turn. The joints lie on whole courses, so that the picture repeats without a seam. */
 export function brickwork({ size = 1024, length = .28, header = .14, course = .1, joint = .012, units = 3, tones = [[148, 78, 57], [141, 73, 54], [156, 84, 61], [133, 68, 51], [152, 88, 66]], burnt = .035, mortar = [172, 160, 138], relief = .006, seed = 31 } = {}) {
+  counts({ size }, 1, 2048)
+  measures({ length, header, course }, .0001, 10000)
+  counts({ units }, 1, 256)
   const unit = 2 * length + header, metres = unit * units, rows = 2 * Math.round(metres / course / 2), ch = metres / rows, r = rng(seed)
+  counts({ rows }, 1, Math.floor(100000 / units))
   const cell = Array.from({ length: rows * units * 3 }, () => { const b = r() < burnt; return { tone: b ? [98, 58, 50] : tones[Math.floor(r() * tones.length)], l: .9 + r() * .2, h: r(), tilt: r() - .5, worn: r() < .12 ? .5 + r() * .5 : 0 } }), jog = Array.from({ length: rows }, () => (r() - .5) * .03)
   const wa = fbm(size, 12, 3, seed + 5), wb = fbm(size, 12, 3, seed + 9), fine = fbm(size, 64, 3, seed + 13, .7), mid = fbm(size, 9, 4, seed + 21), height = new Float32Array(size * size), edge = new Float32Array(size * size), id = new Array(size * size)
   for (let py = 0; py < size; py++) for (let px = 0; px < size; px++) {
@@ -93,7 +105,13 @@ export function brickwork({ size = 1024, length = .28, header = .14, course = .1
 }
 /** Overlapping stone slates or tiles in rows; courses diminish optically through colour only. */
 export function slates({ size = 1024, metres = 3.6, row = .24, width = [.2, .42], tones = [[126, 112, 92], [112, 102, 88], [138, 120, 96], [104, 98, 86]], moss = .5, seed = 3 } = {}) {
+  counts({ size }, 1, 2048)
+  measures({ metres }, .0001, 10000)
+  measures({ row }, .0001, 10000)
+  measures({ width: width[0] }, metres / 1024, metres)
+  measures({ width: width[1] }, metres / 1024, 100000)
   const r = rng(seed), n = Math.round(metres / row), rh = metres / n
+  counts({ rows: n }, 1, 1024)
   const rows = Array.from({ length: n }, () => { const c = []; let x = 0; while (x < metres - width[0] * .7) { const w = width[0] + (width[1] - width[0]) * r(); c.push([x, w]); x += w } const s = metres / x, off = r() * metres; return { off, list: c.map(([a, w]) => ({ a: a * s, w: w * s, tone: tones[Math.floor(r() * tones.length)], l: .8 + r() * .35, h: r(), drop: (r() - .5) * .025 })) } })
   const fine = fbm(size, 40, 4, seed + 3, .7), mid = fbm(size, 6, 4, seed + 7), height = new Float32Array(size * size), id = new Array(size * size), lip = new Float32Array(size * size)
   for (let py = 0; py < size; py++) for (let px = 0; px < size; px++) {
@@ -108,6 +126,9 @@ export function slates({ size = 1024, metres = 3.6, row = .24, width = [.2, .42]
 }
 /** Vertical boards with grain and nails. */
 export function boards({ size = 512, metres = 1.6, width = .2, tone = [104, 82, 58], seed = 5 } = {}) {
+  counts({ size }, 1, 2048)
+  measures({ metres }, .0001, 10000)
+  measures({ width }, .0001, 10000)
   const r = rng(seed), n = Math.round(metres / width), b = Array.from({ length: n }, () => ({ l: .75 + r() * .45, h: r(), s: Math.floor(r() * size) }))
   const grain = fbm(size, 64, 3, seed + 3, .6, 1 / 16), fine = fbm(size, 32, 3, seed + 5), height = new Float32Array(size * size), sh = new Float32Array(size * size)
   for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
@@ -120,22 +141,32 @@ export function boards({ size = 512, metres = 1.6, width = .2, tone = [104, 82, 
 }
 /** Lead sheets with rolls along the fall. */
 export function lead({ size = 512, metres = 2.8, sheet = .7, seed = 7 } = {}) {
+  counts({ size }, 1, 2048)
+  measures({ metres }, .0001, 10000)
+  measures({ sheet }, .0001, 10000)
   const f = fbm(size, 6, 5, seed), g = fbm(size, 40, 3, seed + 3), height = new Float32Array(size * size), n = Math.round(metres / sheet)
   for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) { const i = y * size + x, u = (x / size * n) % 1, d = Math.min(u, 1 - u) * sheet; height[i] = d < .028 ? Math.sqrt(Math.max(0, .028 ** 2 - d * d)) : (f[i] - .5) * .012 - (Math.abs((y / size * 2) % 1 - .5) < .004 ? .006 : 0) }
   return bake(size, metres, { height, rough: i => .5 + f[i] * .3, color: i => { const l = .72 + f[i] * .45 + g[i] * .12; return [126 * l, 130 * l, 132 * l] } })
 }
 /** Lime plaster or daub with trowel marks and stains. */
 export function plaster({ size = 512, metres = 3, tone = [206, 190, 158], seed = 9 } = {}) {
+  counts({ size }, 1, 2048)
+  measures({ metres }, .0001, 10000)
   const f = fbm(size, 5, 5, seed), g = fbm(size, 40, 3, seed + 3), height = f.map((v, i) => v * .02 + g[i] * .004)
   return bake(size, metres, { height, rough: () => .93, color: i => { const l = .72 + f[i] * .34 + g[i] * .12; return tone.map(t => t * l) } })
 }
 /** Straw thatch, fibres running down the slope. */
 export function thatch({ size = 512, metres = 2.4, tone = [142, 120, 78], seed = 11 } = {}) {
+  counts({ size }, 1, 2048)
+  measures({ metres }, .0001, 10000)
   const a = fbm(size, 96, 2, seed, .7, 1 / 12), b = fbm(size, 5, 4, seed + 3), height = a.map((v, i) => v * .03 + b[i] * .05)
   return bake(size, metres, { height, rough: () => .95, color: i => { const l = .42 + a[i] * .75 + b[i] * .18, m = clamp((b[i] - .52) * 4) * .4; return tone.map((t, k) => t * l * (1 - m) + [86, 92, 48][k] * l * m) } })
 }
 /** Cobbles or trodden stony ground. */
 export function cobbles({ size = 512, metres = 2.4, cells = 16, tone = [138, 124, 100], seed = 13 } = {}) {
+  counts({ size }, 1, 2048)
+  measures({ metres }, .0001, 10000)
+  counts({ cells }, 1, 512)
   const r = rng(seed), pts = Array.from({ length: cells * cells }, () => [r(), r(), .75 + r() * .4]), fine = fbm(size, 32, 3, seed + 3), height = new Float32Array(size * size), sh = new Float32Array(size * size)
   for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
     const fx = x / size * cells, fy = y / size * cells, i0 = Math.floor(fx), j0 = Math.floor(fy); let a = 9, b = 9, l = 1

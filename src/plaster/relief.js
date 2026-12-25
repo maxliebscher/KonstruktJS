@@ -1,3 +1,4 @@
+import { measures } from '../limits.js'
 import { BufferAttribute, BufferGeometry, DoubleSide, Group, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MultiplyBlending, ShapeUtils, Vector2, Vector3 } from 'three'
 import { lost } from './material.js'
 import { clamp, random } from './tiles.js'
@@ -85,11 +86,15 @@ class Build {
  * `arches` lays wedges round arched openings: `{ s, y, r, from, to, width, stones }` with the centre, the radius, and the angles of the arch in degrees from the right.
  * A `rise` above `r` makes it pointed; `r` is then half the width of the opening.
  */
-export function plasterRelief(options) { return skin(blocks(options)[0], options.plaster.plain, 'plaster-relief') }
+export function plasterRelief(options) {
+  if (!options?.frame || !options.outline || !options.plaster) throw new TypeError('Give a frame, outline and plaster.')
+  return skin(blocks(options)[0], options.plaster.plain, 'plaster-relief')
+}
 const skin = (g, m, name) => { const mesh = new Mesh(g, m); mesh.name = name; mesh.castShadow = mesh.receiveShadow = true; return mesh }
 
 /** Geometry of all blocks. With `far` only the wedges are built, and a flat sheet that leaves room for them. */
 function blocks({ frame, outline, holes = [], plaster, lift = 0, ends = lift > 0, corners = [], arches = [], origin = [0, 0], far = false }) {
+  measures({ lift })
   const a = plaster.ashlar; if (!a) throw new RangeError('Real relief needs a finish with joints; use `plasterEdges` for rough render.')
   const outer = parts(outline).map(o => Object.assign(o, { box: box(o) })), free = holes.flatMap(parts).map(o => Object.assign(o, { box: box(o) })), rounds = arches.flatMap(o => voussoirs(a, o)), rings = rounds.map(o => { const c = ccw(o.around); return Object.assign(c, { box: box(c) }) }), cut = [...free, ...rings], all = box(outline), work = new Build(), sheet = new Build(), front = frame.at(0, 0, 1).sub(frame.at(0, 0, 0)), axis = frame.at(1, 0, 0).sub(frame.at(0, 0, 0))
   const turns = corners.map(({ s, normal }) => { const n = normal.isVector3 ? normal : new Vector3(...normal); return [s, (1 - front.dot(n)) / axis.dot(n)] }), turn = s => turns.find(c => Math.abs(c[0] - s) < 1e-6), at = p => frame.at(p[0] + (turn(p[0])?.[1] ?? 0) * lift, p[1], p[2] + lift)
@@ -136,6 +141,8 @@ function sampler({ tile: t }) {
  * An edge is `{ path, a, b, start }`: points in 3D, the two outward normals (one, or one per point) and the place where the UVs of face a begin. `bevel` rounds the edge.
  */
 export function plasterEdges(plaster, edges, { width = .07, cell = { ultra: .004, high: .008, medium: .012, low: .02 }[plaster.detail] ?? .008, bevel = .005, roughness = 1 } = {}) {
+  measures({ width, cell }, .0001, 100000)
+  measures({ bevel, roughness })
   if (!(width > 0) || !(cell > 0) || !(bevel >= 0)) throw new RangeError('Invalid edge measures.')
   const h = sampler(plaster), out = new Build(), low = plaster.tile.relief * .3, vec = p => p.isVector3 ? p.clone() : new Vector3(...p)
   for (const e of edges) {
@@ -171,6 +178,7 @@ export function plasterEdges(plaster, edges, { width = .07, cell = { ultra: .004
 
 /** Edge between a front and the reveal of one opening, ready for `plasterEdges`. `skipSill` leaves the lowest side free. */
 export function openingEdge(frame, outline, { d = 0, skipSill = true } = {}) {
+  measures({ d })
   let o = ccw(outline); const low = Math.min(...o.map(p => p[1])), n = o.length
   const front = frame.at(0, 0, 1).sub(frame.at(0, 0, 0)), start = skipSill ? o.findIndex((p, i) => Math.abs(p[1] - low) < 1e-6 && Math.abs(o[(i + 1) % n][1] - low) < 1e-6) : -1
   o = start < 0 ? [...o, o[0]] : [...o.slice(start + 1), ...o.slice(0, start + 1)]
@@ -211,6 +219,7 @@ function shifted(o, by, closed = true) {
 }
 /** The band round an opening as an outline for `createPlasterPanel`: down both sides and over the head, open at the sill. */
 export function openingBand(outline, width = .12) {
+  measures({ width })
   if (!(width > 0)) throw new RangeError('Invalid band width.')
   const o = ccw(outline), low = Math.min(...o.map(p => p[1])), n = o.length, start = o.findIndex((p, i) => Math.abs(p[1] - low) < 1e-6 && Math.abs(o[(i + 1) % n][1] - low) < 1e-6), path = start < 0 ? o : [...o.slice(start + 1), ...o.slice(0, start + 1)]
   return ccw([...path, ...shifted(path, -width, false).reverse()])
@@ -220,7 +229,9 @@ export function openingBand(outline, width = .12) {
  * A sheet of render with real thickness and a rounded rim: bands round windows, infill between timbers, render that runs out against stone. Metres on the front.
  * `thickness` is the height of its face above d, `rim` the width of the rounded edge, `swell` makes the middle fuller, `waver` lets the edge wander as by hand, `foot` is how deep the rim starts behind d.
  */
-export function createPlasterPanel({ frame, outline, holes = [], plaster, d = 0, thickness = .012, rim = Math.min(.012, thickness), swell = 0, waver = 0, foot = .004, seed = 1 }) {
+export function createPlasterPanel({ frame, outline, holes = [], plaster, d = 0, thickness = .012, rim = Math.min(.012, thickness), swell = 0, waver = 0, foot = .004, seed = 1 } = {}) {
+  if (!frame || !outline || !plaster) throw new TypeError('Give a frame, outline and plaster.')
+  measures({ d, thickness, rim, swell, waver, foot })
   if (!(thickness > 0) || !(rim > 0) || !(swell >= 0) || !(waver >= 0) || !(foot >= 0)) throw new RangeError('Invalid panel measures.')
   const r = random(seed * 71 + 5), out = new Build(), zero = frame.at(0, 0, 0), axis = frame.at(1, 0, 0).sub(zero), up = frame.at(0, 1, 0).sub(zero), front = frame.at(0, 0, 1).sub(zero), wave = Array.from({ length: 6 }, (_, i) => [2 ** (i / 1.6) * 5, r() * 9, r() * 9, .9 ** i])
   // One wandering field for the whole panel, so neighbouring points move together and nothing crosses.
@@ -263,7 +274,9 @@ function place(geometry, frame, corners, side) {
  * Call `update(camera)` before each frame. `corners` lists the s of upright building edges as `{ s, normal }` with the outward normal of the neighbour wall.
  * Both walls name their common edge and share one plaster; one of them says `strip: false`, so that the rough edge is built once.
  */
-export function createPlasterWall({ frame, outline, holes = [], plaster, reveal = .2, revealPlaster = plaster, corners = [], arches = [], near = 9, edge = {}, skipSill = true, origin = [0, 0] }) {
+export function createPlasterWall({ frame, outline, holes = [], plaster, reveal = .2, revealPlaster = plaster, corners = [], arches = [], near = 9, edge = {}, skipSill = true, origin = [0, 0] } = {}) {
+  if (!frame || !outline || !plaster) throw new TypeError('Give a frame, outline and plaster.')
+  measures({ reveal, near })
   const a = plaster.ashlar, depth = a?.depth ?? 0, group = new Group(), close = new Group(), away = new Group(), centre = new Vector3(), eye = new Vector3(), swap = []; group.name = 'plaster-wall'; close.name = 'near'; away.name = 'far'
   const add = (to, g, m, name, side) => { const mesh = skin(place(g, frame, corners, side), m, name); to.add(mesh); return mesh }
   // Hairlines are drawn. Round an arch they are cut like the deeper joints.

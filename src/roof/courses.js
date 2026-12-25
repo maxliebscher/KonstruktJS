@@ -1,3 +1,4 @@
+import { measures } from '../limits.js'
 import { BufferAttribute, BufferGeometry, Vector3 } from 'three'
 
 /**
@@ -5,6 +6,8 @@ import { BufferAttribute, BufferGeometry, Vector3 } from 'three'
  * (metres up the slope); each strip is lifted by `lift` at its lower edge and gets a small upright face there. That face keeps the normal of the roof, otherwise far roofs shimmer. Works on flat and curved roofs.
  */
 export function courses(geometry, course, lift = .011) {
+  measures({ course }, .0001, 100000)
+  measures({ lift })
   if (!(course > 0)) throw new RangeError('courses needs a height above 0')
   if (!geometry.getAttribute('uv')) throw new TypeError('courses needs texture coordinates, V in metres up the slope')
   const g = geometry.index ? geometry.toNonIndexed() : geometry, P = g.getAttribute('position'), N = g.getAttribute('normal'), T = g.getAttribute('uv'), pos = [], nor = [], tex = []
