@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Box3, Vector3 } from 'three'
 import { FacadeMesh, Frame } from '../src/facade/index.js'
-import { Clay, addSurface, atticBase, capital, carvedColumn, modillions, moulding, shaft, vaseBalustrade, vaseProfile } from '../src/classical/index.js'
+import { Clay, addSurface, atticBase, capital, carvedColumn, modillions, moulding, rampBalustrade, shaft, sweep, vaseBalustrade, vaseProfile } from '../src/classical/index.js'
 
 const f = new Frame([0, 0], [4, 0])
 const box = mesh => { const b = new Box3(), v = new Vector3(), add = (z, m) => { for (let i = 0; i < z.position.length; i += 3) { v.fromArray(z.position, i); b.expandByPoint(m ? v.applyMatrix4(m) : v) } }; for (const z of mesh.zones.values()) add(z); for (const p of mesh.shared.values()) for (const m of p.matrices) for (const z of p.mesh.zones.values()) add(z, m); return b }
@@ -43,4 +43,18 @@ test('clay makes closed bodies of the right size', () => {
   const c = new Clay().ball([0, 0, 0], .3).mesh([-.4, -.4, -.4], [.4, .4, .4], .03), edges = new Map(); let volume = 0
   for (let i = 0; i < c.index.length; i += 3) { const t = c.index.slice(i, i + 3), [p, q, r] = t.map(k => new Vector3(...c.position[k])); volume += p.dot(q.cross(r)) / 6; for (let k = 0; k < 3; k++) { const key = [t[k], t[(k + 1) % 3]].sort((a, b) => a - b).join(); edges.set(key, (edges.get(key) ?? 0) + 1) } }
   assert.ok([...edges.values()].every(n => n === 2)); assert.ok(Math.abs(volume / (4 / 3 * Math.PI * .027) - 1) < .02)
+})
+test('a balustrade follows a winding line', () => {
+  const line = Array.from({ length: 25 }, (_, i) => { const a = Math.PI * i / 24; return new Vector3(2 * Math.cos(a), i / 12, 2 * Math.sin(a)) }), m = new FacadeMesh(); rampBalustrade(m, line, { height: .9, cap: 'wood', detail: 'low' }); sound(m)
+  const b = box(m); assert.ok(Math.abs(b.min.y) < 1e-6 && Math.abs(b.max.y - 2.9) < 1e-6 && b.max.x < 2.2); assert.ok(m.zones.has('wood'))
+  const posts = [...m.shared.values()][0].matrices.map(k => new Vector3().setFromMatrixPosition(k)); assert.ok(posts.length > 20); for (const p of posts) assert.ok(Math.abs(Math.hypot(p.x, p.z) - 2) < .02)
+  assert.throws(() => rampBalustrade(m, line.slice(0, 1)), RangeError); assert.throws(() => rampBalustrade(m, line, { height: .3 }), RangeError)
+})
+test('a swept section faces outwards whichever way it travels', () => {
+  const square = [[.1, 0], [.1, .2], [-.1, .2], [-.1, 0]]
+  for (const line of [[[0, 0, 0], [2, 1, 0]], [[0, 0, 0], [0, 0, 2]], [[2, 0, 1], [0, .5, 0], [-2, .5, 1]]]) for (const l of [line, [...line].reverse()]) {
+    const m = new FacadeMesh(); sweep(m, l.map(p => new Vector3(...p)), square); let sum = 0
+    for (const { position: p } of m.zones.values()) for (let i = 0; i < p.length; i += 9) sum += new Vector3(...p.slice(i, i + 3)).dot(new Vector3(...p.slice(i + 3, i + 6)).cross(new Vector3(...p.slice(i + 6, i + 9)))) / 6
+    assert.ok(sum > .05, String(sum))
+  }
 })

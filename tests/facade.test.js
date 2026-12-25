@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Box3, DoubleSide, InstancedMesh, MeshBasicMaterial, Raycaster, Vector3 } from 'three'
+import { Box3, DoubleSide, InstancedMesh, Matrix4, MeshBasicMaterial, Raycaster, Vector3 } from 'three'
 import * as F from 'konstruktjs/facade'
 
 const zones = ['brick', 'rubbed', 'stone', 'plinth', 'slate', 'metal', 'wood', 'sash', 'glass', 'room', 'curtain', 'iron', 'gilt']
@@ -156,4 +156,17 @@ test('A strapwork panel scales with its size and keeps its ring open', () => {
   const open = o => { const m = new F.FacadeMesh(); F.strapFrame(m, front(), 3, 3, 1.4, 2, o); return new Raycaster(new Vector3(3, 3, 5), new Vector3(0, 0, -1)).intersectObject(m.toGroup(Object.fromEntries(zones.map(z => [z, new MeshBasicMaterial({ side: DoubleSide })])))).length }
   assert.equal(open({ oval: true }), 0); assert.ok(open({ oval: true, field: 'stone' }) > 0)
   assert.throws(() => F.strapFrame(new F.FacadeMesh(), front(), 3, 3, 0, 1), RangeError)
+})
+
+test('Parts repeated inside a repeated part are kept', () => {
+  const m = new F.FacadeMesh(), f = front(), stud = q => q.box(f, 0, .1, 0, .1, 0, .1, 'stone')
+  for (const x of [0, 3]) m.repeat('row', part => { for (const s of [0, 1]) part.repeat('stud', stud, f.matrix(s, 0)) }, f.matrix(x, 0))
+  const one = new F.FacadeMesh(); stud(one); assert.equal(m.triangles, 4 * one.triangles); assert.equal(m.shared.get('row').mesh.shared.size, 0); sound(m)
+  assert.ok(Math.abs(volume(m.bake()) - 4 * volume(one)) < 1e-9); assert.equal(m.shared.size, 0)
+  const mirrored = new F.FacadeMesh(); mirrored.repeat('stud', stud, new Matrix4().makeScale(-1, 1, 1)); assert.ok(Math.abs(volume(mirrored.bake()) - volume(one)) < 1e-9)
+})
+test('An open triangular pediment keeps both rakes up to its gap', () => {
+  const f = front(), closed = new F.FacadeMesh(), open = new F.FacadeMesh(); F.pediment(closed, f, 3, 0, 2, .8); F.pediment(open, f, 3, 0, 2, .8, { open: .4 }); sound(open)
+  const crown = (mesh, a, b) => { let y = -1; for (const z of mesh.zones.values()) for (let i = 0; i < z.position.length; i += 3) if (z.position[i] > a && z.position[i] < b && z.position[i + 2] > .2) y = Math.max(y, z.position[i + 1]); return y }
+  assert.ok(crown(open, 3.15, 3.25) > .6 && crown(open, 2.75, 2.85) > .6); assert.ok(crown(open, 2.9, 3.1) < crown(closed, 2.9, 3.1) - .3)
 })

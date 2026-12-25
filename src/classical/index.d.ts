@@ -22,6 +22,10 @@ export function carvedColumn(mesh: FacadeMesh, position: Vector3 | { x: number; 
 export function vaseBaluster(mesh: FacadeMesh, matrix: Matrix4, options?: { height?: number; width?: number; zone?: Zone; detail?: Detail }): void
 /** `rise` is the height gained between s0 and s1. */
 export function vaseBalustrade(mesh: FacadeMesh, frame: Frame, s0: number, s1: number, y: number, options?: { height?: number; depth?: number; width?: number; pitch?: number; rise?: number; d?: number; zone?: Zone; detail?: Detail }): void
+/** Upright section [d, y] moved along points in space; d points to the right of the travel. List the section so that it climbs on the side of greater d. */
+export function sweep(mesh: FacadeMesh, line: readonly Vector3[], section: readonly (readonly [number, number])[], zone?: Zone, options?: { crease?: number }): FacadeMesh
+/** Balustrade along points in space, for curved and winding stairs. The points are its foot; `cap` is the zone of the handrail. */
+export function rampBalustrade(mesh: FacadeMesh, line: readonly Vector3[], options?: { height?: number; depth?: number; width?: number; pitch?: number; zone?: Zone; cap?: Zone; detail?: Detail }): void
 export function modillions(mesh: FacadeMesh, frame: Frame, s0: number, s1: number, y: number, options?: { reach?: number; width?: number; height?: number; pitch?: number; d?: number; zone?: Zone }): void
 
 export interface ClayOptions { /** Width of the blend with what is there. */ k?: number; /** Removes instead of adding. */ cut?: boolean }
