@@ -28,6 +28,8 @@ export type HeapCone = readonly [number, number, number, number, number?]
 
 /** Broken copy of a finished group. The source stays as it is; materials are shared. */
 export function breakGroup(source: Object3D, keep: Keep, options?: BreakOptions): Group
+/** The same work as a generator with many short steps; it returns the group. */
+export function breakSteps(source: Object3D, keep: Keep, options?: BreakOptions): Generator<undefined, Group, unknown>
 /** Height of a heap over the ground. */
 export function heap(cones: readonly HeapCone[], options?: { rough?: number }): (x: number, z: number) => number
 /** Pieces scattered over a heap inside [x0, z0, x1, z1], one instanced mesh for each kind. */
