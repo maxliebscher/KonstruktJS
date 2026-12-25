@@ -5,7 +5,7 @@ import * as F from 'konstruktjs/facade'
 import { gothicBay } from './gothic.js'
 import { demoSheet, glassBay } from './glass.js'
 import { paintSheet } from 'konstruktjs/gothic'
-import { chapelBay, chapelFinishes } from './chapel.js'
+import { chapelBay, chapelFinishes, churchBay } from './chapel.js'
 import { carvedBay } from './carved.js'
 import { curvedBay, curvedFinishes } from './curved.js'
 import { libraryBay, libraryFinishes, roomBay, roomFinishes } from './room.js'
@@ -61,8 +61,8 @@ scene.background = new THREE.Color(0xb9c4cc)
 scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), .04).texture; scene.environmentIntensity = .55
 const sun = new THREE.DirectionalLight(0xfff0d8, 3.4); sun.position.set(-14, 22, 18); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.normalBias = .03
 Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 20, bottom: -10, far: 70 }); scene.add(sun)
-const finishes = F.createFacadeFinishes(), inside = q.get('bay') === 'room', bay = inside ? roomBay() : q.get('bay') === 'library' ? libraryBay() : q.get('bay') === 'farm' ? farmBay() : q.get('bay') === 'gothic' ? gothicBay() : q.get('bay') === 'carved' ? carvedBay() : q.get('bay') === 'glass' ? glassBay() : q.get('bay') === 'chapel' ? chapelBay() : q.get('bay') === 'curved' ? curvedBay() : sampleBay()
-scene.add(bay.toGroup({ ...finishes.materials, ...(inside ? roomFinishes() : q.get('bay') === 'library' ? libraryFinishes() : q.get('bay') === 'farm' ? farmFinishes() : q.get('bay') === 'glass' ? { picture: glassFinish(), dark: glassFinish(0x111111) } : q.get('bay') === 'chapel' ? chapelFinishes() : q.get('bay') === 'curved' ? curvedFinishes() : {}) }))
+const finishes = F.createFacadeFinishes(), inside = q.get('bay') === 'room', bay = inside ? roomBay() : q.get('bay') === 'library' ? libraryBay() : q.get('bay') === 'farm' ? farmBay() : q.get('bay') === 'gothic' ? gothicBay() : q.get('bay') === 'carved' ? carvedBay() : q.get('bay') === 'glass' ? glassBay() : q.get('bay') === 'chapel' ? chapelBay() : q.get('bay') === 'church' ? churchBay() : q.get('bay') === 'curved' ? curvedBay() : sampleBay()
+scene.add(bay.toGroup({ ...finishes.materials, ...(inside ? roomFinishes() : q.get('bay') === 'library' ? libraryFinishes() : q.get('bay') === 'farm' ? farmFinishes() : q.get('bay') === 'glass' ? { picture: glassFinish(), dark: glassFinish(0x111111) } : ['chapel', 'church'].includes(q.get('bay')) ? chapelFinishes() : q.get('bay') === 'curved' ? curvedFinishes() : {}) }))
 if (inside) { sun.intensity = 0; scene.environmentIntensity = .4; for (const x of [-3, 3]) { const lamp = new THREE.PointLight(0xffdcae, 22, 0, 1.7); lamp.position.set(x, 4.6, 0); scene.add(lamp) } }
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(80, 80).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x8c8678 })); ground.receiveShadow = true; scene.add(ground)
 const eye = (q.get('eye') ?? (inside ? '-5.4,1.7,2.6' : q.get('bay') === 'library' ? '1.2,1.7,6.6' : q.get('bay') === 'carved' ? '-3,3,15' : q.get('bay') === 'glass' ? '1.2,3.4,11.5' : '-9,8,33')).split(',').map(Number), look = (q.get('look') ?? (inside ? '2.5,3.4,-1.2' : q.get('bay') === 'library' ? '0,1.6,0' : q.get('bay') === 'carved' ? '0,4.2,0' : q.get('bay') === 'glass' ? '0,3.2,0' : '1.5,9,0')).split(',').map(Number)

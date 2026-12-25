@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { Vector3 } from 'three'
 import { FacadeMesh, Frame, grow, openingOutline } from 'konstruktjs/facade'
 import * as G from 'konstruktjs/gothic'
-import { chapelBay, chapelFinishes } from '../demo/chapel.js'
+import { chapelBay, chapelFinishes, churchBay } from '../demo/chapel.js'
 
 const front = () => new Frame([0, 0], [8, 0]), close = (a, b, e = 1e-6) => assert.ok(Math.abs(a - b) < e, `${a} instead of ${b}`)
 const bodies = m => [m, ...[...m.shared.values()].map(s => s.mesh)]
@@ -77,3 +77,21 @@ test('the example uses every large part and has a finish for every zone', () => 
   const m = chapelBay(); sound(m); const known = new Set([...Object.keys(chapelFinishes()), 'stone', 'wood', 'plinth']); for (const b of bodies(m)) for (const z of b.zones.keys()) assert.ok(known.has(z), z)
   assert.ok(m.triangles < 1500000, m.triangles)
 })
+test('the lights of a rose stay inside it, apart from each other and turn into themselves', () => {
+  const area = p => p.reduce((s, a, i) => { const b = p[(i + 1) % p.length]; return s + (a[0] * b[1] - b[0] * a[1]) / 2 }, 0)
+  for (const petals of [6, 8, 12]) for (const o of [{ s: 4, y: 5, r: 2 }, { s: 4, y: 1, w: 6, h: 7, head: 'pointed' }, { s: 4, y: 1, w: 5, h: 5 }]) {
+    const m = new FacadeMesh(), { circle, lights } = G.roseWindow(m, front(), o, { petals }); sound(m); assert.ok(lights.length >= 1 + 3 * petals)
+    if (o.r) close(circle.r, 2); else assert.ok(circle.r > 2 && circle.r <= o.w / 2 + 1e-9)
+    let glass = 0; for (const l of lights) { assert.ok(area(l) > 0); glass += area(l) } const share = glass / (Math.PI * circle.r ** 2); assert.ok(share > .45 && share < .95, share)
+    // the plate keeps the stone between the lights: its front is the outline without them
+    const plate = new FacadeMesh(); G.roseWindow(plate, front(), o, { petals, ring: false }); assert.ok(plate.triangles > 200)
+    for (const [i, l] of lights.entries()) for (const p of l) for (const [j, k] of lights.entries()) if (i !== j) { let odd = false; k.forEach((a, n) => { const b = k[(n + 1) % k.length]; if ((a[1] > p[1]) !== (b[1] > p[1]) && p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0]) odd = !odd }); assert.ok(!odd, `${petals} ${i} ${j}`) }
+  }
+  assert.throws(() => G.roseWindow(new FacadeMesh(), front(), { s: 4, y: 5, r: 2 }, { petals: 3 }), RangeError)
+})
+test('a flying buttress reaches from the pier to the wall in either direction', () => {
+  for (const open of [false, true]) for (const [a, b] of [[[1, 6], [7, 9]], [[7, 6], [1, 9]]]) { const m = new FacadeMesh(); G.flyer(m, front(), a, b, { open }); sound(m); assert.ok(volume(m, 'stone') > 0); for (const s of [2, 4, 6]) { const v = []; for (const z of [m.zones.get('stone').position]) for (let i = 0; i < z.length; i += 3) if (Math.abs(z[i] - s) < .5) v.push(z[i + 1]); assert.ok(v.length) } if (!open) { const t = facing(m, 'stone'); assert.ok(t > 6 * .7 && t < 6 * 2.2, t) } const [x0, x1] = extent(m, 0), [y0] = extent(m, 1); assert.ok(x0 > .8 && x1 < 7.2); close(y0, 6 - 2.2, .01) }
+  assert.throws(() => G.flyer(new FacadeMesh(), front(), [0, 6], [5, 4]), RangeError)
+})
+test('steps before a door go down and grow outwards', () => { const m = new FacadeMesh(); G.perron(m, front(), 3, 5, .45); sound(m); const [a, b] = extent(m, 1), [c, d] = extent(m, 2); close(a, 0); close(b, .45); close(c, -.02); close(d, 3 * .34) })
+test('the church example has a finish for every zone', () => { const m = churchBay(); sound(m); const known = new Set([...Object.keys(chapelFinishes()), 'stone', 'wood', 'plinth']); for (const b of bodies(m)) for (const z of b.zones.keys()) assert.ok(known.has(z), z) })

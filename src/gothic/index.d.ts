@@ -57,6 +57,14 @@ export function portal(mesh: FacadeMesh, frame: Frame, opening: GothicOpening, o
 export function oriel(mesh: FacadeMesh, plan: Plan, y0: number, y1: number, options?: { corbel?: number; windows?: ((side: number, frame: Frame) => readonly ({ o: GothicOpening } & TraceryOptions)[]) | null; parapet?: number; zone?: Zone; reach?: number; crownOptions?: BattlementOptions }): void
 export function ogeeHood(mesh: FacadeMesh, frame: Frame, opening: GothicOpening, options?: { grow?: number; lift?: number; width?: number; depth?: number; crocket?: number; finial?: number; d?: number; zone?: Zone; field?: boolean; returns?: number; eye?: boolean; carving?: Zone }): void
 
+export interface Rose { circle: { s: number; y: number; r: number }; lights: [number, number][][] }
+/** Flamboyant rose in an opening, or in a circle { s, y, r } with its middle at y. `hub` is a share of the radius, `cusps` 0 to 1. */
+export function roseWindow(mesh: FacadeMesh, frame: Frame, opening: GothicOpening | { s: number; y: number; r: number }, options?: { petals?: number; hub?: number; bar?: number; depth?: number; d?: number; zone?: Zone; glass?: Zone; inside?: Zone | null; cusps?: number; ring?: boolean; detail?: number }): Rose
+/** Flying buttress in the plane of `frame`, from the pier up to the wall; both points lie on its upper edge. */
+export function flyer(mesh: FacadeMesh, frame: Frame, pier: FrontPoint, wall: FrontPoint, options?: { width?: number; drop?: number; crown?: number; zone?: Zone; coping?: number; open?: boolean; n?: number }): void
+/** Steps before a door, `y` is the top one. */
+export function perron(mesh: FacadeMesh, frame: Frame, s0: number, s1: number, y: number, options?: { count?: number; rise?: number; tread?: number; zone?: Zone }): void
+
 export function facing(x: number, z: number, nx: number, nz: number, half: number): Frame
 export function inward(plan: Plan): Frame[]
 export function tudorArch(half: number, rise: number, options?: { haunch?: number; n?: number }): [number, number][]
