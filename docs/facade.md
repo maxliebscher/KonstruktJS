@@ -162,6 +162,16 @@ F.chandelier(mesh, new Vector3(0, 3.6, 0), { rod: 1 })
 
 - `vault` is a flattened barrel with cross vaults over the windows. The shape it returns places everything that follows the curve: `vaultStrip`, `vaultOval`, `coffered` and, with a matrix, `onVault`.
 - `panelling`, `curtain`, `swag`, `chandelier` and `shadeLamp` need no vault.
+- `drapery` is the curtain for a close look: pleats at the heading that open into deep, uneven folds, with a woven border on its own zone, a fringe, a frill above the rod and a tie. Its U and V count metres along the cloth, on a border across and along it. `curtain` stays for cloth under an arch and for far views.
+- `bookRow` fills a shelf with single bound books, volumes of a work side by side. `bindingMaps` paints 32 bindings for them; the zone `pages` takes any plain paper.
+
+```js
+F.drapery(mesh, front, 0, .8, 0, 3, { border: .12, borderZone: 'braid', edges: ['right', 'hem'], tie: { y: 1.1, width: .3, side: 'left' } })
+F.bookRow(mesh, front, 1, 2.4, .9, { depth: .2, tidy: .7 })
+const binding = new MeshStandardMaterial(F.bindingMaps())
+```
+
+- `facade.html?bay=library` shows both.
 - Zones without a finish in `createFacadeFinishes` are `stucco`, `gilt`, `fresco`, `oak`, `drape`, `bronze`, `candle`, `flame` and `enamel`. Pass your own materials to `toGroup`, or name other zones in the options.
 - `demo/room.js` is a complete small room (`facade.html?bay=room`).
 
