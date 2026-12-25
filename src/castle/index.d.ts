@@ -38,6 +38,8 @@ export interface FacingOptions {
   openings?: Pick<WallOpening, 'u' | 'v' | 'w' | 'h'>[]
   inside?: (u: number, v: number) => boolean
   course?: [number, number]; length?: [number, number]; fill?: [number, number]; keep?: number; proud?: [number, number]
+  /** 0 keeps the courses straight, 1 lets them rise and sink and splits tall stones into two thin ones. */
+  rough?: number
   /** Linear RGB. */
   colors?: number[][]; seed?: number
 }

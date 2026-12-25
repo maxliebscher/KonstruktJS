@@ -57,9 +57,28 @@ test('the same seed repeats, another differs', () => {
   assert.deepEqual(make(4), make(4)); assert.notDeepEqual(make(4), make(5))
 })
 
+test('rough courses rise and sink, but openings and inside stay free', () => {
+  const hole = { u: 2, v: 1, w: 1, h: 1.2 }, build = rough => {
+    const rows = [], f = new class extends StoneFacing { stone(map, u, v, ...rest) { rows.push(v); return super.stone(map, u, v, ...rest) } }()
+    f.lay(planeMap([0, 0], [4, 0]), { v: [0, 3], openings: [hole], inside: (u, v) => v < 2.6, seed: 5, rough }); return { f, rows }
+  }
+  const straight = build(0), rough = build(1)
+  assert.ok(rough.f.count > straight.f.count * 1.1)
+  assert.equal(rough.f.count, rough.rows.length)
+  assert.notDeepEqual(rough.rows, straight.rows)
+  const map = planeMap([0, 0], [4, 0]), N = map.normal()
+  for (const [i, t] of triangles(rough.f.geometry()).entries()) {
+    const [x, y] = t.at
+    assert.ok(!(x > 1.53 && x < 2.47 && y > 1.06 && y < 2.14), `${x}, ${y}`)
+    assert.ok(y > -.05 && y < 2.65, String(y))
+    if (i % 3 === 2) assert.ok(t.face[0] * N[0] + t.face[2] * N[2] > 0, 'front ' + i)
+  }
+  assert.deepEqual(build(1).f.position, rough.f.position)
+})
+
 test('invalid sizes are refused', () => {
   const f = new StoneFacing(), map = planeMap([0, 0], [3, 0])
-  for (const o of [{}, { v: [0, NaN] }, { v: [0, 1], course: [0, 1] }, { v: [0, 1], length: [2, 1] }, { v: [0, 1], fill: [.5, 1.5] }, { v: [0, 1], keep: 2 }, { v: [0, 1], colors: [] }])
+  for (const o of [{}, { v: [0, NaN] }, { v: [0, 1], course: [0, 1] }, { v: [0, 1], length: [2, 1] }, { v: [0, 1], fill: [.5, 1.5] }, { v: [0, 1], keep: 2 }, { v: [0, 1], rough: 2 }, { v: [0, 1], rough: NaN }, { v: [0, 1], colors: [] }])
     assert.throws(() => f.lay(map, o), RangeError, JSON.stringify(o))
   assert.equal(f.count, 0)
 })

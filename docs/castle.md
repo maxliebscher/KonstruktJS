@@ -44,5 +44,6 @@ scene.add(new THREE.Mesh(f.geometry(), new THREE.MeshStandardMaterial({ vertexCo
 
 - Each stone is a low slab with broken corners and worn edges. The wall behind it is the mortar, so draw that too.
 - `course` and `length` are the sizes in metres, `fill` the share of a course that a stone takes up (above 1 they press together), `proud` how far it stands out. `keep` below 1 leaves gaps of bare mortar.
+- `rough` from 0 to 1 loosens the courses for slate and field stone: they rise and sink, tall stones are often split into two thin ones. The default 0 keeps them straight. With 1 there are about a third more stones.
 - Stones are cut at `openings`. `inside(u, v)` limits the field, for example below a gable.
 - A stone has 24 triangles. A square metre takes about 26 stones with the default sizes. Use it for walls within some 25 metres of the camera and leave the rest to the material.
