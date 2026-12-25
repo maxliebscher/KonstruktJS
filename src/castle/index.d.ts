@@ -3,10 +3,10 @@ import type { BufferGeometry, Group, Material, MeshStandardMaterial } from 'thre
 /** `[x, z]` in metres. */
 export type PlanPoint = readonly number[]
 export type GroundHeight = (x: number, z: number) => number
-export type CastleMaterial = 'stone' | 'rubble' | 'dressed' | 'core' | 'earth' | 'paving' | 'cobbles' | 'slate' | 'lead' | 'thatch' | 'plaster' | 'timber' | 'door' | 'glass' | 'void' | 'iron' | (string & {})
+export type CastleMaterial = 'stone' | 'brick' | 'tiles' | 'rubble' | 'dressed' | 'core' | 'earth' | 'paving' | 'cobbles' | 'slate' | 'lead' | 'thatch' | 'plaster' | 'timber' | 'door' | 'glass' | 'void' | 'iron' | (string & {})
 /** Wall coordinates: `u` along the wall, `v` height, `d` depth behind the face. */
 export interface WallMap { (u: number, v: number, d?: number): number[]; readonly length: number; readonly du: number; readonly slope: number; normal(u?: number): number[]; tangent(u?: number): number[] }
-export interface WallOpening { u: number; v: number; w: number; h: number; head?: 'flat' | 'round' | 'pointed'; depth?: number; back?: CastleMaterial | null; trim?: boolean; lights?: number; transom?: number; bars?: number; sill?: boolean }
+export interface WallOpening { u: number; v: number; w: number; h: number; head?: 'flat' | 'round' | 'pointed' | 'segment'; /** Of a segmental head. */ rise?: number; depth?: number; back?: CastleMaterial | null; trim?: boolean; lights?: number; transom?: number; bars?: number; sill?: boolean }
 export interface Parapet { breast: number; merlon: number }
 export const PARAPET: Parapet
 
@@ -93,10 +93,29 @@ export function earthwork(s: Stonework, options: { line: PlanPoint[]; ground: Gr
 export function stairs(s: Stonework, options: { a: readonly number[]; b: readonly number[]; width?: number; mat?: CastleMaterial; side?: CastleMaterial; down?: number; rise?: number }): unknown
 export function ridgedHouse(s: Stonework, options: Finish & { quad: PlanPoint[]; base: number; eaves: number; foot?: number; pitch?: number; openings?: Record<string | number, WallOpening[]>; overhang?: number; verge?: number; chimneys?: { at: number; w?: number; h?: number }[]; parapetGables?: boolean; battlement?: boolean; ground?: GroundHeight | null; quoin?: boolean; gableWall?: CastleMaterial; blind?: number[] }): unknown
 
+/** Lays one roof plane, for example `(corners, { seed }) => roof.plane(corners, { seed })` with a `TileRoof`. Without it the slope gets the material `tiles`. */
+export type TileLayer = (corners: number[][], options: { seed: number }) => unknown
+interface BrickParts { ground?: number | GroundHeight; height?: number; wall?: CastleMaterial; trim?: CastleMaterial; tiles?: TileLayer | null; seed?: number; /** How far the wall reaches below the ground. */ deep?: number }
+export interface TownWallOptions extends BrickParts {
+  /** The field lies on the left. */
+  line: PlanPoint[]
+  t?: number; bay?: number; foot?: CastleMaterial; floor?: CastleMaterial
+  parapet?: { t?: number; h?: number }
+  arch?: { w?: number; rise?: number; depth?: number; ring?: number; crown?: number } | false
+  buttress?: { w?: number; d?: number; every?: number; drop?: number } | false
+  /** Slits; `high` and `low` are the sills below the top. */
+  loops?: { w?: number; h?: number; high?: number; low?: number } | false
+  coping?: { rise?: number; over?: number } | false
+  plinth?: { h?: number; d?: number } | false
+}
+export function townWall(s: Stonework, options: TownWallOptions): { poly: number[][]; y: number[] }[]
+export function halfTower(s: Stonework, options: BrickParts & { c: PlanPoint; r?: number; /** Direction of the field in radians, 0 = +x, a quarter turn = +z. */ facing?: number; roof?: { rise?: number; over?: number; sides?: number } | false; rows?: number; slits?: number; lights?: number; bands?: boolean; door?: boolean }): { gun: number; top: number }
+
 /** Needs a browser canvas. */
 export function createCastleMaterials(): Record<string, MeshStandardMaterial>
 export interface BakedTexture { [map: string]: unknown }
 export function masonry(options?: { size?: number; metres?: number; course?: number[]; block?: number[]; joint?: number; wobble?: number; relief?: number; tones?: number[][]; mortar?: number[]; seed?: number }): BakedTexture
+export function brickwork(options?: { size?: number; length?: number; header?: number; course?: number; joint?: number; units?: number; tones?: number[][]; burnt?: number; mortar?: number[]; relief?: number; seed?: number }): BakedTexture
 export function slates(options?: Record<string, unknown>): BakedTexture
 export function boards(options?: Record<string, unknown>): BakedTexture
 export function lead(options?: Record<string, unknown>): BakedTexture

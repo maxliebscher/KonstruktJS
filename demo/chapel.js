@@ -8,7 +8,7 @@ export function chapelBay() {
   const door = { s: 5, y: 0, w: 3.4, h: 5, head: 'pointed', rise: 2.6 }, gable = [[0, 0], [10, 0], [10, top], [5, top + 5], [0, top]], rose = { s: 5, y: 8.4, w: 1.5, h: 2.7, head: 'pointed' }
   G.wall(m, south, 0, top, [door, rose], { outline: gable })
   const inner = G.portal(m, south, door, { orders: 3 }); m.face(south, openingOutline(inner), 'wood', { d: inner.d + .02 })
-  G.ogeeHood(m, south, door, { lift: 1.5, finial: 1.2 }); G.window(m, south, rose, { lights: 2 })
+  G.ogeeHood(m, south, door, { lift: 1.5, finial: 1.2, returns: .3 }); G.window(m, south, rose, { lights: 2 })
   G.rake(m, south, [0, top], [5, top + 5]); G.rake(m, south, [5, top + 5], [10, top])
   for (const s of [1.3, 8.7]) G.blindPanels(m, south, s - .75, s + .75, 1.4, 7.6, { count: 2 })
   const lights = [2.3, 6.7].map(s => ({ s, y: 2.2, w: 2.3, h: 5.2, head: 'pointed' }))
@@ -20,6 +20,8 @@ export function chapelBay() {
   // room behind the open west side: two fans of a vault and a truss
   const y = 4.6, crown = 8.4, V = (x, h, z) => new THREE.Vector3(x, h, z)
   for (const z of [-.4, -4.5]) for (const k of [0, 1]) { const f = z - k * 4.1, d = k ? 1 : -1; G.fan(m, V(4.6, y, f), Array.from({ length: 9 }, (_, i) => { const t = i / 8; return t < .5 ? V(4.6 - 4.6 * t * 2, crown, f + d * 2.05) : V(0, crown, f + d * 2.05 * (2 - 2 * t)) }), { rings: [.6, .85] }) }
+  for (const z of [-.4, -4.5, -8.6]) { m.lathe([4.6, .9, z], [[.13, 0], [.12, 3.4]], 'stone', { sides: 24 }); G.leafCapital(m, [4.6, 4.25, z], { radius: .12, height: .85, spread: 2.8 }) }
+  for (const z of [-2.45, -6.55]) G.boss(m, [0, crown, z], .3)
   G.timberTruss(m, new Frame([-5, -8.6], [5, -8.6]), 5, { half: 4.8, foot: 6.5, plate: top, ridge: top + 4.6 })
   // oriel and climbing balustrade beside the chapel
   const w = new Frame([8, -1], [13, -1]); G.wall(m, w, 0, 7.6, []); G.battlement(m, w, 0, 5, 7.6, { pierced: true })

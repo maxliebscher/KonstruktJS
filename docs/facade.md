@@ -60,6 +60,22 @@ F.ledge(mesh, gate, 0, gate.length, 8, F.profiles.cornice())
 const ashlar = F.createAshlar({ stone: '#cfbf9f', stones: [{ color: '#c79f63', share: .08 }], course: .4 })
 ```
 
+## Carved foliage and strapwork
+
+```js
+F.rinceau(mesh, front, .2, 5.8, 4.1, 4.7, { d: .08 })      // running scrolls on a frieze
+F.achievement(mesh, front, 3, 6.5, 2.6, 3)                 // coat of arms with a blank shield
+F.strapFrame(mesh, front, 1, 6.3, 1.5, 1.6)                // panel with an open ring for a relief or a portrait
+```
+
+- `leaf`, `vine` and `curl` are the pieces: a single leaf, a stem along any curve and a leafy scroll. `rinceau` and `spandrelLeaves` lay them out on a frieze and over a round arch.
+- `wreath`, `lobedShell` and `scales` are a leaf wreath, a half-round for gable steps and a pierced parapet field.
+- `strapFrame` leaves its ring open unless `field` names a zone. `oval` follows the proportions of the plate. Notches that would touch the ring are left out. They use the zone `sunk`, by default the dark `room`.
+- Leaves are instanced. A rinceau of 10 m has several hundred of them, so keep it for close views.
+- For the pointed leaves of Gothic work see `crockets` and `leafCapital` in `konstruktjs/gothic`.
+
+`/facade.html?bay=carved` shows all of them.
+
 ## Joinery
 
 Plain houses need timber windows, shutters and doors rather than stone lights. They fit the same openings.
@@ -106,6 +122,20 @@ F.piercedParapet(mesh, front, 0, 6, 9.7, { motif: 'star' })
 - `balcony` stands on scrolled consoles and carries a balustrade on three sides. `billets` lays a border of small staggered blocks along any path.
 - The curves `pointedArch`, `ogeeArch`, `trefoilArch`, `foil` and `starOutline` are exported for shapes of your own.
 
+## Worked arrises
+
+Cut stone is never sharp. `slab` works its edges: a number rounds them, a list `[inset, depth below the front]` gives any profile.
+
+```js
+const light = F.openingOutline({ s: 3, y: 1, w: 1.2, h: 3, head: 'pointed' })
+mesh.slab(front, [[0, 0], [6, 0], [6, 5], [0, 5]], -.3, 0, 'stone', { edge: .02, holes: [light], holeEdge: [[.08, 0], [.05, .02], [.02, .06], [0, .12]] })
+```
+
+- `edge` is for the outline, `holeEdge` for the holes, `backEdge` for the far side together with `back: true`. The openings keep their size, the arris is taken from the stone.
+- `grow` moves an outline out or in with mitred corners.
+- `turned: true` on `slab` and `loft` turns the courses, for pieces that are drawn lying on their side.
+- `hoodMould` ends in level returns with `returns: .3`.
+
 ## Whole Gothic buildings
 
 `konstruktjs/gothic` adds the larger parts. They draw into the same `FacadeMesh`. A plan is a list of `[x, z]`, south side first and then anticlockwise seen from above, so that every side looks outwards.
@@ -123,8 +153,11 @@ G.pinnacle(mesh, [-4, 9, 0], { size: .6, shaft: 1.6, spire: 2.6 })
 
 - `window` is a complete tracery window with order, sill and hood. `traceryWindow` leaves these out. `foils: 'packed'` fills the head with the largest foils that fit.
 - `battlement`, `crown` and `rake` are parapets along a front, round a plan and up a gable. `plinth` and `band` run round a plan.
-- `buttress` takes its stages as `[top height, projection]`. `pinnacle` is instanced, `crockets` and `leafFinial` stand alone.
-- `portal` sets a doorway back through moulded orders and returns the innermost opening. `ogeeHood`, `oriel` and `blindPanels` complete a front.
+- `buttress` takes its stages as `[top height, projection]`. `pinnacle` is instanced, `crockets`, `whorl` and `leafFinial` set curled leaves anywhere.
+- `stringProfile`, `copingProfile`, `labelProfile` and `bend` give moulded sections for `run` and `strip`.
+- `leafCapital` puts a foliated capital with a moulded abacus on any shaft; `boss` has two rounds of leaves of the same kind.
+- `carving` names a zone of its own for leaves, finials and capitals, so that no joints run across them.
+- `portal` sets a doorway back through moulded orders and returns the innermost opening. Each order has a shaft on a high foot, a leaf capital and a roll in the arch. `ogeeHood` can end in level `returns` and has an `eye` below its tip. `oriel` and `blindPanels` complete a front.
 - For rooms: `fan`, `rib` and `boss` build vaults, `timberTruss` an open roof, `tudorArch` with `archMoulding` a four-centred archway, `pierced` a balustrade that may climb. `inward` turns a plan into frames that look into the room.
 - Zones beyond the finishes of the facade module: `lead`, `glass`, `dark`, `vault`, `timber`.
 

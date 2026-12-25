@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Box3, MeshBasicMaterial, Vector3 } from 'three'
-import { TileRoof, tileKinds } from 'konstruktjs/roof'
+import { Box3, BufferAttribute, BufferGeometry, MeshBasicMaterial, Vector3 } from 'three'
+import { courses, TileRoof, tileKinds } from 'konstruktjs/roof'
 
 const slope = [[0, 3, 2], [6, 3, 2], [6, 6, -1], [0, 6, -1]]
 const plain = Object.fromEntries(['tile', 'slate', 'bed', 'mortar'].map(z => [z, new MeshBasicMaterial()]))
@@ -81,4 +81,16 @@ test('Pans and covers lie in straight files, also round an axis', () => {
     const low = new TileRoof({ detail: 'low' }); low.plane(slope, { kind })
     assert.ok(low.instances.get(kind).geometry.attributes.position.count < g.attributes.position.count * 0.6)
   }
+})
+test('Courses step a finished roof and keep its outline', () => {
+  const g = new BufferGeometry(), slope = Math.hypot(3, 3), n = Math.SQRT1_2
+  g.setAttribute('position', new BufferAttribute(new Float32Array([0, 0, 0, 4, 0, 0, 4, 3, -3, 0, 0, 0, 4, 3, -3, 0, 3, -3]), 3))
+  g.setAttribute('normal', new BufferAttribute(new Float32Array(Array(6).fill([0, n, n]).flat()), 3))
+  g.setAttribute('uv', new BufferAttribute(new Float32Array([0, 0, 4, 0, 4, slope, 0, 0, 4, slope, 0, slope]), 2))
+  const out = courses(g, .25, .01), box = q => new Box3().setFromBufferAttribute(q.getAttribute('position')), a = box(g), b = box(out), p = out.getAttribute('position'), off = []
+  assert.ok(a.min.distanceTo(b.min) < .02 && a.max.distanceTo(b.max) < .02)
+  for (let i = 0; i < p.count; i++) off.push(p.getY(i) * n + p.getZ(i) * n)
+  assert.ok(Math.min(...off) > -1e-6 && Math.max(...off) < .01 + 1e-6 && Math.max(...off) > .0099)
+  assert.equal(g.getAttribute('position').count, 6)
+  assert.throws(() => courses(g, 0), RangeError); g.deleteAttribute('uv'); assert.throws(() => courses(g, .25), TypeError)
 })

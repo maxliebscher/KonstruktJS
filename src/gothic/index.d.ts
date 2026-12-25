@@ -1,5 +1,5 @@
 import type { DataTexture, Vector3 } from 'three'
-import type { FacadeMesh, Frame } from '../facade/index.js'
+import type { Arris, FacadeMesh, Frame } from '../facade/index.js'
 
 type Zone = string
 /** Point on plan: x and z in metres. */
@@ -22,11 +22,11 @@ export function rect(x0: number, z0: number, x1: number, z1: number): [number, n
 export function ngon(cx: number, cz: number, half: number, n?: number, turn?: number): [number, number][]
 export function sides(plan: Plan): Frame[]
 export function offset(plan: Plan, d: number): [number, number][]
-export function prism(mesh: FacadeMesh, frame: Frame, s0: number, s1: number, profile: readonly FrontPoint[], zone?: Zone): void
+export function prism(mesh: FacadeMesh, frame: Frame, s0: number, s1: number, profile: readonly FrontPoint[], zone?: Zone, options?: { edge?: Arris }): void
 export function floor(mesh: FacadeMesh, plan: Plan, y: number, zone: Zone, options?: { up?: boolean; holes?: readonly Plan[] }): void
 export function wall(mesh: FacadeMesh, frame: Frame, y0: number, y1: number, openings?: readonly GothicOpening[], options?: { zone?: Zone; s0?: number; s1?: number; reveal?: number; outline?: readonly FrontPoint[]; d?: number; revealZone?: Zone }): void
 export function traceryWindow(mesh: FacadeMesh, frame: Frame, opening: GothicOpening, options?: TraceryOptions): WindowGrid
-export function window(mesh: FacadeMesh, frame: Frame, opening: GothicOpening, options?: TraceryOptions & { hood?: boolean; sill?: boolean; order?: boolean; label?: boolean }): WindowGrid
+export function window(mesh: FacadeMesh, frame: Frame, opening: GothicOpening, options?: TraceryOptions & { hood?: boolean; sill?: boolean; order?: boolean; label?: boolean; returns?: number }): WindowGrid
 export function labelMould(mesh: FacadeMesh, frame: Frame, opening: GothicOpening, options?: { zone?: Zone; width?: number; depth?: number; drop?: number }): void
 export function battlement(mesh: FacadeMesh, frame: Frame, s0: number, s1: number, y: number, options?: BattlementOptions): void
 export function crown(mesh: FacadeMesh, plan: Plan, y: number, options?: BattlementOptions & { profile?: readonly FrontPoint[] }): void
@@ -34,15 +34,28 @@ export function band(mesh: FacadeMesh, plan: Plan, y: number, options?: { depth?
 export function plinth(mesh: FacadeMesh, plan: Plan, y: number, options?: { depth?: number; height?: number; zone?: Zone; closed?: boolean }): void
 export function rake(mesh: FacadeMesh, frame: Frame, from: FrontPoint, to: FrontPoint, options?: { solid?: number; merlon?: number; pitch?: number; share?: number; thickness?: number; d?: number; zone?: Zone; back?: number }): void
 export function crockets(mesh: FacadeMesh, frame: Frame, curve: readonly FrontPoint[], options?: { size?: number; pitch?: number; d?: number; zone?: Zone; skip?: number; from?: number; to?: number }): void
+/** Points [x, y] of an arc, angles in degrees. */
+export function bend(x: number, y: number, r: number, from: number, to: number, n?: number): [number, number][]
+/** String course as [out, up]: hollow below, roll, weathered top. */
+export function stringProfile(depth?: number, options?: { hollow?: number; weather?: number }): [number, number][]
+export function copingProfile(thickness: number, height?: number, out?: number): [number, number][]
+/** Label over an arch or gable as [offset, depth] for `strip`, between the edges a and b and from the wall d0 out to d1. */
+export function labelProfile(a: number, b: number, d0: number, d1: number): [number, number][]
+/** Rings of a curled leaf, ready for `loft`: x along the edge it grows from, y away from it, z across. */
+export function leafRings(size?: number, options?: { across?: number; lobes?: number; width?: number }): Vector3[][]
+/** Foliated capital with two rounds of leaves. `position` is its foot, `spread` the width of the abacus in shaft radii; `sides` 0 makes the abacus round. */
+export function leafCapital(mesh: FacadeMesh, position: Position, options?: { radius?: number; height?: number; spread?: number; leaves?: number; sides?: number; turn?: number; zone?: Zone }): void
+export function crocketShape(mesh: FacadeMesh, size: number, zone: Zone): void
+export function whorl(mesh: FacadeMesh, position: Position, radius: number, size: number, count: number, zone: Zone, turn?: number, options?: { across?: number; lobes?: number; width?: number }): void
 export function leafFinial(mesh: FacadeMesh, position: Position, height: number, zone?: Zone): void
-export function pinnacle(mesh: FacadeMesh, position: Position, options?: { size?: number; shaft?: number; spire?: number; crocket?: number; rows?: number; turn?: number; zone?: Zone; panels?: boolean; sides?: number }): void
+export function pinnacle(mesh: FacadeMesh, position: Position, options?: { size?: number; shaft?: number; spire?: number; crocket?: number; rows?: number; turn?: number; zone?: Zone; carving?: Zone; panels?: boolean; sides?: number }): void
 /** `stages` lists [top height, projection] from the ground up. */
-export function buttress(mesh: FacadeMesh, frame: Frame, s: number, width: number, y0: number, stages: readonly FrontPoint[], options?: { zone?: Zone; slope?: number; back?: number; gablet?: boolean; flat?: boolean }): void
+export function buttress(mesh: FacadeMesh, frame: Frame, s: number, width: number, y0: number, stages: readonly FrontPoint[], options?: { zone?: Zone; slope?: number; back?: number; gablet?: boolean; flat?: boolean; carving?: Zone }): void
 export function blindPanels(mesh: FacadeMesh, frame: Frame, s0: number, s1: number, y0: number, y1: number, options?: { count?: number; bar?: number; depth?: number; zone?: Zone; head?: string; loops?: readonly number[]; loop?: { y: number; w: number; h: number; head?: string } | null; field?: Zone; d?: number; glass?: Zone }): void
 /** Returns the innermost opening and its depth `d`, ready for a door. */
-export function portal(mesh: FacadeMesh, frame: Frame, opening: GothicOpening, options?: { orders?: number; step?: number; depth?: number; zone?: Zone; shaft?: number }): GothicOpening & { d: number }
+export function portal(mesh: FacadeMesh, frame: Frame, opening: GothicOpening, options?: { orders?: number; step?: number; depth?: number; zone?: Zone; shaft?: number; foot?: number; carving?: Zone }): GothicOpening & { d: number }
 export function oriel(mesh: FacadeMesh, plan: Plan, y0: number, y1: number, options?: { corbel?: number; windows?: ((side: number, frame: Frame) => readonly ({ o: GothicOpening } & TraceryOptions)[]) | null; parapet?: number; zone?: Zone; reach?: number; crownOptions?: BattlementOptions }): void
-export function ogeeHood(mesh: FacadeMesh, frame: Frame, opening: GothicOpening, options?: { grow?: number; lift?: number; width?: number; depth?: number; crocket?: number; finial?: number; d?: number; zone?: Zone; field?: boolean }): void
+export function ogeeHood(mesh: FacadeMesh, frame: Frame, opening: GothicOpening, options?: { grow?: number; lift?: number; width?: number; depth?: number; crocket?: number; finial?: number; d?: number; zone?: Zone; field?: boolean; returns?: number; eye?: boolean; carving?: Zone }): void
 
 export function facing(x: number, z: number, nx: number, nz: number, half: number): Frame
 export function inward(plan: Plan): Frame[]

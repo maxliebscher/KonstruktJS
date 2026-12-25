@@ -2,14 +2,17 @@ import { Color, DataTexture, LinearFilter, LinearMipmapLinearFilter, MeshStandar
 import { plasterFinishes } from './finishes.js'
 import { ageTile, plasterAge, plasterTile, random } from './tiles.js'
 
-/** `high` marches relief and its shadows near the camera, `medium` keeps normals, joints and ageing, `low` is one small texture and a few operations. */
+/** `ultra` is for close views and renderings: twice the resolution and finer steps. `high` marches relief and its shadows near the camera, `medium` keeps normals, joints and ageing, `low` is one small texture and a few operations. */
 export const plasterDetail = {
+  ultra: { size: 2048, age: 2048, steps: 32, near: 12 },
   high: { size: 1024, age: 1024, steps: 10, near: 7 },
   medium: { size: 512, age: 512, steps: 0, near: 0 },
   low: { size: 256, age: 256, steps: 0, near: 0 }
 }
 /** Thickness of the lost render in metres. */
 export const lost = .016
+// Thickness of its finishing coat.
+const coat = '.004'
 const none = { cracks: 0, patches: 0, loss: 0, damp: 0, runoff: 0, soot: 0, fade: 0 }
 /** Ready mixtures of the ageing controls, each from 0 to 1. */
 export const plasterWeathering = {
@@ -62,7 +65,7 @@ const vertexBody = `#include <project_vertex>
 
 const fragmentHead = `#include <common>
 varying vec3 vPlWorld; varying vec3 vPlNormal; varying vec2 vPlWall;
-uniform sampler2D plTile, plAge, plSand; uniform vec4 plMeasure, plTurn, plAgeA, plAgeB, plAshlar, plBond; uniform vec3 plBase, plMasonColor, plMortar; uniform float plGround, plSpread, plVary, plPitch; uniform vec2 plRows;
+uniform sampler2D plTile, plAge, plSand; uniform vec4 plMeasure, plTurn, plAgeA, plAgeB, plAshlar, plBond; uniform vec3 plBase, plMasonColor, plMortar; uniform float plGround, plSpread, plVary, plPitch; uniform vec2 plRows, plRows2;
 vec2 plPx2;
 #ifdef PL_LOSS
 uniform sampler2D plMason; uniform vec4 plMasonSize;
@@ -92,23 +95,42 @@ varying vec4 vPlFace; varying vec3 vPlEdge; uniform float plSink;
 #endif
 #ifdef PL_LOSS
 vec2 plGx, plGy; // Fixed gradients: this is read inside branches and after parallax.
-float plLost( vec2 w ) { return textureGrad( plAge, w / ${ageTile.width}., plGx / ${ageTile.width}., plGy / ${ageTile.width}. ).g + ( textureGrad( plAge, w * 1.31 + .4, plGx * 1.31, plGy * 1.31 ).g - .5 ) * .035; }
+float plLost( vec2 w ) {
+  // Two layings of the pattern take turns over a wall, so that no gap comes back after a few metres.
+  vec2 o = plTurn.zw * 1.7, a = w / ${ageTile.width}. + o, b = vec2( -w.x * .83, w.y * .83 ) / ${ageTile.width}. + o.yx, gx = plGx / ${ageTile.width}., gy = plGy / ${ageTile.width}.;
+  float m = smoothstep( .3, .7, textureLod( plAge, w * .0371 + o, 0. ).a ), f = mix( textureGrad( plAge, a, gx, gy ).g, textureGrad( plAge, b, gx, gy ).g, m );
+  return ( f - .5 ) / sqrt( m * m + ( 1. - m ) * ( 1. - m ) ) + .5 + ( textureGrad( plAge, w * 1.31 + .4, plGx * 1.31, plGy * 1.31 ).g - .5 ) * .035; }
 // How much render is gone. Edges stay sharp up close and soften with distance.
-float plGone( vec2 w, float bias ) {
-  float f, cut = plAgeA.z * .42 + bias;
+// With coat = 1 it asks for the finishing coat alone, which breaks away wider than the render below it.
+float plGone( vec2 w, float bias, float coat ) {
+  float f, cut = plAgeA.z * .42 + bias; if ( plAgeA.z <= 0. ) return 0.;
+  coat *= .012 + .13 * smoothstep( .45, .85, textureGrad( plAge, w * .31 + plTurn.wz, plGx * .31, plGy * .31 ).a );
   #ifdef PL_FACE
   if ( vPlEdge.z < plSink ) {
     // Towards a corner both walls follow one pattern, so the gaps meet.
-    vec2 q = vPlFace.xy + w - vPlWall, d = max( vPlFace.zw + vec2( w.x - vPlWall.x, vPlWall.x - w.x ), 0. ); f = plLost( q );
-    if ( d.x < .3 ) f = mix( plLost( vec2( vPlEdge.x + d.x, q.y ) ), f, smoothstep( .06, .3, d.x ) );
-    if ( d.y < .3 ) f = mix( plLost( vec2( vPlEdge.y + d.y, q.y ) ), f, smoothstep( .06, .3, d.y ) );
+    vec2 q = vPlFace.xy + w - vPlWall, d = max( vPlFace.zw + vec2( w.x - vPlWall.x, vPlWall.x - w.x ), 0. ); f = plLost( q ); float wide = .16 + .7 * textureLod( plAge, q * .47, 0. ).a; // No straight line where that begins.
+    if ( d.x < wide ) f = mix( plLost( vec2( vPlEdge.x + d.x, q.y ) ), f, smoothstep( .02, wide, d.x ) );
+    if ( d.y < wide ) f = mix( plLost( vec2( vPlEdge.y + d.y, q.y ) ), f, smoothstep( .02, wide, d.y ) );
+    coat *= smoothstep( .02, .3, min( d.x, d.y ) );
   } else
   #endif
-  f = plLost( w );
-  float e = .006 + plPx * .1; return cut <= .001 ? 0. : smoothstep( cut + e, cut - e, f );
+  #ifdef PL_FACE
+    f = plLost( w + vPlFace.xy - vPlWall );
+  #else
+    f = plLost( w );
+  #endif
+  cut += coat; float e = .006 + plPx * .1; return cut <= .001 ? 0. : smoothstep( cut + e, cut - e, f );
 }
 float plBias;
+float plGone( vec2 w, float bias ) { return plGone( w, bias, 0. ); }
 #endif
+// Cracks and repairs: laid in two ways that take turns; both fade out where they change over.
+vec2 plOdd( vec2 w, out vec2 turn, out float full ) {
+  #ifdef PL_FACE
+    w += vPlFace.xy - vPlWall;
+  #endif
+  vec2 o = plTurn.zw * 1.7; float m = textureLod( plAge, w * .0413 + o.yx, 0. ).a - .5; full = smoothstep( .01, .06, abs( m ) ); turn = m < 0. ? vec2( 1. ) : vec2( -1., 1. ); return w * turn / ${ageTile.width}. + ( m < 0. ? o : o.yx );
+}
 // Height above the deepest point in metres.
 float plHeight( vec2 w ) {
   vec2 s = plMix < .5 ? plShiftA : plShiftB; float h = textureGrad( plTile, plInto( w ) + s, plDx, plDy ).b * plMeasure.z;
@@ -118,6 +140,10 @@ float plHeight( vec2 w ) {
   #ifdef PL_LOSS
     #if defined( PL_CORE )
       h = mix( h, plMeasure.z * .5 - plSink, plGone( w, plBias ) );
+    #else
+      h -= ${coat} * plGone( w, plBias, 1. );
+    #endif
+    #if defined( PL_CORE )
     #elif defined( PL_CUT )
       if ( vPlEdge.z >= plSink ) h -= ${lost} * plGone( w, plBias );
     #else
@@ -199,11 +225,12 @@ const fragmentBody = `#include <color_fragment>
   #endif
   vec3 c = diffuseColor.rgb; plRough = .93;
   c *= 1. + ( broad.a - .5 ) * .16 * plVary + ( mid.a - .5 ) * .1 * plVary + ( fine.a - .5 ) * .05 * plVary;
-  float keep = 1.;
+  float keep = 1.; // Cracks spare fresh repairs.
   #ifdef PL_PATCHES
   {
-    vec4 p = texture2D( plAge, w / ${ageTile.width}. ); float d = ( ( p.b - .5 ) * 2. - ( 1. - plAgeA.y ) * .85 ) * ${ageTile.patch}, m = smoothstep( -.002 - plPx, .002 + plPx, d ), rim = ( 1. - smoothstep( .002, .007 + plPx * 1.5, abs( d ) ) ) * smoothstep( .3, .7, fine.g );
-    float k = clamp( mid.g * 1.4 - .2 + ( broad.g - .5 ) * .6, 0., 1. ); plSlope *= 1. - .72 * m; hollow = mix( hollow, .5, m * .7 ); tone = mix( tone, 1., m * .6 ); c = mix( c, mix( c, plBase, .55 ) * ( .76 + .42 * k ), m * .85 ); c *= 1. - .3 * rim; keep -= .7 * m;
+    vec2 turn; float full; vec2 q = plOdd( w + ( vec2( fine.a, texture2D( plAge, w * .83 + .41 ).a ) - .5 ) * .028, turn, full ); vec4 p = textureGrad( plAge, q, dFdx( vPlWall ) / ${ageTile.width}., dFdy( vPlWall ) / ${ageTile.width}. ); float d = ( ( p.b - .5 ) * 2. - ( 1. - plAgeA.y ) * .85 ) * ${ageTile.patch} - .1 * ( 1. - full ), m = smoothstep( -.003 - plPx, .003 + plPx, d ), rim = ( 1. - smoothstep( .0008, .003 + plPx * 1.5, abs( d + .001 ) ) ) * smoothstep( .4, .8, texture2D( plAge, w * 1.9 ).a );
+    vec4 sweep = texture2D( plAge, vec2( w.x * 1.1 + w.y * .5, w.y * 2.3 - w.x * .5 ) );
+    float k = clamp( mid.g * 1.4 - .2 + ( broad.g - .5 ) * .6, 0., 1. ); plSlope *= 1. - .72 * m; plSlope += m * ( vec2( sweep.a, sweep.g ) - .5 ) * .07; hollow = mix( hollow, .5, m * .7 ); tone = mix( tone, 1., m * .6 ); c = mix( c, mix( c, plBase, .55 ) * ( .76 + .42 * k ), m * .85 ); c *= 1. - .22 * rim; keep -= .7 * m;
   }
   #endif
   #ifdef PL_ASHLAR
@@ -217,8 +244,13 @@ const fragmentBody = `#include <color_fragment>
   #endif
   #ifdef PL_CRACKS
   {
-    vec2 q = w + ( vec2( texture2D( plAge, w * .7 ).a, texture2D( plAge, w * .7 + .37 ).a ) - .5 ) * .03; float d = texture2D( plAge, q / ${ageTile.width}. ).r * ${ageTile.crack}, open = smoothstep( 1.02 - plAgeA.x, 1.12 - plAgeA.x, broad.g * .6 + mid.g * .5 + .12 ), wide = ( .0004 + .0011 * plAgeA.x * fine.a ) * open, soft = max( plPx * .8, .0005 ), line = open * ( 1. - smoothstep( wide, wide + soft, d ) ) * min( 1., wide * 2.6 / soft + .12 );
-    c *= 1. - .6 * line; c *= 1. - .1 * open * ( 1. - smoothstep( 0., .012, d ) );
+    vec2 q = w + ( vec2( texture2D( plAge, w * .7 ).a, texture2D( plAge, w * .7 + .37 ).a ) - .5 ) * .03; vec2 turn, gx = dFdx( vPlWall ) / ${ageTile.width}., gy = dFdy( vPlWall ) / ${ageTile.width}.; float full; vec2 at = plOdd( q, turn, full ); float px = plRows2.x, cell = px * ${ageTile.width}.;
+    float d = textureGrad( plAge, at, gx, gy ).r * ${ageTile.crack}, dx = textureGrad( plAge, at + vec2( px, 0. ), gx, gy ).r * ${ageTile.crack} - textureGrad( plAge, at - vec2( px, 0. ), gx, gy ).r * ${ageTile.crack}, dy = textureGrad( plAge, at + vec2( 0., px ), gx, gy ).r * ${ageTile.crack} - textureGrad( plAge, at - vec2( 0., px ), gx, gy ).r * ${ageTile.crack}; vec2 away = vec2( dx, dy ) * turn / ( 2. * cell );
+    d = mix( max( abs( dx ), abs( dy ) ) * .5, d, smoothstep( .45, .9, d / cell ) ) + ( texture2D( plAge, w * 7.3 ).a - .5 ) * .0007; // Between the samples the two sides tell where the line is.
+    float open = keep * full * smoothstep( 1.02 - plAgeA.x, 1.12 - plAgeA.x, broad.g * .6 + mid.g * .5 + .12 ), wide = ( .0003 + .0014 * plAgeA.x * fine.a * fine.a ) * open, soft = max( plPx * .8, .0005 ), line = open * ( 1. - smoothstep( wide, wide + soft, d ) ) * min( 1., wide * 2.6 / soft + .12 );
+    c *= 1. - .78 * line; c *= 1. - .1 * open * ( 1. - smoothstep( 0., .012, d ) );
+    // Broken lips turn away from the crack.
+    plSlope += away * open * .7 * smoothstep( wide + .003, wide, d ) * smoothstep( .003, .0008, plFine );
   }
   #endif
   #ifdef PL_SOOT
@@ -239,15 +271,15 @@ const fragmentBody = `#include <color_fragment>
       if ( vPlEdge.z < plSink ) plBare = 0.; // The wall behind shows through the gap.
     #endif
     float e = max( .0022, plPx ); vec2 g = vec2( plGone( w + vec2( e, 0. ), plBias ) - plGone( w - vec2( e, 0. ), plBias ), plGone( w + vec2( 0., e ), plBias ) - plGone( w - vec2( 0., e ), plBias ) ) / ( 2. * e );
-    vec4 m = texture2D( plMason, w / plMasonSize.xy ); float stone = smoothstep( .22, .5, m.b ), rim = plGone( w, plBias + .022 ) - plBare; float smear = smoothstep( .5, .85, fine.g * .75 + texture2D( plAge, w * 2.3 ).a * .4 ); vec3 wall = mix( plMortar, mix( plMasonColor * ( 1. + ( mid.a - .5 ) * .4 ), plMortar, .12 + .6 * smear ), stone ) * ( m.a + .5 ); 
-    // A thin rim of undercoat shows between finish and bare wall.
-    c = mix( c, plBase * .86 * tone, clamp( rim * 1.2, 0., 1. ) * .8 ); c = mix( c, wall * ( .86 + .3 * fine.a ), plBare ); plSlope = mix( plSlope, ( m.rg * 255. - 128. ) / 127. * plMasonSize.z, plBare ) - clamp( g * .016, -1.6, 1.6 ); hollow = mix( hollow, .5, plBare );
+    vec4 m = texture2D( plMason, w / plMasonSize.xy ); float stone = smoothstep( .22, .5, m.b ), rim = plGone( w, plBias, 1. ) * ( 1. - plBare ); vec2 lip = vec2( plGone( w + vec2( e, 0. ), plBias, 1. ) - plGone( w - vec2( e, 0. ), plBias, 1. ), plGone( w + vec2( 0., e ), plBias, 1. ) - plGone( w - vec2( 0., e ), plBias, 1. ) ) / ( 2. * e ); float smear = smoothstep( .5, .85, fine.g * .75 + texture2D( plAge, w * 2.3 ).a * .4 ); vec3 wall = mix( plMortar, mix( plMasonColor * ( 1. + ( mid.a - .5 ) * .4 ), plMortar, .12 + .6 * smear ), stone ) * ( m.a + .5 );
+    // The finishing coat breaks away first, so undercoat shows round the bare wall.
+    plSlope = mix( plSlope, plSlope * .5 + ( vec2( fine.a, mid.a ) - .5 ) * .2, rim ) - clamp( lip * ${coat}, -1.2, 1.2 ) * ( 1. - plBare ); c = mix( c, plBase * ( .72 + .3 * fine.a ) * ( 1. + ( texture2D( plAge, w * 3.1 ).a - .5 ) * .2 ), rim * .9 ); c = mix( c, wall * ( .86 + .3 * fine.a ), plBare ); plSlope = mix( plSlope, ( m.rg * 255. - 128. ) / 127. * plMasonSize.z, plBare ) - clamp( g * .016, -1.6, 1.6 ); hollow = mix( hollow, .5, plBare );
   }
   #endif
   #ifdef PL_DAMP
   {
-    float edge = plAgeB.w * ( .45 + 1.1 * texture2D( plAge, vec2( far_.x * .13, .31 ) ).a + .28 * mid.a + .12 * fine.a ), t = ( above ) / max( edge, .01 ), wet = smoothstep( 1.02, .8, t ), salt = smoothstep( .78, 1., t ) * smoothstep( 1.22, 1.02, t ) * ( .35 + .65 * fine.a ), moss = smoothstep( .32, 0., above ) * smoothstep( .35, .8, mid.g ) * plAgeB.w;
-    float strong = min( 1., plAgeB.w * 1.6 ); c *= mix( vec3( 1. ), vec3( .6, .57, .52 ), wet * strong ); c = mix( c, vec3( .74, .72, .67 ), salt * salt * .5 * strong * smoothstep( .35, .75, mid.g ) ); c = mix( c, vec3( .09, .1, .055 ), moss * .5 ); plRough -= .14 * wet * strong;
+    float edge = plAgeB.w * ( .45 + 1.1 * texture2D( plAge, vec2( far_.x * .13, .31 ) ).a + .28 * mid.a + .12 * fine.a ), t = ( above ) / max( edge, .01 ), wet = smoothstep( 1.02, .8, t ), salt = smoothstep( .78, 1., t ) * smoothstep( 1.22, 1.02, t ) * ( .2 + .8 * smoothstep( .35, .8, texture2D( plAge, w * 1.7 ).a ) ) * smoothstep( .3, .75, mid.a + ( fine.a - .5 ) * .5 ), moss = smoothstep( .32, 0., above ) * smoothstep( .35, .8, mid.g ) * plAgeB.w;
+    float strong = min( 1., plAgeB.w * 1.6 ); c *= mix( vec3( 1. ), vec3( .6, .57, .52 ), wet * strong ); c = mix( c, vec3( .74, .72, .67 ), salt * .34 * strong ); c = mix( c, vec3( .09, .1, .055 ), moss * .5 ); plRough -= .14 * wet * strong;
   }
   #endif
   // Splashed dirt along the foot of the wall.
@@ -276,7 +308,7 @@ function ashlarPlan(finish, change) {
 export function createPlaster({ finish = 'smooth', colour, base = 0xb5a78e, weathering = 'light', age = {}, seed = 1, detail = 'high', turn = 0, ashlar, masonry = 'brick', masonColour, mortarColour = 0xa89a84, ground = 0, groundAttribute = false, variation = 1, unit = 1, origin = [0, 0, 0], shared, ...options } = {}) {
   const F = plasterFinishes[finish], D = plasterDetail[detail]
   if (!Object.hasOwn(plasterFinishes, finish)) throw new RangeError('Unknown plaster finish: ' + finish)
-  if (!Object.hasOwn(plasterDetail, detail)) throw new RangeError('Choose the detail high, medium or low.')
+  if (!Object.hasOwn(plasterDetail, detail)) throw new RangeError('Choose the detail ultra, high, medium or low.')
   if (!Object.hasOwn(plasterWeathering, weathering)) throw new RangeError('Choose the weathering new, light, moderate or heavy.')
   if (!['brick', 'rubble'].includes(masonry)) throw new RangeError('Choose brick or rubble masonry.')
   if (!Number.isInteger(seed)) throw new TypeError('Expected an integer seed.')
@@ -286,7 +318,7 @@ export function createPlaster({ finish = 'smooth', colour, base = 0xb5a78e, weat
   const t = set.tile(F.tile, D.size), r = random(seed * 31 + 7), angle = turn * Math.PI / 180, on = new Set()
   const uniforms = {
     plTile: { value: t.texture }, plAge: { value: set.age(D.age) }, plSand: { value: set.sand() }, plMason: { value: null }, plMasonSize: { value: new Vector4(1, 1, 1, .01) },
-    plMeasure: { value: new Vector4(t.width, t.height, t.relief, t.slope) }, plRows: { value: new Vector2(t.rows || 1024, t.columns || 1024) }, plTurn: { value: new Vector4(Math.cos(angle), Math.sin(angle), r() * 9, r() * 9) }, plSpread: { value: t.spread }, plPitch: { value: t.pitch }, plVary: { value: variation },
+    plMeasure: { value: new Vector4(t.width, t.height, t.relief, t.slope) }, plRows: { value: new Vector2(t.rows || 1024, t.columns || 1024) }, plRows2: { value: new Vector2(1 / D.age, 0) }, plTurn: { value: new Vector4(Math.cos(angle), Math.sin(angle), r() * 9, r() * 9) }, plSpread: { value: t.spread }, plPitch: { value: t.pitch }, plVary: { value: variation },
     plAgeA: { value: new Vector4() }, plAgeB: { value: new Vector4() }, plBase: { value: new Color(base) }, plMasonColor: { value: new Color(masonColour ?? (masonry === 'brick' ? 0x8a5b48 : 0x8f8475)) }, plMortar: { value: new Color(mortarColour) },
     plAshlar: { value: new Vector4(1, 1, 0, 0) }, plBond: { value: new Vector4() }, plGround: { value: ground }, plOrigin: { value: new Vector3(...origin) }, plUnit: { value: 1 / unit }, plSink: { value: lost + (blocks?.depth ?? 0) }, plClear: { value: lost + (blocks?.depth ?? 0) + (blocks?.rise ?? 0) }
   }

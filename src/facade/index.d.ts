@@ -26,13 +26,17 @@ export class ArcFrame extends Frame {
   /** The line with a point at every cut of the curve. */
   split(line: readonly FrontPoint[], closed?: boolean): FrontPoint[]
 }
+/** The same outline moved out by c, in by a negative c, with mitred corners. */
+export function grow(outline: readonly FrontPoint[], c: number): [number, number][]
+/** Worked arris: the radius of a rounded one, or a profile as [inset, depth below the front], from the face to the side. */
+export type Arris = number | readonly (readonly [number, number])[]
 export class FacadeMesh {
   readonly triangles: number
   polygon(points: readonly Vector3[], zone: Zone, holes?: readonly (readonly Vector3[])[]): this
   face(frame: Frame, outline: readonly FrontPoint[], zone: Zone, options?: { d?: number; holes?: readonly (readonly FrontPoint[])[]; reveal?: number; revealZone?: Zone }): this
-  slab(frame: Frame, outline: readonly FrontPoint[], d0: number, d1: number, zone: Zone, options?: { holes?: readonly (readonly FrontPoint[])[]; back?: boolean }): this
+  slab(frame: Frame, outline: readonly FrontPoint[], d0: number, d1: number, zone: Zone, options?: { holes?: readonly (readonly FrontPoint[])[]; back?: boolean; edge?: Arris; holeEdge?: Arris; backEdge?: Arris; turned?: boolean }): this
   box(frame: Frame, s0: number, s1: number, y0: number, y1: number, d0: number, d1: number, zone: Zone): this
-  loft(rings: readonly (readonly Vector3[])[], zone: Zone, options?: { closed?: boolean; wrap?: boolean; crease?: number; caps?: boolean }): this
+  loft(rings: readonly (readonly Vector3[])[], zone: Zone, options?: { closed?: boolean; wrap?: boolean; crease?: number; caps?: boolean; turned?: boolean }): this
   /** Moulding along a plan line; profile rows are [out, up]. */
   run(line: readonly PlanPoint[], profile: readonly (readonly [number, number])[], zone: Zone, options?: { closed?: boolean; y?: number; caps?: boolean }): this
   /** Moulding along a curve on a front; profile rows are [offset, out]. */
@@ -88,7 +92,7 @@ export function hoodedDormer(mesh: FacadeMesh, frame: Frame, s: number, y: numbe
 export function chimney(mesh: FacadeMesh, position: Vector3, options?: { width?: number; depth?: number; height?: number; turn?: number; zone?: Zone; cap?: Zone; panels?: boolean }): void
 
 type GothicOpening = Omit<Opening, 'head'> & { head: GothicHead }
-export function hoodMould(mesh: FacadeMesh, frame: Frame, opening: GothicOpening, options?: Placed & { width?: number; depth?: number; gap?: number; drop?: number }): void
+export function hoodMould(mesh: FacadeMesh, frame: Frame, opening: GothicOpening, options?: Placed & { width?: number; depth?: number; gap?: number; drop?: number; returns?: number }): void
 /** `twist` is the height of one full turn of a rope moulding; 0 leaves the shaft plain. */
 export function colonnette(mesh: FacadeMesh, position: Vector3, options?: { height?: number; radius?: number; capital?: number; base?: number; leaves?: number; twist?: number; strands?: number; turn?: number; zone?: Zone; detail?: Detail }): void
 /** `spring`, `rise` and `top` are measured from y. Returns the outlines of all openings. */
@@ -114,6 +118,25 @@ export function ironGate(mesh: FacadeMesh, frame: Frame, s0: number, s1: number,
 
 /** Colours are sRGB hex values. */
 export function createFacadeFinishes(options?: { brick?: number; mortar?: number; stone?: number; plinth?: number; slate?: number; metal?: number; wood?: number; sash?: number; variation?: number; size?: number; seed?: number }): { materials: Record<string, MeshStandardMaterial>; dispose(): void }
+/** Carved leaf with a wavy edge, `length` long from (s, y) in direction `angle`; `lift` raises the tip. */
+export function leaf(mesh: FacadeMesh, frame: Frame, s: number, y: number, angle: number, length: number, options?: { d?: number; depth?: number; wide?: number; zone?: Zone; lift?: number }): void
+/** Stem along a curve with leaves on its sides. It ends in a scroll to the left (1), to the right (-1) or without one (0). */
+export function vine(mesh: FacadeMesh, frame: Frame, curve: readonly FrontPoint[], options?: { d?: number; depth?: number; size?: number; pitch?: number; width?: number; zone?: Zone; scroll?: -1 | 0 | 1; sides?: readonly number[]; spread?: number; fine?: number }): void
+/** Leafy scroll round a rosette. It starts at `angle` and turns to the left for `dir` 1. */
+export function curl(mesh: FacadeMesh, frame: Frame, cx: number, cy: number, r: number, angle?: number, dir?: 1 | -1, options?: { d?: number; depth?: number; turns?: number; size?: number; zone?: Zone }): void
+/** Running foliage between two heights, a scroll in every bay. `mirror` lets both halves run away from the middle. */
+export function rinceau(mesh: FacadeMesh, frame: Frame, s0: number, s1: number, y0: number, y1: number, options?: { d?: number; depth?: number; mirror?: boolean; zone?: Zone }): void
+/** Foliage in both corners over a round arch with middle `s`, springing line `y` and outer radius `radius`, in a field from s0 to s1 up to `top`. */
+export function spandrelLeaves(mesh: FacadeMesh, frame: Frame, s: number, y: number, radius: number, s0: number, s1: number, top: number, options?: { d?: number; depth?: number; low?: number; zone?: Zone }): void
+export function wreath(mesh: FacadeMesh, frame: Frame, cx: number, cy: number, r: number, options?: { d?: number; depth?: number; zone?: Zone }): void
+/** Half-round of raised loops round a palmette. */
+export function lobedShell(mesh: FacadeMesh, frame: Frame, s: number, y: number, r: number, options?: { lobes?: number; depth?: number; d?: number; ry?: number; zone?: Zone }): void
+/** Coat of arms as an ornament: blank shield, helmet, wings, leaves and a ribbon. */
+export function achievement(mesh: FacadeMesh, frame: Frame, cx: number, cy: number, w: number, h: number, options?: { d?: number; depth?: number; ribbon?: boolean; wings?: boolean; zone?: Zone }): void
+/** Pierced field of overlapping scales, for parapets. */
+export function scales(mesh: FacadeMesh, frame: Frame, s0: number, s1: number, y0: number, y1: number, options?: { d?: number; thickness?: number; cols?: number; rows?: number; zone?: Zone }): void
+/** Strapwork panel with a ring held by clasps, scrolls and a shell. `opening` is its share of the smaller side; `field` closes it. */
+export function strapFrame(mesh: FacadeMesh, frame: Frame, cx: number, cy: number, w: number, h: number, options?: { opening?: number; depth?: number; d?: number; zone?: Zone; sunk?: Zone; field?: Zone | null; crest?: boolean; foot?: boolean; oval?: boolean }): void
 /** Coursed ashlar computed in the shader, without repetition. `share` is the part of all blocks cut from another stone. Needs UVs in metres and `WebGLRenderer`. */
 export function createAshlar(options?: { stone?: number | string; stones?: readonly { color: number | string; share: number }[]; course?: number; length?: readonly [number, number]; joint?: number; variation?: number; relief?: number; roughness?: number; seed?: number }): MeshStandardMaterial
 /** Repeating colour, normal and roughness maps from one function; it returns [r, g, b, height in metres, roughness] with r, g, b from 0 to 255. */

@@ -1,5 +1,10 @@
 import type { BufferGeometry, Color, Group, Material, Matrix4, Vector3 } from 'three'
 
+/**
+ * Steps any roof into overlapping courses: cuts every triangle at multiples of `course` in its V coordinate, V being metres up the slope,
+ * and lifts the lower edge of each strip by `lift` metres. Curved roofs work too. Returns a new geometry; the lower side of the roof is not kept.
+ */
+export function courses(geometry: BufferGeometry, course: number, lift?: number): BufferGeometry
 export type RoofPoint = readonly [number, number, number] | readonly number[]
 export type TileKind = 'beaver' | 'diamond' | 'square' | 'roman' | 'hollow'
 export type RoofZone = 'tile' | 'slate' | 'bed' | 'mortar' | (string & {})
