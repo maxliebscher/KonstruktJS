@@ -13,17 +13,21 @@ export function noise3(x, y, z) {
  * Copy of `source` with everything removed where `keep(x, y, z)` is negative; the value is a distance in metres.
  * Walls (materials named in `walls`) get the thickness `thick`: a rough edge along the break and a rough back.
  */
-export function breakGroup(source, keep, { thick = .7, walls = /^(stone|brick|render|rubbed|plinth)/, core, ragged = 1 } = {}) {
+export function breakGroup(source, keep, options) { const steps = breakSteps(source, keep, options); let r; do r = steps.next(); while (!r.done); return r.value }
+
+/** The same as a generator that pauses every few hundred triangles, so that a page can draw in between. Its return value is the group. */
+export function* breakSteps(source, keep, { thick = .7, walls = /^(stone|brick|render|rubbed|plinth)/, core, ragged = 1 } = {}) {
   const out = new Group(), rough = [], normal = [], tex = [], d = p => keep(p[0], p[1], p[2]) + ragged * ((noise3(p[0] * .55, p[1] * .55, p[2] * .55) - .5) * 2.6 + (noise3(p[0] * 2.3, p[1] * 2.3, p[2] * 2.3) - .5) * .8)
   const push = (a, b, c, n) => { rough.push(...a, ...b, ...c); for (const p of [a, b, c]) { normal.push(...n); tex.push(...(Math.abs(n[1]) > .7 ? [p[0], p[2]] : Math.abs(n[0]) > .7 ? [p[2], p[1]] : [p[0], p[1]])) } }
   source.updateMatrixWorld(true); const base = source.matrixWorld.clone().invert()
-  source.traverse(o => {
-    if (!o.isMesh) return
+  const meshes = []; source.traverse(o => { if (o.isMesh) meshes.push(o) })
+  for (const o of meshes) {
+    yield
     const m = new Matrix4().multiplyMatrices(base, o.matrixWorld)
     if (o.isInstancedMesh) {
       const list = [], q = new Matrix4(), v = new Vector3(); if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere()
       for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, q); q.premultiply(m); v.copy(o.geometry.boundingSphere.center).applyMatrix4(q); if (d(v.toArray()) > .1) list.push(q.clone()) }
-      if (!list.length) return; const c = new InstancedMesh(o.geometry, o.material, list.length); list.forEach((k, i) => c.setMatrixAt(i, k)); c.name = o.name; c.castShadow = o.castShadow; c.receiveShadow = true; out.add(c); return
+      if (!list.length) continue; const c = new InstancedMesh(o.geometry, o.material, list.length); list.forEach((k, i) => c.setMatrixAt(i, k)); c.name = o.name; c.castShadow = o.castShadow; c.receiveShadow = true; out.add(c); continue
     }
     const g = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry).clone().applyMatrix4(m), names = Object.keys(g.attributes), at = names.map(n => g.attributes[n]), size = at.map(a => a.itemSize), P = names.indexOf('position'), N = names.indexOf('normal'), res = names.map(() => []), wall = walls.test(o.name || o.material.name), broken = new Set(), key = p => p.map(v => Math.round(v * 500)).join()
     const lerp = (a, b, t) => a.map((l, i) => l.map((v, j) => v + (b[i][j] - v) * t)), emit = (a, b, c) => { for (const q of [a, b, c]) q.forEach((l, i) => { for (const v of l) res[i].push(v) }) }
@@ -48,11 +52,11 @@ export function breakGroup(source, keep, { thick = .7, walls = /^(stone|brick|re
       }
     }
     const read = i => at.map((a, k) => Array.from({ length: size[k] }, (_, j) => a.array[i * size[k] + j]))
-    for (let i = 0; i < g.attributes.position.count; i += 3) tri(read(i), read(i + 1), read(i + 2), 0)
+    for (let i = 0; i < g.attributes.position.count; i += 3) { if (i % 600 === 0) yield; tri(read(i), read(i + 1), read(i + 2), 0) }
     if (!wall && broken.size) dropSlivers(res, size, P, broken, key)
-    if (!res[P].length) return
+    if (!res[P].length) continue
     const r = new BufferGeometry(); names.forEach((n, i) => r.setAttribute(n, new BufferAttribute(new Float32Array(res[i]), size[i]))); const c = new Mesh(r, o.material); c.name = o.name; c.castShadow = o.castShadow; c.receiveShadow = true; out.add(c)
-  })
+  }
   if (rough.length) { const r = new BufferGeometry(); r.setAttribute('position', new BufferAttribute(new Float32Array(rough), 3)); r.setAttribute('normal', new BufferAttribute(new Float32Array(normal), 3)); r.setAttribute('uv', new BufferAttribute(new Float32Array(tex), 2)); const c = new Mesh(r, core ?? new MeshStandardMaterial({ color: 0x9b8a70, roughness: 1, side: DoubleSide })); c.name = 'core'; c.castShadow = c.receiveShadow = true; out.add(c) }
   return out
 }

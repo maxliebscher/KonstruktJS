@@ -19,6 +19,7 @@ scene.add(debris(rubble, [-7, -6, 11, 8], [
 ```
 
 - **`breakGroup(source, keep, options)`** returns a new group and leaves the source untouched. Materials are shared. `keep(x, y, z)` works in the space of the source group.
+- **`breakSteps(source, keep, options)`** does the same as a generator with a pause every 200 triangles; its return value is the group. Run it in slices when a house is broken while the page is in use, and leave the source alone until it is done.
 - **Walls.** Meshes whose name matches `walls` are taken for the outer skin of a wall `thick` metres deep. They get a back and a rough edge in the material `core`. Set `core` to both sides. Keep thin ornament in meshes with other names, or it gets a core as well.
 - **Everything else** is cut only. Pieces under 3 m that the cut leaves hanging in the air are dropped. Instances stay or fall as a whole.
 - **`ragged`** scales the uneven edge, about 1.7 m up or down at 1. With 0 the cut follows `keep` exactly.
