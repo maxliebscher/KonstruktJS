@@ -404,3 +404,10 @@ createPumpingWheel({ radius: 2, ground: () => -2.4 }).set(hutRidge).group.clear(
 launder(facadeMesh, [[0, 3, -4], [0, 2.9, 0]], { fill: 0 }); waterFall(facadeMesh, [0, 3, 0], [0, 1], { to: 2 })
 // @ts-expect-error A log house has no flat roof.
 logHouse(facadeMesh, { roof: 'flat' })
+import { Sitework, concreteFrame, createSiteMaterials, derrick, heap as siteHeap, hoarding, poleScaffold } from 'konstruktjs/site'
+const siteYard = new Sitework({ seed: 4, lashings: false })
+const siteDecks: number[] = poleScaffold(siteYard, { to: 12, height: 8, ground: x => x * .02 })
+concreteFrame(siteYard, { to: 12, depth: 9, bays: 3, levels: [4, 7.5], done: bay => bay ? 1 : 2 })
+hoarding(siteYard, { to: 14, z: 4, gate: [5, 8] }); siteHeap(siteYard, { material: 'gravel', height: siteDecks[0] })
+const siteHook: number[] = derrick(siteYard, { load: true }).hook
+siteYard.toGroup({ ...createSiteMaterials(), gravel: createSiteMaterials().earth }).position.y = siteHook[1]

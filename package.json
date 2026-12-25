@@ -64,6 +64,10 @@
       "types": "./src/plaster/index.d.ts",
       "import": "./src/plaster/index.js"
     },
+    "./site": {
+      "types": "./src/site/index.d.ts",
+      "import": "./src/site/index.js"
+    },
     "./webgpu": {
       "types": "./src/terrain/webgpu.d.ts",
       "import": "./src/terrain/webgpu.js"
