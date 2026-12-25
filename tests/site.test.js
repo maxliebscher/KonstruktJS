@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Box3, DoubleSide, Matrix4, MeshBasicMaterial, Raycaster, Vector3 } from 'three'
-import { Sitework, billboard, boardStack, brickStack, concreteFrame, derrick, heap, hoarding, lumberStack, openShed, poleScaffold, siteTones } from '../src/site/index.js'
+import { Sitework, billboard, boardStack, brickStack, concreteFrame, derrick, gardenHut, heap, hoarding, lumberStack, openShed, poleScaffold, siteTones, wireFence } from '../src/site/index.js'
 
 const finish = new Proxy({}, { get: () => new MeshBasicMaterial({ side: DoubleSide }) }), front = new Proxy({}, { get: () => new MeshBasicMaterial() })
 const hits = (g, from, to) => { g.updateMatrixWorld(true); return new Raycaster(new Vector3(...from), new Vector3(...to).normalize()).intersectObject(g, true) }
@@ -85,4 +85,29 @@ test('light falls through a drying stack, its cover does not let rain in', () =>
 test('a panel is closed before its struts, and tones paint one plain geometry', () => {
   const s = new Sitework(); billboard(s, { width: 6, height: 2, up: 1.5, tint: [1, 0.5, 0.25] }); const g = s.toGroup(front); for (let x = 0.2; x < 6; x += 0.17) assert.ok(hits(g, [x, 2.61, 5], [0, 0, -1])[0].distance < 5.05); assert.equal(hits(g, [1.3, 0.8, 5], [0, 0, -1]).length, 0)
   const p = new Sitework().box('panel', 0, 0, 0, 1, 1, 1, { tint: [1, 0.5, 0.25] }).painted().attributes.color; [1, 0.5, 0.25].forEach((k, i) => assert.ok(Math.abs(p.array[i] - siteTones.panel[i] * k) < 1e-6)); assert.throws(() => new Sitework().box('unknown', 0, 0, 0, 1, 1, 1).painted())
+})
+test('huts and wire fences are finite, wound outwards, seeded and within their budgets', () => {
+  const huts = ['felt', 'boards', 'metal'].flatMap(roof => ['gable', 'lean'].map(form => [8000, 160, (s, detail) => gardenHut(s, { roof, form, pipe: true, detail })]))
+  for (const [full, low, part] of [...huts, [5000, 180, (s, detail) => wireFence(s, { to: 10, gate: [4, 5], detail })]]) for (const [detail, most] of [['full', full], ['low', low]]) {
+    const build = seed => { const s = new Sitework({ seed }); part(s, detail); return s }, a = build(3); sound(a); wound(a); assert.ok(count(a) <= most, `${count(a)} of ${most}`)
+    assert.deepEqual(a.painted().attributes.position.array, build(3).painted().attributes.position.array); assert.notDeepEqual(a.painted().attributes.color.array, build(4).painted().attributes.color.array)
+  }
+})
+test('a hut is closed all round and keeps the rain out', () => {
+  for (const detail of ['full', 'low']) for (const form of ['gable', 'lean']) for (const roof of ['felt', 'boards', 'metal']) {
+    const s = new Sitework({ seed: 7 }); gardenHut(s, { length: 3.6, depth: 2.8, form, roof, detail }); const g = s.toGroup(finish)
+    for (let x = -0.15; x < 3.8; x += 0.171) for (let z = 0.15; z > -3; z -= 0.173) assert.ok(down(g, x, z) > 2, `${detail} ${form} ${roof} roof at ${x}, ${z}`)
+    let open = 0, seen = 0; for (const [from, to] of [[[0, 0, 4], [0, 0, -1]], [[0, 0, -7], [0, 0, 1]]]) for (let x = 0.04; x < 3.6; x += 0.061) for (const y of [0.3, 1.2, 1.9]) { seen++; if (!(hits(g, [x, y, from[2]], to)[0]?.distance < 4.3)) open++ }
+    assert.ok(open / seen < 0.03, `${open} of ${seen}`)
+  }
+})
+test('a hut stands on sloping ground, its openings never meet and wrong measures are refused', () => {
+  const slope = x => x * 0.05, s = new Sitework({ seed: 2 }); gardenHut(s, { length: 4, ground: slope }); const g = s.toGroup(finish); for (const x of [0.4, 3.7]) assert.ok(hits(g, [x, slope(x) + 0.12, 3], [0, 0, -1])[0]?.distance < 3.2, `wall at ${x}`)
+  const iron = o => { const q = new Sitework({ seed: 2 }); gardenHut(q, o); return q.geometries().get('iron')?.index.count ?? 0 }; assert.equal(iron({ door: 0.5, window: 0.5 }), iron({ door: 0.5, window: false })); assert.equal(iron({ door: false, window: false }), 0)
+  for (const o of [{ length: 1 }, { eave: 1.5 }, { rise: 0 }, { form: 'dome' }, { roof: 'thatch' }, { board: NaN }]) assert.throws(() => gardenHut(new Sitework(), o), RangeError)
+  for (const o of [{}, { to: 0.2 }, { to: 5, mesh: 0.01 }, { to: 5, height: 0 }]) assert.throws(() => wireFence(new Sitework(), o), RangeError)
+})
+test('a wire fence is open at its gate, and its mesh stops at both edges', () => {
+  const s = new Sitework({ seed: 4 }); wireFence(s, { to: 10, gate: [4, 5.2], height: 1.2 }); const p = s.geometries().get('iron').attributes.position; let wires = 0
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i); wires++; assert.ok(x < 4.01 || x > 5.19, `wire at ${x}`); assert.ok(y > 0.03 && y < 1.2 && x > -0.01 && x < 10.01) } assert.ok(wires > 1000)
 })
