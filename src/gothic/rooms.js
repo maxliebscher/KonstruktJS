@@ -1,5 +1,5 @@
 // Gothic rooms: four-centred arches with clustered mouldings, fan and rib vaults, open timber roofs.
-import { Vector3 } from 'three'
+import { Matrix4, Vector3 } from 'three'
 import { Frame } from '../facade/mesh.js'
 import { arc } from '../facade/arches.js'
 import { openingOutline } from '../facade/ornament.js'
@@ -42,13 +42,14 @@ export function archMoulding(mesh, f, s, y, spring, curve, rolls, { zone = 'ston
 
 // A roll with a fillet on a web, hollows on both sides.
 const RIB = (h => [...h, ...h.map(([a, b]) => [-a, b]).reverse()])([[-.5, -.2], [-.5, .16], [-.46, .22], [-.36, .27], [-.24, .38], [-.17, .52], [-.24, .6], [-.28, .72], [-.24, .86], [-.14, .95], [-.07, .97], [-.07, 1.03]])
+const SLIM = RIB.filter((_, i) => [0, 2, 5, 7, 10, 13, 16, 18, 21, 23].includes(i)) // for ribs thinner than a hand
 /** Moulded rib along a 3D curve. `up` points from the web into the room. */
 export function rib(mesh, points, width, depth, zone, up) {
-  const n = points.length
+  const n = points.length, section = width < .07 ? SLIM : RIB
   mesh.loft(points.map((p, i) => {
     const t = points[Math.min(i + 1, n - 1)].clone().sub(points[Math.max(i - 1, 0)]).normalize(), u = (typeof up === 'function' ? up(p, i) : up).clone(); u.addScaledVector(t, -u.dot(t)).normalize()
     const s = t.clone().cross(u)
-    return RIB.map(([a, b]) => p.clone().addScaledVector(s, -a * width).addScaledVector(u, b * depth))
+    return section.map(([a, b]) => p.clone().addScaledVector(s, -a * width).addScaledVector(u, b * depth))
   }), zone, { crease: 40 })
 }
 /**
@@ -66,12 +67,14 @@ export function fan(mesh, foot, ends, { sweep = 80, steps = 18, web = 'vault', z
   return lines
 }
 /** Carved boss, seen from below. */
-export function boss(mesh, [x, y, z], r, zone = 'stone') {
+export const boss = (mesh, [x, y, z], r, zone = 'stone') => { mesh.repeat(`boss${r}${zone}`, m => bossShape(m, r, zone), new Matrix4().makeTranslation(x, y, z)) }
+function bossShape(mesh, r, zone) {
+  const x = 0, y = 0, z = 0, small = r < .13
   mesh.lathe([x, y, z], [[0, -r * .8], ...bend(0, -.52, .28, -80, 60, 8).map(([q, h]) => [q * r, h * r]), [r * .2, -r * .3], [r * .5, -r * .26], [r * .62, -r * .1], [r * .6, r * .05]], zone, { sides: 24, crease: 50 })
   // two rounds of leaves that hang from the web and curl up to the rim
   for (const [n, q, size, h, turn] of [[8, .3, .62, -.06, 0], [6, .1, .44, -.3, .3]]) for (let i = 0; i < n; i++) {
     const a = turn + i * tau / n, c = Math.cos(a), t = Math.sin(a), at = (u, v, w) => V(x + c * u - t * w, y + v, z + t * u + c * w)
-    mesh.loft(leafRings(size * r, { across: 14 }).map(o => o.map(p => at(q * r + p.y, h * r - p.x * .55, p.z))), zone, { closed: true, crease: 75, caps: true })
+    mesh.loft(leafRings(size * r, { across: small ? 8 : 14 }).filter((_, i, all) => !small || i % 2 === 0 || i === all.length - 1).map(o => o.map(p => at(q * r + p.y, h * r - p.x * .55, p.z))), zone, { closed: true, crease: 75, caps: true })
   }
 }
 
