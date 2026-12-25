@@ -52,6 +52,10 @@ test('leaves are solid, as high as asked and sit on the edge they grow from', ()
   const m = new FacadeMesh(); G.crocketShape(m, .5, 's'); sound(m); assert.ok(volume(m, 's') > 0); const [a, b] = extent(m, 1); assert.ok(a < 0 && a > -.15 && b > .42 && b < .56, `${a} ${b}`)
   const f = new FacadeMesh(); G.leafFinial(f, [0, 2, 0], 1, 's'); sound(f); assert.ok(volume(f, 's') > 0); const [c, d] = extent(f, 1); close(c, 2, .02); close(d, 3, .02)
 })
+test('a leaf capital ends at its height and is widest near the abacus, a boss hangs below its point', () => {
+  for (const sides of [0, 4, 8]) { const m = new FacadeMesh(); G.leafCapital(m, [0, 0, 0], { radius: .1, height: .5, sides, zone: 's' }); sound(m); assert.ok(volume(m, 's') > 0); const [a, b] = extent(m, 1), [c, d] = extent(m, 0); close(b, .5); assert.ok(a > -.05 && c < -.2 && d > .2 && d < .42, `${a} ${c} ${d}`) }
+  const m = new FacadeMesh(); G.boss(m, [0, 0, 0], .3, 's'); sound(m); assert.ok(volume(m, 's') > 0); const [a, b] = extent(m, 1); assert.ok(a > -.3 && a < -.2 && b < .15, `${a} ${b}`)
+})
 test('carving can have a finish of its own', () => {
   const m = new FacadeMesh(); G.pinnacle(m, [0, 0, 0], { zone: 'stone', carving: 'leaf' }); G.portal(m, front(), { s: 4, y: 0, w: 3, h: 5, head: 'pointed' }, { carving: 'leaf' }); sound(m); assert.ok(bodies(m).some(b => b.zones.has('leaf')) && bodies(m).some(b => b.zones.has('stone')))
 })

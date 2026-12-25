@@ -139,6 +139,7 @@ G.pinnacle(mesh, [-4, 9, 0], { size: .6, shaft: 1.6, spire: 2.6 })
 - `battlement`, `crown` and `rake` are parapets along a front, round a plan and up a gable. `plinth` and `band` run round a plan.
 - `buttress` takes its stages as `[top height, projection]`. `pinnacle` is instanced, `crockets`, `whorl` and `leafFinial` set curled leaves anywhere.
 - `stringProfile`, `copingProfile`, `labelProfile` and `bend` give moulded sections for `run` and `strip`.
+- `leafCapital` puts a foliated capital with a moulded abacus on any shaft; `boss` has two rounds of leaves of the same kind.
 - `carving` names a zone of its own for leaves, finials and capitals, so that no joints run across them.
 - `portal` sets a doorway back through moulded orders and returns the innermost opening. Each order has a shaft on a high foot, a leaf capital and a roll in the arch. `ogeeHood` can end in level `returns` and has an `eye` below its tip. `oriel` and `blindPanels` complete a front.
 - For rooms: `fan`, `rib` and `boss` build vaults, `timberTruss` an open roof, `tudorArch` with `archMoulding` a four-centred archway, `pierced` a balustrade that may climb. `inward` turns a plan into frames that look into the room.
