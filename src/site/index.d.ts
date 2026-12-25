@@ -42,6 +42,10 @@ export function openShed(s: Sitework, options?: { x?: number; y?: number; z?: nu
 export function lumberStack(s: Sitework, options?: { x?: number; y?: number; z?: number; length?: number; width?: number; layers?: number; board?: readonly [number, number]; sticker?: readonly [number, number]; cover?: boolean; leaning?: number; tint?: SiteTint; detail?: 'full' | 'low' }): number
 /** Plain painted panel on posts with struts behind. */
 export function billboard(s: Sitework, options?: { x?: number; y?: number; z?: number; width?: number; height?: number; up?: number; tint?: SiteTint; ground?: SiteGround; detail?: 'full' | 'low' }): void
+/** Boarded hut with a door and a window in its front. `door` and `window` are places along the front from 0 to 1, or false. `eave` is the lower edge of the roof at the wall. */
+export function gardenHut(s: Sitework, options?: { x?: number; y?: number; z?: number; length?: number; depth?: number; eave?: number; rise?: number; form?: 'gable' | 'lean'; roof?: 'felt' | 'boards' | 'metal'; door?: number | false; window?: number | false; overhang?: number; board?: number; tint?: SiteTint; trim?: SiteTint; pipe?: boolean; ground?: SiteGround; detail?: 'full' | 'low' }): void
+/** Round posts with woven wire along x. `mesh` is the width of a mesh, 0 leaves the straight wires only. */
+export function wireFence(s: Sitework, options: { from?: number; to: number; z?: number; height?: number; bay?: number; mesh?: number; gate?: readonly [number, number]; ground?: SiteGround; tint?: SiteTint; detail?: 'full' | 'low' }): void
 export function heap(s: Sitework, options?: { x?: number; z?: number; radius?: number; height?: number; material?: SiteMaterial; ground?: SiteGround; seed?: number }): void
 export function derrick(s: Sitework, options?: { x?: number; y?: number; z?: number; height?: number; jib?: number; turn?: number; hook?: number; guy?: number; load?: boolean }): { hook: number[] }
 /** Needs a browser canvas. */
