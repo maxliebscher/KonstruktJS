@@ -135,7 +135,7 @@ function sampler({ tile: t }) {
  * Real relief along edges, where a normal map would leave a ruler-straight outline: a strip of small triangles wraps each arris.
  * An edge is `{ path, a, b, start }`: points in 3D, the two outward normals (one, or one per point) and the place where the UVs of face a begin. `bevel` rounds the edge.
  */
-export function plasterEdges(plaster, edges, { width = .07, cell = { high: .008, medium: .012, low: .02 }[plaster.detail] ?? .008, bevel = .005, roughness = 1 } = {}) {
+export function plasterEdges(plaster, edges, { width = .07, cell = { ultra: .004, high: .008, medium: .012, low: .02 }[plaster.detail] ?? .008, bevel = .005, roughness = 1 } = {}) {
   if (!(width > 0) || !(cell > 0) || !(bevel >= 0)) throw new RangeError('Invalid edge measures.')
   const h = sampler(plaster), out = new Build(), low = plaster.tile.relief * .3, vec = p => p.isVector3 ? p.clone() : new Vector3(...p)
   for (const e of edges) {
@@ -204,15 +204,56 @@ function jambs(frame, holes, d0, d1) {
   return out.geometry()
 }
 
+/** Moves an outline sideways, to the left of its direction for a positive distance. Sharp corners are kept short. */
+function shifted(o, by, closed = true) {
+  const n = o.length, side = (p, q) => { const l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; return [-(q[1] - p[1]) / l, (q[0] - p[0]) / l] }
+  return o.map((p, i) => { const a = closed || i ? side(o[(i + n - 1) % n], p) : null, b = closed || i < n - 1 ? side(p, o[(i + 1) % n]) : null, u = a ?? b, v = b ?? a, k = by / Math.max(.35, 1 + u[0] * v[0] + u[1] * v[1]); return [p[0] + (u[0] + v[0]) * k, p[1] + (u[1] + v[1]) * k] })
+}
+/** The band round an opening as an outline for `createPlasterPanel`: down both sides and over the head, open at the sill. */
+export function openingBand(outline, width = .12) {
+  if (!(width > 0)) throw new RangeError('Invalid band width.')
+  const o = ccw(outline), low = Math.min(...o.map(p => p[1])), n = o.length, start = o.findIndex((p, i) => Math.abs(p[1] - low) < 1e-6 && Math.abs(o[(i + 1) % n][1] - low) < 1e-6), path = start < 0 ? o : [...o.slice(start + 1), ...o.slice(0, start + 1)]
+  return ccw([...path, ...shifted(path, -width, false).reverse()])
+}
+
+/**
+ * A sheet of render with real thickness and a rounded rim: bands round windows, infill between timbers, render that runs out against stone. Metres on the front.
+ * `thickness` is the height of its face above d, `rim` the width of the rounded edge, `swell` makes the middle fuller, `waver` lets the edge wander as by hand, `foot` is how deep the rim starts behind d.
+ */
+export function createPlasterPanel({ frame, outline, holes = [], plaster, d = 0, thickness = .012, rim = Math.min(.012, thickness), swell = 0, waver = 0, foot = .004, seed = 1 }) {
+  if (!(thickness > 0) || !(rim > 0) || !(swell >= 0) || !(waver >= 0) || !(foot >= 0)) throw new RangeError('Invalid panel measures.')
+  const r = random(seed * 71 + 5), out = new Build(), zero = frame.at(0, 0, 0), axis = frame.at(1, 0, 0).sub(zero), up = frame.at(0, 1, 0).sub(zero), front = frame.at(0, 0, 1).sub(zero), wave = Array.from({ length: 6 }, (_, i) => [2 ** (i / 1.6) * 5, r() * 9, r() * 9, .9 ** i])
+  // One wandering field for the whole panel, so neighbouring points move together and nothing crosses.
+  const stray = (x, y, k) => waver * wave.reduce((s, [f, a, b, w]) => s + w * Math.sin(f * (k ? x * .6 + y : x - y * .7) + (k ? a : b) + 1.7 * Math.sin(f * .6 * (k ? y : x) + b)), 0) / 2.4
+  // Coarse render keeps its grain on the rim.
+  const grain = plaster.tile.relief >= .003 ? sampler(plaster) : null, low = plaster.tile.relief * .45, fine = grain ? { ultra: .003, high: .005 }[plaster.detail] ?? .012 : waver ? .012 : 0
+  const loop = (o, hole) => { o = ccw(o); if (hole) o.reverse(); if (fine) { o = o.flatMap((p, i) => { const q = o[(i + 1) % o.length], m = Math.max(1, Math.round(Math.hypot(q[0] - p[0], q[1] - p[1]) / fine)); return Array.from({ length: m }, (_, k) => [p[0] + (q[0] - p[0]) * k / m, p[1] + (q[1] - p[1]) * k / m]) }).map(([x, y]) => [x + stray(x, y, 0), y + stray(x, y, 1)]) } return o }
+  const loops = [loop(outline), ...holes.map(h => loop(h, true))], inner = loops.map(o => shifted(o, rim)), lines = inner.flatMap(o => o.map((p, i) => [p, o[(i + 1) % o.length]])), steps = plaster.detail === 'low' ? 2 : 6
+  const inset = (x, y) => { let m = 1e9; for (const [p, q] of lines) { const a = q[0] - p[0], b = q[1] - p[1], t = clamp(((x - p[0]) * a + (y - p[1]) * b) / (a * a + b * b || 1)); m = Math.min(m, Math.hypot(x - p[0] - a * t, y - p[1] - b * t)) } return m }
+  const full = (x, y) => { if (!swell) return 0; const t = clamp(inset(x, y) / .16); return swell * t * (2 - t) }
+  const face = ShapeUtils.triangulateShape(inner[0].map(p => new Vector2(...p)), inner.slice(1).map(h => h.map(p => new Vector2(...p)))), all = inner.flat(), put = (list, n) => { const p = list.map(q => frame.at(q[0], q[1], d + q[2])); if (p[1].clone().sub(p[0]).cross(p[2].clone().sub(p[0])).dot(front) < 0) { p.reverse(); list = [...list].reverse(); n = [...n].reverse() } out.tri(p, n, list.map(q => [q[0], q[1]])) }
+  const tilt = ([x, y]) => { const e = .004; return front.clone().addScaledVector(axis, -(full(x + e, y) - full(x - e, y)) / (2 * e)).addScaledVector(up, -(full(x, y + e) - full(x, y - e)) / (2 * e)).normalize() }
+  for (const t of face) { const tri = ccw(t.map(i => all[i])), lay = p => [...p, thickness + full(...p)]
+    if (!swell) { put(tri.map(lay), [front, front, front]); continue }
+    // A full panel needs points inside: cut it along one grid for the whole front.
+    const b = box(tri), c = .03, own = [Object.assign(tri, { box: b })]
+    for (let j = Math.floor(b[1] / c); j * c < b[3]; j++) for (let i = Math.floor(b[0] / c); i * c < b[2]; i++) for (const poly of clip([[i * c, j * c], [i * c + c, j * c], [i * c + c, j * c + c], [i * c, j * c + c]], own, [])) for (let k = 1; k + 1 < poly.length; k++) { const p = [poly[0], poly[k], poly[k + 1]]; if (Math.abs(size(p)) > 1e-10) put(p.map(lay), p.map(tilt)) } }
+  const h = thickness + foot
+  loops.forEach((o, l) => { const m = o.length, away = inner[l].map((p, i) => { const a = o[i], x = a[0] - p[0], y = a[1] - p[1], s = Math.hypot(x, y) || 1; return axis.clone().multiplyScalar(x / s).addScaledVector(up, y / s) })
+    const ring = k => { const t = k / steps * Math.PI / 2; return o.map((p, i) => { const q = inner[l][i], c = 1 - Math.cos(t); return [p[0] + (q[0] - p[0]) * c, p[1] + (q[1] - p[1]) * c, h * Math.sin(t) - foot] }).map((q, i) => { const g = grain && k && k < steps ? (grain(q[0] + 2.3, q[1] + q[2]) - low) * Math.sin(2 * t) : 0, s = away[i]; return g ? [q[0] + s.dot(axis) * g * Math.cos(t), q[1] + s.dot(up) * g * Math.cos(t), q[2] + g * Math.sin(t)] : q }) }, bend = (i, k) => { const t = k / steps * Math.PI / 2; return away[i].clone().multiplyScalar(Math.cos(t) * h).addScaledVector(front, Math.sin(t) * rim).normalize() }
+    for (let k = 0; k < steps; k++) { const a = ring(k), b = ring(k + 1); for (let i = 0; i < m; i++) { const j = (i + 1) % m; put([a[i], a[j], b[j]], [bend(i, k), bend(j, k), bend(j, k + 1)]); put([a[i], b[j], b[i]], [bend(i, k), bend(j, k + 1), bend(i, k + 1)]) } } })
+  return skin(out.geometry(), plaster.plain, 'plaster-panel')
+}
+
 /** Tells each vertex its place on the front, for gaps that agree on faces, reveals, edges and the wall behind. */
 function place(geometry, frame, corners, side) {
-  const zero = frame.at(0, 0, 0), axis = frame.at(1, 0, 0).sub(zero), up = frame.at(0, 1, 0).sub(zero), front = frame.at(0, 0, 1).sub(zero), pos = geometry.attributes.position, n = pos.count, face = new Float32Array(n * 4), edge = new Float32Array(n * 3), p = new Vector3()
+  const zero = frame.at(0, 0, 0), axis = frame.at(1, 0, 0).sub(zero), up = frame.at(0, 1, 0).sub(zero), front = frame.at(0, 0, 1).sub(zero), pos = geometry.attributes.position, n = pos.count, face = new Float32Array(n * 4), edge = new Float32Array(n * 3), p = new Vector3(), away = zero.dot(axis) + zero.dot(front) * 1.37 + axis.x * 5.1 + axis.z * 8.3 // Fronts in one line go on with the pattern, others start elsewhere in it.
   const ends = corners.map(({ s, normal }) => { const c = frame.at(s, 0, 0), m = normal.isVector3 ? normal : new Vector3(...normal); return { s, key: c.x * .83 + c.z * .56, right: m.dot(axis) > 0, bend: Math.abs(m.dot(axis)) } }), left = ends.find(e => !e.right), right = ends.find(e => e.right)
   for (let i = 0; i < n; i++) {
     p.fromBufferAttribute(pos, i).sub(zero); let s = p.dot(axis), depth = -p.dot(front), round = null
     // The strip along a corner lies half on the neighbour.
     if (side) for (const e of ends) if (Math.abs(s - e.s) < .03 && depth > .001) { round = e; s = e.s + (e.right ? -1 : 1) * depth / e.bend; depth = 0 }
-    face.set([s, p.dot(up), left ? s - left.s : 1e3, right ? right.s - s : 1e3], i * 4); edge.set([left?.key ?? 0, right?.key ?? 0, depth], i * 3)
+    face.set([s + away, p.dot(up), left ? s - left.s : 1e3, right ? right.s - s : 1e3], i * 4); edge.set([left?.key ?? 0, right?.key ?? 0, depth], i * 3)
   }
   geometry.setAttribute('plasterFace', new BufferAttribute(face, 4)); geometry.setAttribute('plasterEdge', new BufferAttribute(edge, 3)); return geometry
 }

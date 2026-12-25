@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { CylinderGeometry, PerspectiveCamera, Vector3 } from 'three'
 import { Frame, openingOutline } from 'konstruktjs/facade'
-import { createPlaster, createPlasterSet, createPlasterWall, createSillStreaks, pickPlasters, plasterAge, plasterDetail, plasterEdges, plasterFinishes, plasterNames, plasterRelief, plasterTile, plasterWeathering, tileNames, wallUVs } from 'konstruktjs/plaster'
+import { createPlaster, createPlasterPanel, createPlasterSet, createPlasterWall, createSillStreaks, openingBand, pickPlasters, plasterAge, plasterDetail, plasterEdges, plasterFinishes, plasterNames, plasterRelief, plasterTile, plasterWeathering, tileNames, wallUVs } from 'konstruktjs/plaster'
 
 const set = createPlasterSet(), make = o => createPlaster({ detail: 'low', shared: set, ...o }), front = new Frame([0, 0], [4, 0]), rect = (w, h) => [[0, 0], [w, 0], [w, h], [0, h]], hole = openingOutline({ s: 1.7, y: 1, w: .9, h: 1.6 })
 const points = g => { const p = g.attributes.position, n = g.index?.count ?? p.count; return Array.from({ length: n }, (_, i) => new Vector3().fromBufferAttribute(p, g.index ? g.index.getX(i) : i)) }
@@ -84,6 +84,16 @@ test('A wall changes between near and far', () => {
   const wall = createPlasterWall({ frame: front, outline: rect(4, 3), holes: [hole], plaster: make({ finish: 'ashlar' }) }), camera = new PerspectiveCamera(), at = z => { camera.position.set(2, 1.6, z); camera.updateMatrixWorld(); wall.update(camera); return wall.group.children.filter(c => c.visible).map(c => c.name) }
   assert.deepEqual(at(3), ['near']); assert.deepEqual(at(40), ['far']); assert.ok(wall.triangles.near > wall.triangles.far * 5); wall.dispose()
 })
+test('Panels have a closed rim, real thickness and face outwards', () => {
+  const plaster = make({ finish: 'smooth' }), area = v => { let a = 0; for (let i = 0; i < v.length; i += 3) a += v[i + 1].clone().sub(v[i]).cross(v[i + 2].clone().sub(v[i])).z / 2; return a }
+  const open = v => { const seen = new Map(), key = p => p.toArray().map(x => Math.round(x * 1e5)).join(); for (let i = 0; i < v.length; i += 3) for (let k = 0; k < 3; k++) { const a = key(v[i + k]), b = key(v[i + (k + 1) % 3]); if (a !== b) seen.set([a, b].sort().join('|'), (seen.get([a, b].sort().join('|')) ?? 0) + 1) } return [...seen].filter(([, n]) => n === 1).map(([k]) => k) }
+  const flat = points(createPlasterPanel({ frame: front, outline: rect(2, 1), holes: [rect(.5, .5).map(([s, y]) => [s + .5, y + .25])], plaster, thickness: .02, foot: .004 }).geometry); near(area(flat), 1.75, 1e-6); near(Math.max(...flat.map(p => p.z)), .02); near(Math.min(...flat.map(p => p.z)), -.004)
+  // Only the foot of the rim is open.
+  for (const e of open(flat)) for (const p of e.split('|')) near(Number(p.split(',')[2]), -400)
+  const full = points(createPlasterPanel({ frame: front, outline: rect(1, 1), plaster, thickness: .02, swell: .01 }).geometry); near(area(full), 1, 1e-6); near(Math.max(...full.map(p => p.z)), .03, 1e-4)
+  const band = openingBand(hole, .1), ring = points(createPlasterPanel({ frame: front, outline: band, plaster }).geometry); near(area(ring), 2 * .1 * 1.6 + .1 * 1.1, 1e-6); assert.ok(ring.every(p => p.y > 1 - 1e-6 && !(p.x > 1.251 && p.x < 2.149 && p.y < 2.599)))
+  const loose = o => points(createPlasterPanel({ frame: front, outline: rect(1, 1), plaster: make({ finish: 'trowelThrown' }), waver: .006, ...o }).geometry); assert.ok(loose({}).every(p => p.toArray().every(Number.isFinite))); assert.deepEqual(loose({ seed: 2 }), loose({ seed: 2 })); assert.notDeepEqual(loose({ seed: 2 }), loose({ seed: 3 })); assert.throws(() => loose({ thickness: 0 }), RangeError); assert.throws(() => openingBand(hole, 0), RangeError)
+})
 test('Bent walls unroll without stretch', () => {
   const g = wallUVs(new CylinderGeometry(1.5, 1.5, 3, 32, 4, true)), p = g.attributes.position, uv = g.attributes.uv, a = new Vector3(), b = new Vector3()
   for (let i = 0; i < p.count; i += 3) for (let k = 0; k < 3; k++) { const m = i + k, n = i + (k + 1) % 3; near(a.fromBufferAttribute(p, m).distanceTo(b.fromBufferAttribute(p, n)), Math.hypot(uv.getX(m) - uv.getX(n), uv.getY(m) - uv.getY(n)), 1e-4); near(uv.getY(m), a.y, 1e-4) }
@@ -92,6 +102,6 @@ test('Streaks need one draw call', () => {
   const s = createSillStreaks([{ frame: front, s: 1, y: 1, w: 1 }, { frame: front, s: 3, y: 1, w: 1 }]); assert.equal(s.mesh.count, 2); assert.throws(() => createSillStreaks([], { strength: 3 }), RangeError)
 })
 test('Bad input is refused', () => {
-  assert.throws(() => make({ finish: 'stucco' }), RangeError); assert.throws(() => make({ detail: 'ultra' }), RangeError); assert.throws(() => make({ weathering: 'old' }), RangeError); assert.throws(() => make({ seed: .5 }), TypeError); assert.throws(() => make({ masonry: 'mud' }), RangeError); assert.throws(() => make({ finish: 'ashlar', ashlar: { course: .01 } }), RangeError)
-  assert.throws(() => plasterRelief({ frame: front, outline: rect(1, 1), plaster: make() }), RangeError); assert.throws(() => plasterTile('mud'), Error); assert.throws(() => pickPlasters({ year: 'old' }), TypeError); assert.ok(Object.keys(plasterDetail).length === 3)
+  assert.throws(() => make({ finish: 'stucco' }), RangeError); assert.throws(() => make({ detail: 'finest' }), RangeError); assert.throws(() => make({ weathering: 'old' }), RangeError); assert.throws(() => make({ seed: .5 }), TypeError); assert.throws(() => make({ masonry: 'mud' }), RangeError); assert.throws(() => make({ finish: 'ashlar', ashlar: { course: .01 } }), RangeError)
+  assert.throws(() => plasterRelief({ frame: front, outline: rect(1, 1), plaster: make() }), RangeError); assert.throws(() => plasterTile('mud'), Error); assert.throws(() => pickPlasters({ year: 'old' }), TypeError); assert.ok(Object.keys(plasterDetail).length === 4)
 })
