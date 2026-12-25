@@ -76,7 +76,10 @@ export function leafFinial(mesh, [x, y, z], h, zone = 'stone') {
  * `sides` 0 makes the abacus round. The position is the foot of the capital, `radius` that of the shaft.
  */
 export function leafCapital(mesh, [x, y, z], { radius = .1, height = radius * 4, spread = 2.4, leaves = 8, sides = 8, turn = 0, zone = 'stone' } = {}) {
-  const r = radius, h = height, w = r * spread, top = h * .74, bell = t => r + (w * .74 - r) * t ** 2.2, at = [x, y, z]
+  mesh.repeat(['capital', radius, height, spread, leaves, sides, zone].join(), m => capitalShape(m, radius, height, spread, leaves, sides, zone), new Matrix4().makeRotationY(turn).setPosition(x, y, z))
+}
+function capitalShape(mesh, radius, height, spread, leaves, sides, zone) {
+  const x = 0, y = 0, z = 0, turn = 0, r = radius, h = height, w = r * spread, top = h * .74, bell = t => r + (w * .74 - r) * t ** 2.2, at = [x, y, z]
   mesh.lathe(at, [[r, -h * .02], ...bend(r * 1.02, h * .025, h * .03, -80, 80, 7), [r, h * .06], ...Array.from({ length: 11 }, (_, i) => [bell(i / 10), h * (.08 + .66 * i / 10)])], zone, { sides: 32, crease: 45 })
   // moulded abacus: lip, hollow, roll
   const k = sides ? 1 / Math.cos(Math.PI / sides) : 1, e = h - top
