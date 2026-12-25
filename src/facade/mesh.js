@@ -103,12 +103,12 @@ export class FacadeMesh {
     return z
   }
 
-  tri(zone, p, n, t) {
+  tri(zone, p, n, t, shade = null) {
     const z = this.zone(zone), [su, sv] = this.shift ?? [0, 0]
-    if (this.tint && !z.color) z.color = new Array(z.position.length).fill(1)
+    if ((this.tint || shade) && !z.color) z.color = new Array(z.position.length).fill(1)
     for (let i = 0; i < 3; i++) {
       z.position.push(p[i].x, p[i].y, p[i].z); z.normal.push(n[i].x, n[i].y, n[i].z); z.uv.push(t[i][0] + su, t[i][1] + sv)
-      if (z.color) z.color.push(...(this.tint ?? [1, 1, 1]))
+      if (z.color) z.color.push(...(this.tint ?? [1, 1, 1]).map((c, k) => shade ? c * shade[i][k] : c))
     }
   }
 
