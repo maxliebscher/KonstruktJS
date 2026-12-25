@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { FacadeMesh, Frame, createFacadeFinishes, dentils } from 'konstruktjs/facade'
-import { carvedColumn, modillions, moulding, vaseBalustrade } from 'konstruktjs/classical'
+import { carvedColumn, modillions, moulding, rampBalustrade, sweep, vaseBalustrade } from 'konstruktjs/classical'
 
 /** A small made-up portico of Corinthian columns, an Ionic pair beside it and a stair with a climbing balustrade. */
 export function portico() {
@@ -19,7 +19,20 @@ export function portico() {
   // stair in front
   const n = 6; for (let i = 0; i < n; i++) m.box(new Frame([1.4 + i * .36, .6], [1.76 + i * .36, .6]), 0, .36, 0, 1 - i / n, 0, 1.9, 'plinth')
   const side = new Frame([1.4, 2.62], [3.56, 2.62]); vaseBalustrade(m, side, 0, 2.16, 1, { rise: -1, height: .9 }); m.slab(side, [[0, 0], [2.16, 0], [0, 1]], -.15, .15, 'plinth', { back: true })
-  return m
+  curvedFlight(m); return m
+}
+/** Quarter turn of six steps up to the left side of the portico. */
+function curvedFlight(m) {
+  const n = 6, h = 1 / n, inner = .8, outer = 2.2, at = (r, t, y) => { const a = Math.PI / 2 * t / n; return new THREE.Vector3(-4 - r * Math.cos(a), y, -r * Math.sin(a)) }
+  for (let i = 0; i < n; i++) {
+    const y = (i + 1) * h, a = at(outer, i, y), b = at(inner, i, y)
+    m.polygon([a, b, at(inner, i + 1, y), at(outer, i + 1, y)], 'stone'); m.polygon([at(outer, i, y - h), at(inner, i, y - h), b, a], 'stone')
+  }
+  for (const r of [inner, outer]) {
+    const line = Array.from({ length: 8 * n - 7 }, (_, i) => at(r, i / 8, (i / 8 + 1) * h)), foot = p => new THREE.Vector3(p.x, 0, p.z)
+    m.loft(line.map(p => r === outer ? [p, foot(p)] : [foot(p), p]), 'plinth')
+    sweep(m, line, [[.12, -.16], [.12, .06], [-.12, .06], [-.12, -.16]], 'stone'); rampBalustrade(m, line.map(p => p.clone().setY(p.y + .05)), { height: .9, cap: 'wood' })
+  }
 }
 const finishes = createFacadeFinishes({ stone: 0xcfc3a6 }).materials, carved = Object.assign(finishes.stone.clone(), { vertexColors: true, name: 'carved' }), scene = new THREE.Scene(), renderer = new THREE.WebGLRenderer({ antialias: true })
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.shadowMap.enabled = true; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .82; document.body.append(renderer.domElement)

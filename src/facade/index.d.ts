@@ -46,6 +46,8 @@ export class FacadeMesh {
   paint(tint: readonly [number, number, number] | null, shift: readonly [number, number] | null, build: (mesh: FacadeMesh) => void): this
   /** Builds a part once and draws it instanced at every matrix. */
   repeat(name: string, build: (mesh: FacadeMesh) => void, matrix: Matrix4): this
+  /** Turns all repeated parts into plain triangles. `repeat` does this for parts inside a part. */
+  bake(): this
   toGroup(materials: Readonly<Record<string, Material>>, options?: { name?: string; scale?: number }): Group
 }
 

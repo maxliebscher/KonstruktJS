@@ -168,7 +168,9 @@ export function pediment(mesh, frame, cx, y, w, h, { depth = .3, type = 'triangl
   const k = 1 - 1.6 * bar / w, inner = top.map(([s, q]) => [cx + (s - cx) * k, Math.max(y + bar * .9, y + (q - y) * (1 - bar * .8 / h))])
   mesh.slab(frame, type === 'triangle' ? inner : [[inner[0][0], y + bar * .5], ...inner, [inner.at(-1)[0], y + bar * .5]], back, back + depth * .25, field)
   const p = [[-bar * .12, back], [-bar * .12, back + depth], [0, back + depth], [bar * .45, back + depth * .9], [bar * .5, back + depth * .6], [bar, back + depth * .45], [bar, back]]
-  const halves = open ? [top.filter(q => q[0] >= cx + open / 2), top.filter(q => q[0] <= cx - open / 2)] : [top]
+  // an open pediment ends exactly at its gap, also where no corner of the outline lies there
+  const at = s => { const i = top.findIndex(([q], k) => k && (q - s) * (top[k - 1][0] - s) <= 0), [p0, y0] = top[i - 1], [p1, y1] = top[i]; return [s, y0 + (y1 - y0) * (s - p0) / (p1 - p0 || 1)] }
+  const halves = open ? [[...top.filter(q => q[0] > cx + open / 2 + 1e-6), at(cx + open / 2)], [at(cx - open / 2), ...top.filter(q => q[0] < cx - open / 2 - 1e-6)]] : [top]
   for (const q of halves) if (q.length > 1) mesh.strip(frame, q, p, zone, { crease: 40 })
 }
 

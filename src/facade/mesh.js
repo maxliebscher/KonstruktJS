@@ -1,5 +1,5 @@
 import {
-  BufferAttribute, BufferGeometry, Group, InstancedMesh, Matrix4, Mesh, ShapeUtils, Vector2, Vector3
+  BufferAttribute, BufferGeometry, Group, InstancedMesh, Matrix3, Matrix4, Mesh, ShapeUtils, Vector2, Vector3
 } from 'three'
 
 const v = (x, y, z) => new Vector3(x, y, z)
@@ -294,10 +294,28 @@ export class FacadeMesh {
     return this.loft(rings, zone, { wrap: full, crease })
   }
 
-  /** Builds a part once and places it many times. */
+  /** Turns all repeated parts into plain triangles of this mesh. */
+  bake() {
+    const p = v(), n = v(), normals = new Matrix3()
+    for (const { mesh: part, matrices } of this.shared.values()) for (const [name, from] of part.bake().zones) for (const m of matrices) {
+      const to = this.zone(name), turn = m.determinant() < 0 ? [0, 2, 1] : [0, 1, 2]
+      normals.getNormalMatrix(m)
+      if (from.color && !to.color) to.color = new Array(to.position.length).fill(1)
+      for (let i = 0; i < from.position.length; i += 9) for (const k of turn) {
+        const j = i + 3 * k, u = j / 3 * 2
+        p.fromArray(from.position, j).applyMatrix4(m); n.fromArray(from.normal, j).applyMatrix3(normals).normalize()
+        to.position.push(p.x, p.y, p.z); to.normal.push(n.x, n.y, n.z); to.uv.push(from.uv[u], from.uv[u + 1])
+        if (to.color) to.color.push(...(from.color ? from.color.slice(j, j + 3) : [1, 1, 1]))
+      }
+    }
+    this.shared.clear()
+    return this
+  }
+
+  /** Builds a part once and places it many times. Parts repeated inside it become part of its own triangles. */
   repeat(name, build, matrix) {
     let part = this.shared.get(name)
-    if (!part) { const mesh = new FacadeMesh(); build(mesh); this.shared.set(name, part = { mesh, matrices: [] }) }
+    if (!part) { const mesh = new FacadeMesh(); build(mesh); mesh.bake(); this.shared.set(name, part = { mesh, matrices: [] }) }
     part.matrices.push(matrix.clone())
     return this
   }

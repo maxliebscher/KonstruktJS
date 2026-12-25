@@ -19,7 +19,8 @@ scene.add(mesh.toGroup({ ...materials, carved }))
 - A full Corinthian capital has about 66,000 triangles and takes about a second to carve, once per size. `detail: 'low'` has 32,000 and is meant for more than ten metres.
 - `moulding` joins points by straight lines or by `recta`, `reversa`, `ovolo`, `cove` and `torus`. The result fits `run` and `ledge`. `atticBase`, `shaft` and `vaseProfile` are sections for `lathe`.
 - `vaseBalustrade` climbs with a stair when `rise` is set. The balusters stay upright on small wedges.
+- `rampBalustrade` follows any line of points in space: curved flights, winders, a bend round a landing. `cap` gives the handrail its own zone. `sweep` moves any upright section along such a line, for example the string of a stair.
 - `modillions` sets scrolled consoles below a cornice.
 - `Clay` is the kernel behind the capitals. Balls, tubes and own distance functions melt into each other and become one surface; `cut: true` carves. `mirror` and `fold` save work on symmetric forms.
 
-`/classical.html` shows a portico, an Ionic pair and a stair.
+`/classical.html` shows a portico, an Ionic pair, a stair and a curved flight.
