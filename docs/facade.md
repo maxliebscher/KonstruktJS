@@ -60,6 +60,22 @@ F.ledge(mesh, gate, 0, gate.length, 8, F.profiles.cornice())
 const ashlar = F.createAshlar({ stone: '#cfbf9f', stones: [{ color: '#c79f63', share: .08 }], course: .4 })
 ```
 
+## Carved foliage and strapwork
+
+```js
+F.rinceau(mesh, front, .2, 5.8, 4.1, 4.7, { d: .08 })      // running scrolls on a frieze
+F.achievement(mesh, front, 3, 6.5, 2.6, 3)                 // coat of arms with a blank shield
+F.strapFrame(mesh, front, 1, 6.3, 1.5, 1.6)                // panel with an open ring for a relief or a portrait
+```
+
+- `leaf`, `vine` and `curl` are the pieces: a single leaf, a stem along any curve and a leafy scroll. `rinceau` and `spandrelLeaves` lay them out on a frieze and over a round arch.
+- `wreath`, `lobedShell` and `scales` are a leaf wreath, a half-round for gable steps and a pierced parapet field.
+- `strapFrame` leaves its ring open unless `field` names a zone. `oval` follows the proportions of the plate. Notches that would touch the ring are left out. They use the zone `sunk`, by default the dark `room`.
+- Leaves are instanced. A rinceau of 10 m has several hundred of them, so keep it for close views.
+- For the pointed leaves of Gothic work see `crockets` and `leafCapital` in `konstruktjs/gothic`.
+
+`/facade.html?bay=carved` shows all of them.
+
 ## Joinery
 
 Plain houses need timber windows, shutters and doors rather than stone lights. They fit the same openings.

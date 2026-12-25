@@ -27,3 +27,15 @@ scene.add(roof.toGroup({ tile: plain(0xffffff), slate: plain(0xffffff), bed: pla
 - **Other hosts** · `roof.instances` lists geometry, matrices and colours by kind, `roof.surface(zone)` returns the closed surface below.
 
 Tiles at a hip or verge keep their full width. Cover the edge with `ridge` or a board.
+
+## Courses on a roof you already have
+
+`courses` steps a finished geometry into overlapping courses instead of laying single tiles. It suits large slate roofs, domes and roofs seen from the street: the texture shows the slates, the steps give the edge its shadow.
+
+```js
+import { courses } from 'konstruktjs/roof'
+
+roofMesh.geometry = courses(roofMesh.geometry, 1 / 9, .011) // courses of 11 cm, lifted by 11 mm
+```
+
+V has to count metres up the slope. `FacadeMesh` writes it that way for planes. Let the height of a course match the texture. Every course adds two to four triangles per strip, so keep the plain geometry for the distance.
