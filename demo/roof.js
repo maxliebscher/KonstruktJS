@@ -3,7 +3,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { courses, findValleys, TileRoof, valleyGutters } from 'konstruktjs/roof'
 
-/** A hipped house with a wing, a slate shed, a bell roof, a cone and two sheds under pans and covers. */
+/** A hipped house with a wing, a slate shed, a bell roof, a cone, two sheds under pans and covers, a shelter in cut slates. */
 export function sampleRoofs() {
   const roof = new TileRoof(), e = 3, t = 6.4
   // Main roof, 9 x 6 m with hips at both ends. A wing cuts into the front.
@@ -16,6 +16,9 @@ export function sampleRoofs() {
   roof.turned([[1.9, 0], [1.45, .5], [1.2, 1.2], [.95, 2], [.45, 2.8], [.05, 4.2]], { centre: [7.4, e, 0], sides: 8, ribs: true })
   roof.turned([[1.8, 0], [.05, 2.9]], { centre: [11.6, e, 0], seed: 8 })
   roof.plane([[-9.6, 1.9, 7.4], [-6.2, 1.9, 7.4], [-6.2, 3.1, 4.4], [-9.6, 3.1, 4.4]], { kind: 'roman', seed: 11 }); roof.plane([[4, 1.9, 7.4], [7.6, 1.9, 7.4], [7.6, 3.1, 4.4], [4, 3.1, 4.4]], { kind: 'hollow', seed: 12 })
+  // Hipped shelter in small slates, cut along the hips
+  const [a, b, c, d] = [[-1.7, 6.6], [1.7, 6.6], [1.7, 9.4], [-1.7, 9.4]].map(([x, z]) => [x, 1.9, z]), l = [-.5, 3.3, 8], r = [.5, 3.3, 8]
+  for (const [p, seed] of [[[d, c, r, l], 21], [[b, a, l, r], 22], [[c, b, r], 23], [[a, d, l], 24]]) roof.plane(p, { kind: 'square', size: .55, cut: true, seed })
   return roof
 }
 
@@ -35,6 +38,7 @@ const wall = new THREE.MeshStandardMaterial({ color: 0xcfc5b2, roughness: 0.95 }
 body(new THREE.BoxGeometry(8.4, 3, 5.4), 0, 1.5, 0); body(new THREE.BoxGeometry(2.7, 3, 2), 0, 1.5, 3.5); body(new THREE.BoxGeometry(3.9, 2.4, 4.4), -7.9, 1.2, 0)
 body(new THREE.CylinderGeometry(1.6, 1.6, 3, 8).rotateY(Math.PI / 8), 7.4, 1.5, 0); body(new THREE.CylinderGeometry(1.6, 1.6, 3, 40), 11.6, 1.5, 0)
 for (const x of [-7.9, 5.8]) body(new THREE.BoxGeometry(3, 1.85, 2.5), x, 0.925, 5.9)
+body(new THREE.BoxGeometry(3, 1.85, 2.4), 0, .925, 8)
 /** Shed whose two smooth planes are stepped into courses of slate afterwards. */
 const shed = new THREE.PlaneGeometry(3.4, 2.4); shed.setAttribute('uv', new THREE.BufferAttribute(shed.getAttribute('position').array.filter((_, i) => i % 3 < 2).map((v, i) => i % 2 ? v + 1.2 : v), 2))
 const sheet = Object.assign(document.createElement('canvas'), { width: 512, height: 512 }), ink = sheet.getContext('2d') // 8 slates of 25 cm by 12 courses of 16 cm
