@@ -21,6 +21,7 @@
   <a href="docs/facade.md">Facade ornament</a> ·
   <a href="docs/roof.md">Tiled roofs</a> ·
   <a href="docs/castle.md">Castle walls</a> ·
+  <a href="docs/site.md">Building sites</a> ·
   <a href="docs/ruin.md">Ruins</a> ·
   <a href="docs/loghouse.md">Log houses</a> ·
   <a href="docs/waterwheel.md">Water wheels</a> ·
