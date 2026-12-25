@@ -43,6 +43,8 @@ export function copingProfile(thickness: number, height?: number, out?: number):
 export function labelProfile(a: number, b: number, d0: number, d1: number): [number, number][]
 /** Rings of a curled leaf, ready for `loft`: x along the edge it grows from, y away from it, z across. */
 export function leafRings(size?: number, options?: { across?: number; lobes?: number; width?: number }): Vector3[][]
+/** Foliated capital with two rounds of leaves. `position` is its foot, `spread` the width of the abacus in shaft radii; `sides` 0 makes the abacus round. */
+export function leafCapital(mesh: FacadeMesh, position: Position, options?: { radius?: number; height?: number; spread?: number; leaves?: number; sides?: number; turn?: number; zone?: Zone }): void
 export function crocketShape(mesh: FacadeMesh, size: number, zone: Zone): void
 export function whorl(mesh: FacadeMesh, position: Position, radius: number, size: number, count: number, zone: Zone, turn?: number, options?: { across?: number; lobes?: number; width?: number }): void
 export function leafFinial(mesh: FacadeMesh, position: Position, height: number, zone?: Zone): void

@@ -71,3 +71,23 @@ export function leafFinial(mesh, [x, y, z], h, zone = 'stone') {
   mesh.lathe([x, y, z], neck.map(([r, t]) => [r * k, t * h]), zone, { sides: 20 })
   whorl(mesh, [x, y + h * .4, z], h * .02, h * .27, 4, zone); whorl(mesh, [x, y + h * .685, z], h * .015, h * .17, 4, zone, Math.PI / 4)
 }
+/**
+ * Foliated capital on a shaft: a bell with two rounds of leaves that grow up and curl outwards, under a moulded abacus.
+ * `sides` 0 makes the abacus round. The position is the foot of the capital, `radius` that of the shaft.
+ */
+export function leafCapital(mesh, [x, y, z], { radius = .1, height = radius * 4, spread = 2.4, leaves = 8, sides = 8, turn = 0, zone = 'stone' } = {}) {
+  const r = radius, h = height, w = r * spread, top = h * .74, bell = t => r + (w * .74 - r) * t ** 2.2, at = [x, y, z]
+  mesh.lathe(at, [[r, -h * .02], ...bend(r * 1.02, h * .025, h * .03, -80, 80, 7), [r, h * .06], ...Array.from({ length: 11 }, (_, i) => [bell(i / 10), h * (.08 + .66 * i / 10)])], zone, { sides: 32, crease: 45 })
+  // moulded abacus: lip, hollow, roll
+  const k = sides ? 1 / Math.cos(Math.PI / sides) : 1, e = h - top
+  mesh.lathe(at, [[w * .6, top - e * .06], [w * .76, top - e * .06], ...bend(w * .76, top + e * .08, e * .12, -80, 80, 6), [w * .76, top + e * .24], ...bend(w * .98, top + e * .24, w * .2, 180, 100, 5).map(([a, b]) => [a, top + e * .24 + (b - top - e * .24) * e * .28 / (w * .2)]), ...bend(w * .9, top + e * .7, e * .17, -80, 80, 7), [w * .9, h], [0, h]].map(([a, b]) => [a * k, b]), zone, { sides: sides || 32, turn: turn + (sides ? Math.PI / sides : 0), crease: sides ? 22 : 45 })
+  for (const [size, foot, shift, n] of [[h * .42, h * .06, 0, leaves], [h * .44, h * .32, .5, leaves]]) {
+    // without the creeping root, so that the leaf stands on the bell and only its head curls
+    const raw = leafRings(1, { across: 18 }).slice(12), base = raw[0].reduce((q, p) => q.add(p), new Vector3()).divideScalar(18), high = Math.max(...raw.flat().map(p => p.y)) - base.y
+    const k = size / high, wide = tau * (bell(foot / h + .25) + size * .1) / n / k * 1.02 / (2 * Math.max(...raw.flat().map(p => p.z)))
+    for (let i = 0; i < n; i++) {
+      const a = -turn + (i + shift) * tau / n, c = Math.cos(a), s = Math.sin(a)
+      carve(mesh, raw.map(o => o.map(p => { const v = (p.y - base.y) * k, out = bell(Math.min(1, Math.max(0, (foot + v - h * .08) / (h * .66)))) - (p.x - base.x) * k * .95 + size * .02, t = p.z * k * wide; return new Vector3(x + c * out + s * t, y + foot + v, z + s * out - c * t) })), zone)
+    }
+  }
+}

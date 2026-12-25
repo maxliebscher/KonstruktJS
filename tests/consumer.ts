@@ -352,7 +352,7 @@ createGateRig(wall)
 pivot.dispose();opening.dispose();shrine.dispose();post.dispose();arcade.dispose();flight.dispose();wall.dispose()
 model.dispose()
 finishes.dispose()
-import { armsPanel, crockets, fan, labelProfile, stringProfile, whorl, glassSheet, glaze, pinnacle, portal, rect, sides, window as traceryWindow } from 'konstruktjs/gothic'
+import { armsPanel, crockets, fan, labelProfile, leafCapital, stringProfile, whorl, glassSheet, glaze, pinnacle, portal, rect, sides, window as traceryWindow } from 'konstruktjs/gothic'
 import { FacadeMesh, Frame, grow, createFacadeFinishes, hoodMould, openingOutline, scrolledGable, tracery } from 'konstruktjs/facade'
 const facadeMesh = new FacadeMesh(), facadeFront = new Frame([0, 0], [6, 0])
 scrolledGable(facadeMesh, facadeFront, { s: 3, half: [[2, 0], [0, 3]], holes: [openingOutline({ s: 3, y: 1, w: .6, h: 1, head: 'round' })] })
@@ -364,7 +364,7 @@ const glassPictures = glassSheet({ arms: { w: .5, h: .8, paint: p => armsPanel(p
 glaze(facadeMesh, facadeFront, traceryWindow(facadeMesh, facadeFront, { s: 2, y: 1, w: 1, h: 2, head: 'pointed' }), glassPictures, ({ eye }) => eye === undefined ? 'arms' : null, { zone: 'picture' })
 facadeMesh.slab(facadeFront, grow([[0, 0], [2, 0], [2, 2], [0, 2]], -.1), 0, .2, 'stone', { edge: .02, holeEdge: [[.05, 0], [0, .05]], holes: [openingOutline({ s: 1, y: .5, w: .6, h: 1, head: 'pointed' })] })
 facadeMesh.run([[0, 0], [6, 0]], stringProfile(.2), 'stone', { y: 4 }).strip(facadeFront, [[0, 3], [3, 5], [6, 3]], labelProfile(-.05, .05, 0, .1), 'stone')
-whorl(facadeMesh, [0, 5, 0], .05, .2, 4, 'stone'); crockets(facadeMesh, facadeFront, [[0, 3], [3, 5]], { size: .2 })
+leafCapital(facadeMesh, [0, 3, 0], { radius: .1, sides: 8 }); whorl(facadeMesh, [0, 5, 0], .05, .2, 4, 'stone'); crockets(facadeMesh, facadeFront, [[0, 3], [3, 5]], { size: .2 })
 const doorDepth: number = portal(facadeMesh, facadeFront, { s: 3, y: 0, w: 3, h: 4, head: 'pointed' }).d
 facadeMesh.toGroup(createFacadeFinishes({ size: 64 }).materials, { scale: 1 })
 import { TileRoof, roofPalettes, tileKinds } from 'konstruktjs/roof'

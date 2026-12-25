@@ -20,6 +20,8 @@ export function chapelBay() {
   // room behind the open west side: two fans of a vault and a truss
   const y = 4.6, crown = 8.4, V = (x, h, z) => new THREE.Vector3(x, h, z)
   for (const z of [-.4, -4.5]) for (const k of [0, 1]) { const f = z - k * 4.1, d = k ? 1 : -1; G.fan(m, V(4.6, y, f), Array.from({ length: 9 }, (_, i) => { const t = i / 8; return t < .5 ? V(4.6 - 4.6 * t * 2, crown, f + d * 2.05) : V(0, crown, f + d * 2.05 * (2 - 2 * t)) }), { rings: [.6, .85] }) }
+  for (const z of [-.4, -4.5, -8.6]) { m.lathe([4.6, .9, z], [[.13, 0], [.12, 3.4]], 'stone', { sides: 24 }); G.leafCapital(m, [4.6, 4.25, z], { radius: .12, height: .85, spread: 2.8 }) }
+  for (const z of [-2.45, -6.55]) G.boss(m, [0, crown, z], .3)
   G.timberTruss(m, new Frame([-5, -8.6], [5, -8.6]), 5, { half: 4.8, foot: 6.5, plate: top, ridge: top + 4.6 })
   // oriel and climbing balustrade beside the chapel
   const w = new Frame([8, -1], [13, -1]); G.wall(m, w, 0, 7.6, []); G.battlement(m, w, 0, 5, 7.6, { pierced: true })
