@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Vector3 } from 'three'
-import { FacadeMesh, Frame } from 'konstruktjs/facade'
+import { FacadeMesh, Frame, grow, openingOutline } from 'konstruktjs/facade'
 import * as G from 'konstruktjs/gothic'
 import { chapelBay, chapelFinishes } from '../demo/chapel.js'
 
@@ -38,6 +38,26 @@ test('buttress steps back at every stage, a portal at every order', () => {
   const m = new FacadeMesh(); G.buttress(m, front(), 4, .8, 0, [[3, 1.2], [6, .6]]); sound(m); assert.ok(extent(m, 2)[1] < 1.35 && extent(m, 2)[1] >= 1.2)
   const p = G.portal(m, front(), { s: 4, y: 0, w: 4, h: 6, head: 'pointed' }, { orders: 4, step: .3, depth: .25 }); close(p.w, 4 - 8 * .3); close(p.d, -1); sound(m)
 })
+const volume = (m, zone) => { const p = m.zones.get(zone).position; let v = 0; for (let i = 0; i < p.length; i += 9) v += new Vector3(p[i], p[i + 1], p[i + 2]).dot(new Vector3(p[i + 3], p[i + 4], p[i + 5]).cross(new Vector3(p[i + 6], p[i + 7], p[i + 8]))) / 6; return v }
+test('a worked arris takes stone away and leaves the size and the opening as they are', () => {
+  const outline = [[0, 0], [4, 0], [4, 3], [0, 3]], holes = [openingOutline({ s: 2, y: .5, w: 1, h: 2, head: 'pointed' })], make = o => { const m = new FacadeMesh(); m.slab(front(), outline, 0, .3, 's', { back: true, holes, ...o }); sound(m); return m }
+  const plain = make({}), rounded = make({ edge: .05, holeEdge: [[.08, 0], [.03, .03], [0, .1]] }), both = make({ edge: .05, backEdge: .05 })
+  assert.ok(volume(plain, 's') > volume(rounded, 's') && volume(rounded, 's') > volume(plain, 's') * .94); assert.ok(volume(both, 's') < volume(plain, 's'))
+  for (const m of [rounded, both]) for (const axis of [0, 1, 2]) extent(m, axis).forEach((e, i) => close(e, extent(plain, axis)[i]))
+})
+test('an outline grows on every side', () => {
+  const xs = p => p.map(q => q[0]); for (const o of [[[0, 0], [2, 0], [2, 1], [0, 1]], [[0, 1], [2, 1], [2, 0], [0, 0]]]) { const g = grow(o, .1); close(Math.min(...xs(g)), -.1); close(Math.max(...xs(g)), 2.1) }
+})
+test('leaves are solid, as high as asked and sit on the edge they grow from', () => {
+  const m = new FacadeMesh(); G.crocketShape(m, .5, 's'); sound(m); assert.ok(volume(m, 's') > 0); const [a, b] = extent(m, 1); assert.ok(a < 0 && a > -.15 && b > .42 && b < .56, `${a} ${b}`)
+  const f = new FacadeMesh(); G.leafFinial(f, [0, 2, 0], 1, 's'); sound(f); assert.ok(volume(f, 's') > 0); const [c, d] = extent(f, 1); close(c, 2, .02); close(d, 3, .02)
+})
+test('carving can have a finish of its own', () => {
+  const m = new FacadeMesh(); G.pinnacle(m, [0, 0, 0], { zone: 'stone', carving: 'leaf' }); G.portal(m, front(), { s: 4, y: 0, w: 3, h: 5, head: 'pointed' }, { carving: 'leaf' }); sound(m); assert.ok(bodies(m).some(b => b.zones.has('leaf')) && bodies(m).some(b => b.zones.has('stone')))
+})
+test('string courses and labels start and end at the wall', () => {
+  const s = G.stringProfile(.2); close(s[0][0], 0); close(s.at(-1)[0], 0); close(Math.max(...s.map(p => p[0])), .2, .01); const l = G.labelProfile(-.05, .05, 0, .1); close(l[0][1], 0); close(l.at(-1)[1], 0); close(Math.max(...l.map(p => p[1])), .1, .005); for (const p of l) assert.ok(p[0] >= -.05 - 1e-9 && p[0] <= .05 + 1e-9)
+})
 test('a four-centred arch is symmetrical and rounder at the haunch than at the crown', () => {
   const p = G.tudorArch(2, 1.1); close(p[0][0], -2); close(p.at(-1)[0], 2); close(p[(p.length - 1) / 2][1], 1.1)
   p.forEach(([x, y], i) => { const q = p[p.length - 1 - i]; close(x, -q[0]); close(y, q[1]) }); for (let i = 1; i < p.length; i++) assert.ok(p[i][0] > p[i - 1][0])
@@ -49,5 +69,5 @@ test('the ribs of a fan start at the foot and arrive at their ends, the web face
 })
 test('the example uses every large part and has a finish for every zone', () => {
   const m = chapelBay(); sound(m); const known = new Set([...Object.keys(chapelFinishes()), 'stone', 'wood', 'plinth']); for (const b of bodies(m)) for (const z of b.zones.keys()) assert.ok(known.has(z), z)
-  assert.ok(m.triangles < 400000, m.triangles)
+  assert.ok(m.triangles < 1500000, m.triangles)
 })

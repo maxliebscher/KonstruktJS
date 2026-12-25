@@ -10,7 +10,7 @@ const check = (half, rise) => { if (!(half > 0 && rise > 0)) throw new RangeErro
  * Arch heads, listed from the left springing over the crown to the right one. The middle of the springing line is [0, 0].
  * Two-centred arch. A rise below half the span is drawn as a squeezed equilateral arch.
  */
-export function pointedArch(half, rise, n = 10) {
+export function pointedArch(half, rise, n = 20) {
   check(half, rise)
   const k = rise < half ? rise / half : 1, h = rise / k, r = (half * half + h * h) / (2 * half), c = r - half
   const left = arc(c, 0, r, Math.PI, Math.atan2(h, -c), n).map(([x, y]) => [x, y * k])
@@ -18,7 +18,7 @@ export function pointedArch(half, rise, n = 10) {
   return mirror(left)
 }
 /** Convex haunches that turn outwards into a drawn-up tip. `turn` is the height of the turn as a share of the rise. */
-export function ogeeArch(half, rise, { turn = .7, n = 10 } = {}) {
+export function ogeeArch(half, rise, { turn = .7, n = 20 } = {}) {
   check(half, rise)
   if (!(turn > .2 && turn < .95)) throw new RangeError('Set the turn between 0.2 and 0.95.')
   const tx = -half * (1 - turn), ty = rise * turn, dx = tx + half, r = (dx * dx + ty * ty) / (2 * dx), a = Math.PI - Math.atan2(ty, r - dx)
@@ -28,7 +28,7 @@ export function ogeeArch(half, rise, { turn = .7, n = 10 } = {}) {
   return mirror(low)
 }
 /** Two round side lobes and a pointed upper one. `cusp` is the reach of the cusps, `height` their level, both as shares. */
-export function trefoilArch(half, rise, { cusp = .5, height = .42, n = 7 } = {}) {
+export function trefoilArch(half, rise, { cusp = .5, height = .42, n = 12 } = {}) {
   check(half, rise)
   if (!(cusp > .2 && cusp < .9 && height > .1 && height < .8)) throw new RangeError('The cusps lie outside the arch.')
   const cx = -half * cusp, cy = rise * height
@@ -43,7 +43,7 @@ export function trefoilArch(half, rise, { cusp = .5, height = .42, n = 7 } = {})
   return mirror(left)
 }
 /** Closed outline of a trefoil, quatrefoil or cinquefoil. The lobes of radius `lobe` sit at `reach` from the centre. */
-export function foil(cx, cy, r, { count = 4, turn = Math.PI / 2, lobe = .5, n = 8 } = {}) {
+export function foil(cx, cy, r, { count = 4, turn = Math.PI / 2, lobe = .5, n = 12 } = {}) {
   const half = Math.PI / count, reach = r * (1 - lobe), q = r * lobe, off = reach * Math.sin(half)
   if (!(count >= 3) || q <= off) throw new RangeError('The lobes of the foil do not meet.')
   const a = Math.PI / 2 + half - Math.acos(off / q), out = []

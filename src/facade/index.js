@@ -1,4 +1,4 @@
-export { Frame, ArcFrame, FacadeMesh } from './mesh.js'
+export { Frame, ArcFrame, FacadeMesh, grow } from './mesh.js'
 export { arc, pointedArch, ogeeArch, trefoilArch, foil, starOutline } from './arches.js'
 export * from './ornament.js'
 export * from './interior.js'
