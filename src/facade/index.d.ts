@@ -42,6 +42,8 @@ export class FacadeMesh {
   /** Moulding along a curve on a front; profile rows are [offset, out]. */
   strip(frame: Frame, curve: readonly FrontPoint[], profile: readonly (readonly [number, number])[], zone: Zone, options?: { closed?: boolean; caps?: boolean; scale?: ((t: number) => number) | null; crease?: number }): this
   lathe(position: readonly [number, number, number] | number[], profile: readonly (readonly [number, number])[], zone: Zone, options?: { sides?: number; turn?: number; from?: number; to?: number; crease?: number }): this
+  /** Everything `build` adds gets the vertex colour `tint`, a factor on the colour of the material, and UVs moved by `shift` metres. The material needs `vertexColors`. */
+  paint(tint: readonly [number, number, number] | null, shift: readonly [number, number] | null, build: (mesh: FacadeMesh) => void): this
   /** Builds a part once and draws it instanced at every matrix. */
   repeat(name: string, build: (mesh: FacadeMesh) => void, matrix: Matrix4): this
   toGroup(materials: Readonly<Record<string, Material>>, options?: { name?: string; scale?: number }): Group
@@ -169,3 +171,20 @@ export function bindingPaint(options?: { seed?: number; gold?: number; leathers?
 export function swag(mesh: FacadeMesh, frame: Frame, a: FrontPoint, b: FrontPoint, options?: { sag?: number; height?: number; depth?: number; d?: number; zone?: Zone; folds?: number; n?: number }): void
 export function chandelier(mesh: FacadeMesh, position: Vector3, options?: { tiers?: readonly { r: number; y: number; arms: number; lights?: number }[]; height?: number; rod?: number; zone?: Zone; candle?: Zone; flame?: Zone; thickness?: number }): void
 export function shadeLamp(mesh: FacadeMesh, position: Vector3, options?: { radius?: number; cord?: number; zone?: Zone; flame?: Zone }): void
+
+/** One stone of a wall. `tone`, `warm` and `wild` are random numbers from 0 to 1, `size` is the width that the dressing may take. */
+export interface PlannedStone { outline: [number, number][]; course: number; joint: number; tone: number; warm: number; wild: number; size: number }
+export type StoneDressing = 'plain' | 'cushion' | 'boss'
+export interface StoneOpening { s: number; y: number; w: number; h: number; head?: 'flat' | 'round' | 'segment'; rise?: number }
+/** Stones of a coursed wall. `levels` are the bed joints from bottom to top, `planes` [ns, ny, c] keep what satisfies ns * s + ny * y <= c. */
+export function planCourses(options: { s0: number; s1: number; levels: readonly number[]; length?: number; bond?: number; vary?: number; joint?: number; openings?: readonly StoneOpening[]; planes?: readonly (readonly [number, number, number])[]; seed?: number }): PlannedStone[]
+/** Wedge stones round an arch with its centre at (s, y), angles in radians. `top` and `limit` end them level and upright. */
+export function planVoussoirs(options: { s?: number; y?: number; r0: number; r1: number; from?: number; to?: number; count?: number; joint?: number; top?: number; steep?: number; limit?: number; seed?: number }): PlannedStone[]
+/** Section of a dressed stone as [inset, depth below its highest point], from the face to the side. */
+export function dressing(kind: StoneDressing, stone?: Partial<Pick<PlannedStone, 'size' | 'wild'>>, options?: { edge?: number; bevel?: number; rise?: number; wide?: number }): [number, number][]
+/** Planes of a hipped stone. Points of the faces are [s, y, height above the margin]. */
+export function planHip(outline: readonly FrontPoint[], options?: { rise?: number; margin?: number; blunt?: number }): { base: [number, number][]; foot: [number, number][]; faces: [number, number, number][][] }
+/** The outline moved inwards, point for point. Edges that are used up shrink to a point. Null when nothing is left. */
+export function inset(outline: readonly FrontPoint[], distance: number): [number, number][] | null
+/** Builds planned stones from depth d0 to their highest point d1. Tones need a material with `vertexColors`. Returns the number of stones. */
+export function layStones(mesh: FacadeMesh, frame: Frame, stones: readonly PlannedStone[], options?: { d0?: number; d1?: number; dress?: StoneDressing | 'diamond'; zone?: Zone; tone?: number; warm?: number; uneven?: number; ground?: number; edge?: number; bevel?: number; rise?: number; wide?: number; margin?: number; blunt?: number }): number
