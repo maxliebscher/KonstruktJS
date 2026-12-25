@@ -133,6 +133,14 @@ export function coffered(mesh: FacadeMesh, shape: VaultShape, s: number, width: 
 export function onVault(shape: VaultShape, s: number, l: number, off?: number): Matrix4
 export function panelling(mesh: FacadeMesh, frame: Frame, s0: number, s1: number, y0: number, y1: number, options?: { cols?: number | readonly number[]; rows?: readonly number[]; d?: number; depth?: number; stile?: number; base?: number; cap?: number; zone?: Zone; field?: Zone }): void
 export function curtain(mesh: FacadeMesh, frame: Frame, s0: number, s1: number, y0: number, options?: { head?: (s: number) => number; folds?: number; depth?: number; d?: number; zone?: Zone; gather?: number; rows?: number }): void
+/** Curtain of heavy cloth: pleated heading, deep uneven folds, optional woven border and tie. */
+export function drapery(mesh: FacadeMesh, frame: Frame, s0: number, s1: number, y0: number, y1: number, options?: { folds?: number; depth?: number; d?: number; fullness?: number; zone?: Zone; border?: number; borderZone?: Zone; edges?: readonly ('left' | 'right' | 'hem')[]; tie?: { y: number; width: number; side?: 'left' | 'right' } | null; fringe?: number; fringeZone?: Zone; ruffle?: number; ruffleZone?: Zone; seed?: number; rows?: number; detail?: number }): FacadeMesh
+/** Row of bound books on a shelf at y. Returns the number of books. */
+export function bookRow(mesh: FacadeMesh, frame: Frame, s0: number, s1: number, y: number, options?: { height?: readonly [number, number]; thick?: readonly [number, number]; depth?: number; d?: number; sets?: number; space?: number; tidy?: number; seed?: number; zone?: Zone; pages?: Zone; bindings?: readonly number[] | null }): number
+/** Maps for the zone `binding`: parameters of a MeshStandardMaterial. */
+export function bindingMaps(options?: { size?: number; seed?: number; gold?: number; leathers?: readonly (readonly [number, number])[] }): ReturnType<typeof tileMaps>
+/** The paint behind `bindingMaps`, for `tileMaps` or `tileSteps`. */
+export function bindingPaint(options?: { seed?: number; gold?: number; leathers?: readonly (readonly [number, number])[] }): (u: number, v: number) => number[]
 export function swag(mesh: FacadeMesh, frame: Frame, a: FrontPoint, b: FrontPoint, options?: { sag?: number; height?: number; depth?: number; d?: number; zone?: Zone; folds?: number; n?: number }): void
 export function chandelier(mesh: FacadeMesh, position: Vector3, options?: { tiers?: readonly { r: number; y: number; arms: number; lights?: number }[]; height?: number; rod?: number; zone?: Zone; candle?: Zone; flame?: Zone; thickness?: number }): void
 export function shadeLamp(mesh: FacadeMesh, position: Vector3, options?: { radius?: number; cord?: number; zone?: Zone; flame?: Zone }): void
