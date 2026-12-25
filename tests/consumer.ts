@@ -428,3 +428,11 @@ const laidStones: number = layStones(facadeMesh, facadeFront, [...plannedStones,
 void laidStones
 // @ts-expect-error Dressings are checked.
 layStones(facadeMesh, facadeFront, plannedStones, { dress: 'rubble' })
+import { Clay, carvedColumn, moulding, vaseBalustrade } from 'konstruktjs/classical'
+facadeMesh.run([[0, 0], [2, 0]], moulding([0, 0], ['recta', .2, .3], [0, .32]), 'stone')
+carvedColumn(facadeMesh, { x: 0, y: 0, z: 0 }, { order: 'ionic', detail: 'low' })
+vaseBalustrade(facadeMesh, facadeFront, 0, 2, 0, { rise: .6 })
+const carvedPoints: number = new Clay().ball([0, 0, 0], .1).mesh([-.2, -.2, -.2], [.2, .2, .2], .02).position.length
+void carvedPoints
+// @ts-expect-error The orders are checked.
+carvedColumn(facadeMesh, { x: 0, y: 0, z: 0 }, { order: 'doric' })
