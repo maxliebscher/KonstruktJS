@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Box3, DoubleSide, Matrix4, MeshBasicMaterial, Raycaster, Vector3 } from 'three'
-import { Sitework, boardStack, brickStack, concreteFrame, derrick, heap, hoarding, poleScaffold } from '../src/site/index.js'
+import { Sitework, billboard, boardStack, brickStack, concreteFrame, derrick, heap, hoarding, lumberStack, openShed, poleScaffold, siteTones } from '../src/site/index.js'
 
 const finish = new Proxy({}, { get: () => new MeshBasicMaterial({ side: DoubleSide }) }), front = new Proxy({}, { get: () => new MeshBasicMaterial() })
 const hits = (g, from, to) => { g.updateMatrixWorld(true); return new Raycaster(new Vector3(...from), new Vector3(...to).normalize()).intersectObject(g, true) }
@@ -54,4 +54,35 @@ test('frames move parts and distant scaffolds are cheaper', () => {
   const s = new Sitework().at(new Matrix4().makeTranslation(50, 2, 0)); boardStack(s); const box = new Box3().setFromObject(s.toGroup(finish)); assert.ok(box.min.x > 47 && box.min.y >= 1.99)
   const near = new Sitework(), far = new Sitework({ sides: 5, lashings: false }); for (const q of [near, far]) poleScaffold(q, { to: 14, height: 11 }); assert.ok(count(far) < count(near) * 0.45, `${count(far)} of ${count(near)}`)
   const hook = derrick(new Sitework(), { hook: 3, turn: 0 }).hook; assert.ok(hook[0] > 5 && hook[1] === 3)
+})
+
+const down = (g, x, z) => hits(g, [x, 30, z], [0, -1, 0])[0]?.point.y ?? -1
+test('yard parts are finite, wound outwards, seeded and within their budgets', () => {
+  const parts = [
+    [25000, 600, (s, detail) => openShed(s, { length: 36, depth: 15, ends: ['render', 'gable'], detail })],
+    [25000, 600, (s, detail) => openShed(s, { length: 36, depth: 9, roof: 'boards', back: 'open', ends: ['boards', 'open'], detail })],
+    [6000, 150, (s, detail) => lumberStack(s, { leaning: 3, detail })], [1000, 200, (s, detail) => billboard(s, { detail })]
+  ]
+  for (const [full, low, part] of parts) for (const [detail, most] of [['full', full], ['low', low]]) {
+    const build = seed => { const s = new Sitework({ seed }); part(s, detail); return s }, a = build(3), b = build(3), c = build(4); sound(a); wound(a)
+    assert.ok(count(a) <= most, `${count(a)} of ${most}`); assert.deepEqual(a.painted().attributes.color.array, b.painted().attributes.color.array); assert.notDeepEqual(a.painted().attributes.color.array, c.painted().attributes.color.array)
+  }
+})
+test('a shed is closed from above, free below the plate and keeps its walls facing outwards', () => {
+  for (const detail of ['full', 'low']) for (const roof of ['felt', 'boards']) {
+    const s = new Sitework({ seed: 7 }); openShed(s, { length: 18, depth: 9, eave: 3.6, rise: 1.5, roof, ends: ['boards', 'render'], detail }); const g = s.toGroup(front)
+    for (let x = 0.05; x < 18; x += 0.713) for (let z = 0.5; z > -9.5; z -= 0.61) { const h = 3.76 + 1.5 - Math.abs(-z - 4.5) / 3; assert.ok(Math.abs(down(g, x, z) - h) < 0.2, `${detail} ${roof} roof at ${x}, ${z}: ${down(g, x, z)} for ${h}`) }
+    // Between the braces a person walks in without touching timber.
+    for (let x = 1.4; x < 3; x += 0.31) assert.ok(!hits(g, [x, 3.3, 3], [0, 0, -1]).some(h => h.distance < 5), `headroom at ${x}`)
+    for (const [from, to] of [[[-5, 1.93, -3.03], [1, 0, 0]], [[25, 1.93, -3.03], [-1, 0, 0]], [[4.03, 1.93, -15], [0, 0, 1]]]) assert.ok(hits(g, from, to)[0]?.distance < 7.2, `${detail} wall ${from}`)
+  }
+})
+test('light falls through a drying stack, its cover does not let rain in', () => {
+  const s = new Sitework({ seed: 6 }), tall = lumberStack(s, { length: 4.5, width: 1.6, layers: 20 }), g = s.toGroup(finish); assert.ok(Math.abs(tall - (0.34 + 20 * 0.055 - 0.025)) < 1e-9)
+  for (let j = 2; j < 17; j++) { const y = 0.34 + j * 0.055 + 0.0425; assert.equal(hits(g, [0.45, y, 4], [0, 0, -1]).length, 0, `gap ${j}`); assert.ok(hits(g, [0.45, y - 0.0275, 4], [0, 0, -1]).length, `board ${j}`) }
+  for (let x = -2; x < 2; x += 0.23) for (let z = -0.75; z < 0.8; z += 0.067) assert.ok(down(g, x, z) > tall + 0.04, `cover at ${x}, ${z}`)
+})
+test('a panel is closed before its struts, and tones paint one plain geometry', () => {
+  const s = new Sitework(); billboard(s, { width: 6, height: 2, up: 1.5, tint: [1, 0.5, 0.25] }); const g = s.toGroup(front); for (let x = 0.2; x < 6; x += 0.17) assert.ok(hits(g, [x, 2.61, 5], [0, 0, -1])[0].distance < 5.05); assert.equal(hits(g, [1.3, 0.8, 5], [0, 0, -1]).length, 0)
+  const p = new Sitework().box('panel', 0, 0, 0, 1, 1, 1, { tint: [1, 0.5, 0.25] }).painted().attributes.color; [1, 0.5, 0.25].forEach((k, i) => assert.ok(Math.abs(p.array[i] - siteTones.panel[i] * k) < 1e-6)); assert.throws(() => new Sitework().box('unknown', 0, 0, 0, 1, 1, 1).painted())
 })

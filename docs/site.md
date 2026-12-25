@@ -1,8 +1,8 @@
 # Building sites
 
-`konstruktjs/site` builds what stands around a house while it goes up: a scaffold of round poles, a frame of cast concrete, hoardings, stores and a derrick. It is a separate entry point, so other scenes do not load it.
+`konstruktjs/site` builds what stands around a house while it goes up: a scaffold of round poles, a frame of cast concrete, hoardings, stores and a derrick. It also has the parts of a timber yard. It is a separate entry point, so other scenes do not load it.
 
-Run `npm run dev` and open `/building-site.html`.
+Run `npm run dev` and open `/building-site.html`, or `/building-site.html?view=yard` for the timber yard (`&detail=low` shows it simplified).
 
 ```js
 import { Sitework, poleScaffold, hoarding, brickStack, createSiteMaterials } from 'konstruktjs/site'
@@ -20,8 +20,12 @@ scene.add(s.toGroup(createSiteMaterials()))
 - **Frame** · `concreteFrame` takes the tops of the slabs in `levels`. `done(bay)` says how many are cast there, `filled` how many storeys have brick walls. The youngest slab rests on props, columns above it show bars or their boards.
 - **Fence and stores** · `hoarding` with an open `gate`, `brickStack`, `boardStack`, and `heap` in any material name.
 - **Derrick** · `turn` is the direction of the jib, `hook` its height, `guy` the distance of the pegs, `load` hangs a pallet of bricks on it. It returns the position of the hook.
-- **Own parts** · `box`, `beam`, `pole` and `lash` of `Sitework` are what the parts above are made of.
-- **Materials** · `pole`, `plank`, `timber`, `rope`, `concrete`, `brickwork`, `brick`, `rebar`, `iron`, `earth`. UVs are in metres with the grain along V, the `color` attribute tints single pieces.
-- **Cost** · One mesh per material and `Sitework`. A scaffold 14 m long and 11 m high has about 50,000 triangles. `lashings: false` and `sides: 5` make it a third of that for views from afar.
+- **Shed** · `openShed` starts at `x` with its front posts at `z` and reaches back by `depth`. `eave` is the top of the wall plate, so 0.2 m less is free below it; the ridge lies `rise` higher. `roof` is `'felt'` (tarred strips between three-edged battens) or `'boards'` (joints covered by a second layer). `back` is `'boards'` or `'open'`, `ends` is `'boards'`, `'gable'` (boarded above the tie beam only), `'render'` or `'open'`, also as a pair. `stock` is the share of bays with a stack in them.
+- **Drying stack** · `lumberStack` lays boards along x with stickers across, so light falls through it, under a sloping cover. `leaning` boards rest on its front. It is centred at `x`, `z` like `boardStack`.
+- **Panel** · `billboard` is a painted board on struts. Lettering is up to the host.
+- **Far views** · `detail: 'low'` keeps outline, dark gaps and roof lengths of these three parts. `painted()` gives one geometry with full vertex colours for a plain material, from `siteTones` or your own table.
+- **Own parts** · `box`, `beam`, `face`, `slab`, `pole` and `lash` of `Sitework` are what the parts above are made of.
+- **Materials** · `pole`, `plank`, `timber`, `rope`, `concrete`, `brickwork`, `brick`, `rebar`, `iron`, `earth`, `felt`, `render`, `panel`. UVs are in metres with the grain along V, the `color` attribute tints single pieces, `tint` takes a number or three factors.
+- **Cost** · One mesh per material and `Sitework`. A scaffold 14 m long and 11 m high has about 50,000 triangles. `lashings: false` and `sides: 5` make it a third of that for views from afar. A shed of 40 by 16 m has about 24,000 triangles without stock (260 in low detail), a stack of 22 layers 3,500 (132).
 
 The shapes follow common practice of the first half of the 20th century. They are scenery, not instructions for a safe scaffold. There are no collision surfaces and nothing moves.

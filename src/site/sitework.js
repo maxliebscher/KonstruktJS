@@ -3,6 +3,8 @@ import { BufferGeometry, Float32BufferAttribute, Group, Matrix4, Mesh, Vector3 }
 const UP = new Vector3(0, 1, 0), SIDE = new Vector3(1, 0, 0)
 export function random(seed) { let a = seed >>> 0; const next = () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 }; next.range = (from, to) => from + (to - from) * next(); return next }
 
+/** Mean linear colour of every material, for views that do without textures. */
+export const siteTones = Object.freeze({ pole: [0.3, 0.23, 0.15], plank: [0.4, 0.29, 0.17], timber: [0.3, 0.22, 0.135], rope: [0.24, 0.16, 0.08], concrete: [0.36, 0.34, 0.29], brickwork: [0.42, 0.22, 0.14], brick: [0.46, 0.24, 0.15], rebar: [0.15, 0.06, 0.03], iron: [0.024, 0.023, 0.022], earth: [0.26, 0.17, 0.08], felt: [0.075, 0.073, 0.07], render: [0.62, 0.57, 0.47], panel: [0.79, 0.74, 0.61] })
 /** Collects the pieces of a building site, one buffer per material. `uv` is in metres and runs along the grain in `v`, `color` holds a tint per piece. */
 export class Sitework {
   constructor({ seed = 1, sides = 7, lashings = true } = {}) { this.r = random(seed); this.sides = sides; this.lashings = lashings; this.sets = new Map(); this.frame = new Matrix4() }
@@ -11,8 +13,8 @@ export class Sitework {
   set(material) { let s = this.sets.get(material); if (!s) this.sets.set(material, s = { p: [], n: [], uv: [], c: [], i: [] }); return s }
   /** Rows of points `[position, normal, u, v]` joined to a skin. Local frame. */
   skin(material, rows, tint = 1) {
-    const s = this.set(material), base = s.p.length / 3, w = rows[0].length, q = new Vector3()
-    for (const row of rows) for (const [p, n, u, v] of row) { q.copy(p).applyMatrix4(this.frame); s.p.push(q.x, q.y, q.z); q.copy(n).transformDirection(this.frame); s.n.push(q.x, q.y, q.z); s.uv.push(u, v); s.c.push(tint, tint, tint) }
+    const s = this.set(material), base = s.p.length / 3, w = rows[0].length, q = new Vector3(), rgb = typeof tint === 'number' ? [tint, tint, tint] : tint
+    for (const row of rows) for (const [p, n, u, v] of row) { q.copy(p).applyMatrix4(this.frame); s.p.push(q.x, q.y, q.z); q.copy(n).transformDirection(this.frame); s.n.push(q.x, q.y, q.z); s.uv.push(u, v); s.c.push(...rgb) }
     for (let j = 0; j + 1 < rows.length; j++) for (let i = 0; i + 1 < w; i++) { const a = base + j * w + i, b = a + w; s.i.push(a, a + 1, b + 1, a, b + 1, b) }
     return this
   }
@@ -25,6 +27,23 @@ export class Sitework {
       this.skin(material, [-1, 1].map(v => [-f, f].map(u => [o.clone().addScaledVector(axes[a], u).addScaledVector(axes[b], v), n, u * l[a] + shift, v * l[b] + shift])), tint)
     }
     return this
+  }
+  /** Flat convex face, its corners anticlockwise as seen from outside. The grain runs along `grain`, or along the longest edge. */
+  face(material, points, { tint = 1, grain, shift = this.r() * 7 } = {}) {
+    const P = points.map(p => p.isVector3 ? p : new Vector3(...p)), n = new Vector3(), e = new Vector3(), f = new Vector3()
+    for (let i = 1; i + 1 < P.length; i++) n.add(e.copy(P[i]).sub(P[0]).cross(f.copy(P[i + 1]).sub(P[0])))
+    n.normalize(); let v = grain && new Vector3(...grain)
+    if (!v) { v = new Vector3(); P.forEach((p, i) => { e.copy(P[(i + 1) % P.length]).sub(p); if (e.lengthSq() > v.lengthSq() + 1e-9) v.copy(e) }) }
+    v.addScaledVector(n, -v.dot(n)).normalize(); const u = new Vector3().crossVectors(v, n), s = this.set(material), base = s.p.length / 3
+    // One row without a skin only stores the corners, the fan joins them.
+    this.skin(material, [P.map(p => [p, n, p.dot(u) + shift, p.dot(v) + shift])], tint); for (let i = 1; i + 1 < P.length; i++) s.i.push(base, base + i, base + i + 1)
+    return this
+  }
+  /** Convex face with a thickness: `depth` leads from the outer face to the back. */
+  slab(material, points, depth, options = {}) {
+    const P = points.map(p => new Vector3(...p)), d = new Vector3(...depth), o = { shift: this.r() * 7, ...options }
+    this.face(material, P, o).face(material, P.map(p => p.clone().add(d)).reverse(), o)
+    P.forEach((p, i) => { const q = P[(i + 1) % P.length]; this.face(material, [q, p, p.clone().add(d), q.clone().add(d)], o) }); return this
   }
   box(material, x, y, z, w, h, d, options) { return this.block(material, new Vector3(x, y, z), new Vector3(w / 2, 0, 0), new Vector3(0, h / 2, 0), new Vector3(0, 0, d / 2), options) }
   /** Squared timber from `a` to `b`, `h` measured upwards. */
@@ -55,6 +74,12 @@ export class Sitework {
   geometries() {
     const out = new Map(); for (const [name, s] of this.sets) { const g = new BufferGeometry(); g.setAttribute('position', new Float32BufferAttribute(s.p, 3)); g.setAttribute('normal', new Float32BufferAttribute(s.n, 3)); g.setAttribute('uv', new Float32BufferAttribute(s.uv, 2)); g.setAttribute('color', new Float32BufferAttribute(s.c, 3)); g.setIndex(s.i); out.set(name, g) }
     return out
+  }
+  /** One geometry for a plain material with `vertexColors`: the tone of each material times the tint of the piece, linear colours. No UVs needed. */
+  painted(tones = siteTones) {
+    const p = [], n = [], c = [], index = []
+    for (const [name, s] of this.sets) { const t = tones[name] ?? siteTones[name]; if (!t) throw new Error(`Sitework: no tone "${name}"`); const base = p.length / 3; for (const [to, from] of [[p, s.p], [n, s.n]]) for (const v of from) to.push(v); s.c.forEach((v, i) => c.push(v * t[i % 3])); for (const i of s.i) index.push(base + i) }
+    const g = new BufferGeometry(); g.setAttribute('position', new Float32BufferAttribute(p, 3)); g.setAttribute('normal', new Float32BufferAttribute(n, 3)); g.setAttribute('color', new Float32BufferAttribute(c, 3)); g.setIndex(index); return g
   }
   toGroup(materials) {
     const group = new Group(); for (const [name, geometry] of this.geometries()) { if (!materials[name]) throw new Error(`Sitework: no material "${name}"`); const mesh = new Mesh(geometry, materials[name]); mesh.name = name; mesh.castShadow = mesh.receiveShadow = true; group.add(mesh) }
