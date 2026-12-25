@@ -4,7 +4,7 @@ const roof = ['long-header cross-header gable-post', 'knee-brace', 'rafter', 'ro
   'end-fascia eaves-board', 'hip-rib standing-seam', 'ridge-cap']
 const rail = ['rail-shoe socket rail-post', 'rail', 'iron-bar rail-picket lath cross-brace', 'bar-collar ferrule post-cap']
 const gate = ['hinge-bracket hinge-pin hinge-head hinge', 'gate-stile door-stile',
-  'gate-rail door-rail gate-brace gate-diagonal gate-foot', 'gate-picket gate-stake gate-bar gate-board kick-plate door-board door-bar gate-crown',
+  'gate-rail door-rail gate-brace gate-diagonal gate-foot', 'gate-picket gate-stake gate-lath gate-bar gate-board kick-plate door-board door-bar gate-crown',
   'hinge-barrel hinge-neck hinge-strap strap-bolt door-collar door-ring raised-bead brace-bolt',
   'latch-plate latch-spindle gate-latch keeper-plate gate-keeper keeper handle']
 const panels = ['post gate-post', 'rail rope', 'picket board brace', 'picket-tip post-cap', ...gate]
@@ -80,7 +80,7 @@ const stages = {
   arborGate:['post gate-post','side-rail','side-cross','arbor-header','arbor-rafter',...gate],
   estateFence:['plinth-core pier-base pier post','pier-block pier-brick ashlar brick','coping rail',
     'bar board','collar scroll leaf-tip petal','pier-cap ball pyramid',...gate],
-  yardFence:['post gate-post','rail kickboard','picket stake board rail-pin','cap-band post-cap',...gate],
+  yardFence:['post gate-post','rail kickboard','picket stake board lath rail-pin','cap-band post-cap',...gate],
   picket:panels, pointed:panels, ranch:panels, rope:panels, privacy:panels, horizontal:panels, cross:panels,
   worm:['footing gate-post','rail return-rail',...gate],
   stake:['footing gate-post','rail return-rail','stake','rider',...gate],

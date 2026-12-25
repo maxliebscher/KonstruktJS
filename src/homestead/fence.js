@@ -35,7 +35,9 @@ function settings(o) {
     return {...gateSettings(o, 1.8), style, rows, height: range(o, 'height', 1.35, .7, 1.8),
       bay: range(o, 'bay', 2.4, 1, 2.8)}
   }
-  if (!['picket', 'stake', 'board'].includes(style)) throw new RangeError('Choose picket, stake, board or paddock infill.')
+  if (style === 'lattice') return {...gateSettings(o), style, height: range(o, 'height', 1.15, .7, 1.8),
+    bay: range(o, 'bay', 1.8, 1, 2.8), lathSpacing: range(o, 'lathSpacing', .26, .1, .4)}
+  if (!['picket', 'stake', 'board'].includes(style)) throw new RangeError('Choose picket, stake, board, lattice or paddock infill.')
   return {
     ...gateSettings(o), style,
     height: range(o, 'height', 1.15, .7, 1.8), bay: range(o, 'bay', 1.8, 1, 2.8),
@@ -291,6 +293,36 @@ function infill(f, o, frame, start, end, bottom, top, parent, gate = false) {
   return members
 }
 
+// Split laths nailed crosswise in two layers. `at(x, v, z)` maps a height above
+// the raked base line. A lath is shortened at the ends of its panel and left
+// out where the remaining piece would miss both rails.
+const lath = { width: .036, depth: .02 }
+function lattice(f, o, at, start, end, bottom, top, rails, parent, face, role) {
+  const rise = top - bottom, reach = rise * .5, slope = reach / rise
+  const half = lath.width / 2 * Math.hypot(1, slope), members = []
+  const min = start + half, max = end - half
+  if (max - min < .05) return members
+  const count = Math.max(1, Math.round((max - min + reach) / o.lathSpacing))
+  const step = (max - min + reach) / count
+  for (const side of [-1, 1]) for (let i = 0; i < count; i++) {
+    const foot = min - reach + (i + .5) * step
+    // Height on the unclipped lath where it meets the two ends of the panel.
+    const v0 = bottom + Math.max(0, min - foot) / slope
+    const v1 = bottom + Math.min(reach, max - foot) / slope
+    if (!rails.some(v => v > v0 + .02 && v < v1 - .02)) continue
+    const rough = v1 < top - 1e-6 ? 0 : .012 * Math.sin(i * 12.7 + side * 2.3 + o.seed * 1.05)
+    const place = v => {
+      const x = foot + (v - bottom) * slope
+      return at(side > 0 ? x : start + end - x, v, face + lath.depth * (side > 0 ? .5 : 1.5))
+    }
+    const member = f.beam(role, place(v0), place(Math.max(v0 + .03, v1 + rough)), lath.width, lath.depth,
+      side > 0 ? 0x9a7650 : 0xa27f58)
+    member.parent = parent
+    members.push(member.id)
+  }
+  return members
+}
+
 function emitBay(f, o, bay) {
   const { frame, a, b, span, slope, id } = bay
   const base = x => a.groundY + slope * x
@@ -306,6 +338,17 @@ function emitBay(f, o, bay) {
     rail.parent = id
     rail.supports = [a.id, b.id]
     rails.push(rail.id)
+  }
+  if (o.style === 'lattice') {
+    const pos = (x, v, z) => frame.pos(x, base(x) + v, z)
+    let lift = 0
+    for (let i = 0; i <= 12; i++) for (const z of [.02, .07]) {
+      const p = pos(mix(x0, x1, i / 12), 0, z)
+      lift = Math.max(lift, f.ground(p[0], p[2]) - p[1])
+    }
+    const members = lattice(f, o, pos, x0 + .004, x1 - .004, lift + drainage + .012, o.height - .028,
+      [.24, .76].map(v => v * o.height), id, .0235, 'lath')
+    return { id, from: a.id, to: b.id, length: span, slope, rails, members }
   }
   const members = infill(f, o, frame, x0 + .014, x1 - .014, (x, offset, width, depth) => {
     let high = -Infinity
@@ -474,6 +517,10 @@ function timberLeaf(f, o, leaf, local, pos, grade) {
     Math.min(.075, stile), .052, chestnut)
   // Set the paling edges just inside the two stiles on either handed leaf.
   const min = (sign > 0 ? start : -width) + .004, max = (sign > 0 ? width : -start) - .004
+  if (o.style === 'lattice') {
+    lattice(f, o, (x, v, z) => local.pos(x, grade(x * sign) + v, z), min, max, .017, h - .06, [low, high], id, .0075, 'gate-lath')
+    return { low, high, face: .051 }
+  }
   const crown = d => {
     const u = (d - start) / (width - start)
     return Math.sin(Math.PI * u * (o.gate === 'double' ? .5 : 1)) * (o.style === 'board' ? .076 : .108)

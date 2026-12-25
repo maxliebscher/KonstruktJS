@@ -231,7 +231,7 @@ async function start() {
     balustrade:'baluster parapet stone terrace railing brüstung sandstein geländer',
     terraceStairs:'freitreppe treppe sandstein aufgang wing walls steps stairs terrace stairway retaining',
     terraceRail:'lattenzaun kreuzzaun jägerzaun jaegerzaun lattice iron pipe metal railing geländer ufer handrail',
-    yardFence:'paddock round pen koppel pferdezaun roundpen pferdekoppel picket garden gate zaun hoftor gartenpforte lattenzaun staketenzaun',picket:'garden gate garden fence',
+    yardFence:'lattice lath kreuzlattenzaun paddock round pen koppel pferdezaun roundpen pferdekoppel picket garden gate zaun hoftor gartenpforte lattenzaun staketenzaun',picket:'garden gate garden fence',
     courtWall:'mauer plaster sandstone retaining brick ziegel ziegelmauer backstein dachziegel klinker tile',dryStone:'trockenmauer drystone',boulders:'rock stones felsen',
     ropeRail:'geländer railing net',archBridge:'brücke bridge holzbrücke steinbrücke masonry canal',suspensionBridge:'hängebrücke rope bridge',
     shoreRamp:'uferrampe steg anleger gangway landing pier dock',boardwalk:'steg anleger pier dock',

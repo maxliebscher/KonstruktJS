@@ -259,8 +259,9 @@ export const visible = (field,o) => {
       return o.profile==='masonry'&&o.railing!=='none'&&(field.key!=='parapetHeight'||o.parapet!=='none')
   }
   if (field.key==='gateWidth'||field.key==='gateAngle') return !!o.gate&&o.gate!=='none'
-  if(field.key==='gap'&&o.style==='paddock')return false
-  if(field.key==='rows'&&['picket','stake','board','paddock'].includes(o.style))return o.style==='paddock'
+  if(field.key==='gap'&&['paddock','lattice'].includes(o.style))return false
+  if(field.key==='lathSpacing')return o.style==='lattice'
+  if(field.key==='rows'&&['picket','stake','board','lattice','paddock'].includes(o.style))return o.style==='paddock'
   if(field.key==='railingHeight'&&o.railing==='none')return false
   if(field.key==='door')return o.gate!=='none'
   if(field.key==='spacing'&&['pipe','cross','panel'].includes(o.style))return false

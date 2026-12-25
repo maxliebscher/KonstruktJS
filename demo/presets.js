@@ -218,6 +218,7 @@ export const presets={
   yardFence:[
     ['original','Garden fence'],
     ['round-pen','Round pen',{style:'paddock',gate:'single',gateWidth:2.15,gateAngle:0,height:1.38,bay:2.4,rows:3},0,circle],
+    ['lattice','Crossed laths',{style:'lattice',gate:'single',gateWidth:1.05,gateAngle:35,height:1.15,bay:2.4,lathSpacing:.24},5],
     ['pasture','Pasture gate',{style:'paddock',gate:'double',gateWidth:3.6,height:1.4,bay:2.55,gateAngle:24,secondAngle:0,rows:4},4,straight(12)]
   ],
   balustrade:[

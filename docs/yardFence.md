@@ -21,8 +21,9 @@ console.log(opening.clearWidth, opening.leaves.map(leaf => leaf.hinge))
 
 | Option | Meaning |
 | --- | --- |
-| `style` | `'picket'` (default), `'stake'` for round pales, `'board'` for chamfered planks or `'paddock'` for open rails |
+| `style` | `'picket'` (default), `'stake'` for round pales, `'board'` for chamfered planks, `'lattice'` for split laths nailed crosswise or `'paddock'` for open rails |
 | `height`, `bay`, `gap` | Height 0.7–1.8 m, target bay 1–2.8 m, clear gap 0.005–0.12 m. Defaults are 1.15, 1.8 and 0.04 m (0.012 for boards). |
+| `lathSpacing` | Distance between parallel laths of a `'lattice'` fence, 0.1–0.4 m, default 0.26 m |
 | `gate` | `'none'` (default), `'single'` for a garden wicket, or `'double'` for a driveway |
 | `gateWidth` | Clear width between jamb faces, 0.75–4.2 m. Defaults to 1.05 m for a single leaf and 2.8 m for two. |
 | `gateAt` | Desired centre station in metres from the start. Defaults to the midpoint. The planner fits the gate to a nearby straight run. Read `opening.at` for the actual station. |

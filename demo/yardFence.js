@@ -4,10 +4,11 @@ const angle = (key, label, value) => range(key, label, value, -105, 105, 1, '°'
 
 export const yardFence = [
   ['yardFence', 'Yard fence', 'Homestead', 8, [
-    { key: 'style', label: 'Infill', value: 'picket', values: ['picket', 'stake', 'board', 'paddock'] },
+    { key: 'style', label: 'Infill', value: 'picket', values: ['picket', 'stake', 'board', 'lattice', 'paddock'] },
     range('height', 'Height', 1.15, .7, 1.8, .01),
     range('bay', 'Post spacing', 1.8, 1, 2.8, .05),
     range('gap', 'Clear gap', .04, .005, .12, .005),
+    range('lathSpacing', 'Lath spacing', .26, .1, .4, .01),
     range('rows', 'Rails', 3, 2, 4, 1, ''),
     { key: 'gate', label: 'Gate', value: 'double', values: ['none', 'single', 'double'] },
     range('gateWidth', 'Gate width', 2.8, .85, 3.8, .05),
