@@ -440,6 +440,6 @@ import { createWeatheredStone, startRunOffs } from 'konstruktjs/facade'
 startRunOffs(createWeatheredStone({ runs: { seed: 2, corners: [[0, 1]] } }), { places: [[1, 4, 0]] })
 // @ts-expect-error A place has three numbers.
 startRunOffs(createWeatheredStone({ runs: true }), { places: [[1, 4]] })
-createWeatheredStone({ stone: '#b9ab8c', ledges: [[4, .5, .8]], damp: [.4, 1], vertexColors: true }).userData.weathering
+createWeatheredStone({ stone: '#b9ab8c', ledges: [[4, .5, .8]], damp: [.4, 1], bedding: 0, undersides: 1.5, vertexColors: true }).userData.weathering
 // @ts-expect-error A ledge has three numbers.
 createWeatheredStone({ ledges: [[4, .5]] })

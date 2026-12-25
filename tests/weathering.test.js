@@ -15,12 +15,17 @@ test('options reach the uniforms and the material', () => {
   assert.equal(u.wsZone.value.x, 1); assert.equal(u.wsLow.value.getHex(), 0x404040); assert.equal(u.wsHigh.value.getHex(), 0x808080); assert.equal(u.wsLook.value[0], .2)
   assert.equal(u.wsNoise.value, createWeatheredStone().userData.weathering.wsNoise.value, 'the noise is shared')
 })
+test('bedding and undersides can be turned off or up', () => {
+  const at = o => createWeatheredStone(o).userData.weathering.wsLay.value.toArray()
+  assert.deepEqual(at({}), [1, 1]); assert.deepEqual(at({ bedding: 0, undersides: 1.6 }), [0, 1.6])
+  for (const runs of [false, true]) assert.equal(compile(createWeatheredStone({ runs })).fragmentShader.match(/wsLay\.[xy]/g).length, 3)
+})
 test('the noise tiles and uses its range', () => {
   const { data, width: n } = createWeatheredStone().userData.weathering.wsNoise.value.image
   for (let k = 0; k < 4; k++) { let lo = 255, hi = 0, seam = 0, step = 0; for (let y = 0; y < n; y++) { for (let x = 0; x < n; x++) { const v = data[(y * n + x) * 4 + k]; lo = Math.min(lo, v); hi = Math.max(hi, v) } seam += Math.abs(data[y * n * 4 + k] - data[(y * n + n - 1) * 4 + k]); step += Math.abs(data[(y * n + 99) * 4 + k] - data[(y * n + 98) * 4 + k]) } assert.ok(hi - lo > 100); assert.ok(seam < step * 2.5 + n, `${k} ${seam} ${step}`) }
 })
 test('wrong input is refused', () => {
-  for (const o of [{ moss: 2 }, { grain: -1 }, { ledges: [[1, 0, 1]] }, { ledges: Array(13).fill([1, 1, 1]) }, { damp: [1, 0] }, { low: 3 }]) assert.throws(() => createWeatheredStone(o), RangeError)
+  for (const o of [{ moss: 2 }, { grain: -1 }, { bedding: -1 }, { undersides: -.1 }, { ledges: [[1, 0, 1]] }, { ledges: Array(13).fill([1, 1, 1]) }, { damp: [1, 0] }, { low: 3 }]) assert.throws(() => createWeatheredStone(o), RangeError)
 })
 test('uneven run-offs differ in width, length and place', () => {
   const plain = createWeatheredStone({ ledges: [[4, .6, .8]] }), m = createWeatheredStone({ ledges: [[4, .6, .8]], runs: true }), s = compile(m), { data, width } = m.userData.weathering.wsRuns.value.image

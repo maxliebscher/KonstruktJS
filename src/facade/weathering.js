@@ -25,10 +25,10 @@ function weatherNoise(size = 512) {
 }
 
 const head = /* glsl */`
-varying vec3 vWeatherP; varying vec3 vWeatherN; uniform sampler2D wsNoise; uniform vec3 wsSoot, wsMoss, wsLow, wsHigh, wsMid; uniform vec2 wsDamp, wsZone; uniform vec4 wsLook; uniform vec3 wsLedge[ ${LEDGES} ];
+varying vec3 vWeatherP; varying vec3 vWeatherN; uniform sampler2D wsNoise; uniform vec3 wsSoot, wsMoss, wsLow, wsHigh, wsMid; uniform vec2 wsDamp, wsZone, wsLay; uniform vec4 wsLook; uniform vec3 wsLedge[ ${LEDGES} ];
 vec4 weatherAt( vec3 p, vec3 w ) { return texture2D( wsNoise, p.zy ) * w.x + texture2D( wsNoise, p.xz ) * w.y + texture2D( wsNoise, p.xy ) * w.z; }
 vec3 weatherW;
-float weatherH( vec3 p ) { vec4 f = weatherAt( p * 2.3, weatherW ), g = weatherAt( p * vec3( .5, 4.1, .5 ), weatherW ); return wsLook.z * ( .0009 * f.r * wsLook.y + .0032 * f.g + .0014 * g.g - .0012 * wsLook.y * smoothstep( .62, .9, f.b ) ); }`
+float weatherH( vec3 p ) { vec4 f = weatherAt( p * 2.3, weatherW ), g = weatherAt( p * vec3( .5, 4.1, .5 ), weatherW ); return wsLook.z * ( .0009 * f.r * wsLook.y + .0032 * f.g + .0014 * wsLay.x * g.g - .0012 * wsLook.y * smoothstep( .62, .9, f.b ) ); }`
 const colour = /* glsl */`
 vec3 wn = normalize( vWeatherN ), ww = pow( abs( wn ), vec3( 5. ) ); ww /= ww.x + ww.y + ww.z;
 vec4 nf = weatherAt( vWeatherP * 2.3, ww ), nm = weatherAt( vWeatherP * .41 + 3.1, ww ), nb = weatherAt( vWeatherP * .083 + 7.7, ww ), nd = weatherAt( vWeatherP * vec3( .5, 4.1, .5 ), ww );
@@ -39,9 +39,9 @@ float upright = 1. - smoothstep( .35, .8, abs( wn.y ) ), run = 0., washed = 0., 
 for ( int i = 0; i < ${LEDGES}; i ++ ) { float d = wsLedge[ i ].x - vWeatherP.y; if ( d > 0. && wsLedge[ i ].z > 0. ) { float r = wsLedge[ i ].y * ( .22 + 2.6 * drip );
   run = max( run, wsLedge[ i ].z * smoothstep( 0., .05, d ) * exp( - pow( d / r, 1.4 ) ) * mix( .6, 1., drip ) ); washed = max( washed, ( 1. - drip ) * smoothstep( .1, .3, d ) * exp( - d / wsLedge[ i ].y * .8 ) ); } }
 float pit = smoothstep( .66, .9, nf.b ) * wsLook.y;
-float tone = 1. + wsLook.w * ( .42 * ( nm.g - .5 ) + .4 * ( nb.a - .5 ) + .22 * ( nd.g - .5 ) ) + wsLook.y * .2 * ( nf.r - .5 ) - .22 * pit;
+float tone = 1. + wsLook.w * ( .42 * ( nm.g - .5 ) + .4 * ( nb.a - .5 ) + .22 * wsLay.x * ( nd.g - .5 ) ) + wsLook.y * .2 * ( nf.r - .5 ) - .22 * pit;
 diffuseColor.rgb *= tone * ( 1. + .16 * washed * upright + .1 * smoothstep( .5, .9, wn.y ) ) * mix( vec3( 1. ), vec3( 1.05, 1., .9 ), clamp( ( nm.a - .4 ) * 2.2, - .6, 1. ) * wsLook.w );
-float dirt = clamp( run * upright * ( .55 + .9 * nm.g ) + .28 * smoothstep( .54, .74, nb.g ) * wsLook.w + .4 * smoothstep( - .35, - .9, wn.y ), 0., .86 );
+float dirt = clamp( run * upright * ( .55 + .9 * nm.g ) + .28 * smoothstep( .54, .74, nb.g ) * wsLook.w + .4 * wsLay.y * smoothstep( - .35, - .9, wn.y ), 0., .86 );
 diffuseColor.rgb = mix( diffuseColor.rgb, wsSoot * ( .6 + .8 * nm.g ), dirt );
 float wet = 1. - smoothstep( wsDamp.x, wsDamp.x + wsDamp.y, vWeatherP.y + 1.6 * ( nm.g - .5 ) ), green = wsLook.x * ( smoothstep( .35, .85, wn.y ) * smoothstep( .4, .62, nm.a * .5 + nf.g * .5 ) + wet * .75 * smoothstep( .36, .6, nm.g ) );
 diffuseColor.rgb = mix( diffuseColor.rgb, wsMoss * ( .5 + nf.g ), clamp( green, 0., .9 ) );`
@@ -82,18 +82,19 @@ const relief = /* glsl */`
  * Stone that has stood outside: grain, bedding, stains, dark run-offs below ledges, moss on what lies flat and a green foot.
  * `ledges` are up to 12 [y, reach, strength]: heights in the world below which soot runs down. `damp` [y, fade] keeps walls green up to y, fading out over `fade` metres.
  * `low` and `high` [y, colour] change the stone below and above a height. Heights count in world metres, so move the model first.
+ * `bedding` is the strength of the level layers of the stone, 0 for plaster and other work without a direction. `undersides` is the soot on faces that look down.
  * `runs` { seed, places, corners, from, span } gives every run-off its own place, width, length and strength, with clean stretches between them; `true` takes the defaults. See `startRunOffs`.
  * Other options go to the MeshStandardMaterial, for example `vertexColors` for the tone of single stones or `map`.
  */
-export function createWeatheredStone({ stone = 0xb9ab8c, soot = 0x3c372f, moss = .35, mossColor = 0x4d5427, damp, low, high, ledges = [], grain = 1, relief: depth = 1, contrast = 1, roughness = .94, runs, ...rest } = {}) {
+export function createWeatheredStone({ stone = 0xb9ab8c, soot = 0x3c372f, moss = .35, mossColor = 0x4d5427, damp, low, high, ledges = [], grain = 1, relief: depth = 1, contrast = 1, bedding = 1, undersides = 1, roughness = .94, runs, ...rest } = {}) {
   const pair = v => v === undefined || Array.isArray(v) && v.length === 2 && Number.isFinite(v[0])
-  if (![moss, grain, depth, contrast].every(v => v >= 0) || moss > 1) throw new RangeError('Weathering needs a moss from 0 to 1 and other strengths from zero.')
+  if (![moss, grain, depth, contrast, bedding, undersides].every(v => v >= 0) || moss > 1) throw new RangeError('Weathering needs a moss from 0 to 1 and other strengths from zero.')
   if (!Array.isArray(ledges) || ledges.length > LEDGES || ledges.some(l => l.length !== 3 || !l.every(Number.isFinite) || !(l[1] > 0) || !(l[2] >= 0 && l[2] <= 1))) throw new RangeError(`Give up to ${LEDGES} ledges as [y, reach, strength].`)
   if (![damp, low, high].every(pair) || damp && !(damp[1] > 0)) throw new RangeError('damp, low and high start with a height.')
   const material = new MeshStandardMaterial({ roughness, ...rest }), uniforms = {
     wsNoise: { value: weatherNoise() }, wsSoot: { value: new Color(soot) }, wsMoss: { value: new Color(mossColor) }, wsDamp: { value: new Vector2(...damp ?? [-1e4, 1]) },
     wsZone: { value: new Vector2(low?.[0] ?? -1e6, high?.[0] ?? 1e6) }, wsLow: { value: new Color(low?.[1] ?? stone) }, wsMid: { value: new Color(stone) }, wsHigh: { value: new Color(high?.[1] ?? stone) },
-    wsLook: { value: [moss, grain, depth, contrast] }, wsLedge: { value: Array.from({ length: LEDGES }, (_, i) => ledges[i] ?? [-1e6, 1, 0]).flat() }
+    wsLook: { value: [moss, grain, depth, contrast] }, wsLay: { value: new Vector2(bedding, undersides) }, wsLedge: { value: Array.from({ length: LEDGES }, (_, i) => ledges[i] ?? [-1e6, 1, 0]).flat() }
   }
   material.name = 'weathered'; material.userData.weathering = uniforms
   if (runs) {
