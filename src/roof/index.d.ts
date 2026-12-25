@@ -20,8 +20,8 @@ export class TileRoof {
   /** By kind. Tiles with a shortened head have their length in millimetres in the name, such as `beaver-200`. */
   readonly instances: ReadonlyMap<string, { zone: RoofZone; geometry: BufferGeometry; matrices: Matrix4[]; colours: Color[] }>
   readonly surfaces: ReadonlyMap<RoofZone, number[][]>
-  /** `skip` gets metres along the course and up the slope from the lowest corner. `bed: null` leaves the closed surface out. */
-  plane(polygon: readonly RoofPoint[], options?: { kind?: TileKind; palette?: RoofPalette; seed?: number; bed?: RoofZone | null; sag?: number; skip?: (along: number, up: number) => boolean }): { normal: Vector3; along: Vector3; up: Vector3 }
+  /** `skip` gets metres along the course and up the slope from the lowest corner. `bed: null` leaves the closed surface out. `size` scales the tile, `cut` narrows the last tile of a course to the edge. */
+  plane(polygon: readonly RoofPoint[], options?: { kind?: TileKind; palette?: RoofPalette; seed?: number; bed?: RoofZone | null; sag?: number; skip?: (along: number, up: number) => boolean; size?: number; cut?: boolean }): { normal: Vector3; along: Vector3; up: Vector3 }
   ridge(from: RoofPoint, to: RoofPoint, options?: { up?: RoofPoint; seed?: number; gauge?: number; lift?: number; scale?: number; palette?: RoofPalette; mortar?: RoofZone | null; tone?: number }): this
   turned(profile: readonly (readonly [number, number])[], options?: { centre?: RoofPoint; sides?: number; from?: number; to?: number; ribs?: boolean; ribScale?: number; seed?: number; kind?: TileKind; palette?: RoofPalette; bed?: RoofZone | null }): this
   surface(zone: RoofZone): BufferGeometry

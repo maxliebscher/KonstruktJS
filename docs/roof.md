@@ -18,7 +18,7 @@ const plain = color => new THREE.MeshStandardMaterial({ color, roughness: .9, ve
 scene.add(roof.toGroup({ tile: plain(0xffffff), slate: plain(0xffffff), bed: plain(0x4a3a30), mortar: plain(0x9a8f80) }))
 ```
 
-- **Planes** · Corners are `[x, y, z]` in metres and may run either way round. Courses start at the lowest corner. The polygon may be concave. `skip(along, up)` leaves tiles out, for example under a chimney or where tiles are missing. `sag` in metres lets an old roof wave.
+- **Planes** · Corners are `[x, y, z]` in metres and may run either way round. Courses start at the lowest corner. The polygon may be concave. `skip(along, up)` leaves tiles out, for example under a chimney or where tiles are missing. `sag` in metres lets an old roof wave. `size` scales the tile, for example 0.65 for small wall slates. `cut: true` narrows the last tile of every course to the edge, so that nothing stands over a hip or a party wall.
 - **Kinds** · `beaver` is the plain tile with a rounded tip, laid in double lap. `diamond` and `square` are slates. `roman` pairs flat pans with hollow covers, `hollow` uses hollow tiles above and below, both in straight files that taper on a turned roof. `tileKinds` holds their spacing.
 - **Ridges and hips** · `ridge` takes the lower end first. Pass the mean direction away from both planes as `up` on a hip. `mortar: null` lays the tiles dry.
 - **Turned roofs** · `profile` lists `[radius, height]` from the eave upwards. `sides` gives flat facets and `ribs` covers their edges. `from` and `to` limit the angle, anticlockwise from +x seen from above.

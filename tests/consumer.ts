@@ -369,7 +369,7 @@ const doorDepth: number = portal(facadeMesh, facadeFront, { s: 3, y: 0, w: 3, h:
 facadeMesh.toGroup(createFacadeFinishes({ size: 64 }).materials, { scale: 1 })
 import { TileRoof, roofPalettes, tileKinds } from 'konstruktjs/roof'
 const tileRoof = new TileRoof({ detail: 'low' })
-tileRoof.plane([[0, 0, 0], [4, 0, 0], [4, 3, -3], [0, 3, -3]], { kind: 'diamond', palette: roofPalettes.slate, skip: (along, up) => up > tileKinds.diamond.gauge * 4 })
+tileRoof.plane([[0, 0, 0], [4, 0, 0], [4, 3, -3], [0, 3, -3]], { kind: 'diamond', palette: roofPalettes.slate, skip: (along, up) => up > tileKinds.diamond.gauge * 4, size: .65, cut: true })
 tileRoof.ridge([0, 3, -3], [4, 3, -3], { mortar: null }).turned([[2, 0], [0, 3]], { centre: [8, 0, 0], sides: 8, ribs: true })
 import { Stonework, brokenCrown, createCastleMaterials, curtainWall, halfTower, polygonTower, ring, roundMap, townWall } from 'konstruktjs/castle'
 const castleWork = new Stonework()

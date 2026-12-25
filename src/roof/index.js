@@ -150,8 +150,12 @@ export class TileRoof {
     for (const p of points) list.push(p)
   }
 
-  /** Tiles a flat polygon of [x, y, z] corners in any order. Courses run level from its lowest corner. */
-  plane(polygon, { kind = 'beaver', palette, seed = 1, bed = 'bed', sag = 0, skip } = {}) {
+  /**
+   * Tiles a flat polygon of [x, y, z] corners in any order. Courses run level from its lowest corner. `size` scales the tile,
+   * `cut` narrows the last tile of a course to the edge, as on hips and party walls, instead of letting it stand over.
+   */
+  plane(polygon, { kind = 'beaver', palette, seed = 1, bed = 'bed', sag = 0, skip, size = 1, cut = false } = {}) {
+    if (!(size > 0) || !Number.isFinite(size)) throw new RangeError('Tile size must be positive')
     const K = kindOf(kind), P = polygon.map(p => V(...p)), n = V()
     if (P.length < 3 || P.some(p => ![p.x, p.y, p.z].every(Number.isFinite))) throw new RangeError('A roof plane needs at least three finite corners')
     for (let i = 0; i < P.length; i++) n.add(V().crossVectors(P[i], P[(i + 1) % P.length]))
@@ -162,23 +166,29 @@ export class TileRoof {
     if (P.some(p => Math.abs(p.clone().sub(P[0]).dot(n)) > 0.02)) throw new RangeError('The corners of a roof plane must lie in one plane')
     const h = V(0, 1, 0).cross(n).normalize(), s = V().crossVectors(n, h), low = P.reduce((a, b) => b.dot(s) < a.dot(s) ? b : a)
     const flat = P.map(p => { const d = p.clone().sub(low); return [d.dot(h), d.dot(s)] }), top = Math.max(...flat.map(p => p[1])), r = stream(seed)
-    const turn = new Matrix4().makeBasis(h, s, n), W = K.width, G = K.gauge
+    const turn = new Matrix4().makeBasis(h, s, n), W = K.width * size, G = K.gauge * size, L = K.length * size, lap = 0.035 * size, reach = cut ? 0.5 : 0.2
     for (let row = 0; row * G < top; row++) {
       const y = row * G, level = Math.min(top - 0.01, y + G * 0.6), cuts = []
       flat.forEach((a, i) => { const b = flat[(i + 1) % flat.length]; if (a[1] > level !== b[1] > level) cuts.push(a[0] + (b[0] - a[0]) * (level - a[1]) / (b[1] - a[1])) })
       cuts.sort((a, b) => a - b)
       for (let c = 0; c + 1 < cuts.length; c += 2) {
-        const shift = row % 2 * (K.bond ?? 0.5), from = Math.ceil(cuts[c] / W - shift - 0.2), to = Math.floor(cuts[c + 1] / W - shift + 0.2)
+        const shift = row % 2 * (K.bond ?? 0.5), from = Math.ceil(cuts[c] / W - shift - reach), to = Math.floor(cuts[c + 1] / W - shift + reach)
         for (let i = from; i <= to; i++) {
-          const x = (i + shift) * W
+          let x = (i + shift) * W, wide = 1
+          if (cut) {
+            const a = Math.max(cuts[c], x - W / 2), b = Math.min(cuts[c + 1], x + W / 2)
+            if (b - a < W * 0.12) continue
+            x = (a + b) / 2; wide = (b - a) / W
+          }
           if (skip?.(x, y)) continue
           const dip = sag ? sag * (Math.sin(x * 1.3 + seed) * Math.sin(y * 1.1 + seed * 2)) : 0
-          const p = low.clone().addScaledVector(h, x + r.range(-1, 1) * 0.002).addScaledVector(s, y - 0.035 + r.range(-0.5, 0.5) * K.jitter).addScaledVector(n, 0.004 + dip)
+          const p = low.clone().addScaledVector(h, x + r.range(-1, 1) * 0.002).addScaledVector(s, y - lap + r.range(-0.5, 0.5) * K.jitter).addScaledVector(n, 0.004 + dip)
           const m = turn.clone().multiply(Z(r.range(-1, 1) * K.jitter)).multiply(X(-r() * K.jitter * 0.7)).setPosition(p)
+          if (size !== 1 || wide !== 1) m.scale(V(size * wide, size, size))
           // Short heads at ridges and hips, or they would come out on the other side.
-          let head = top - y + 0.035 - (K.rise ?? 0)
-          if (kind !== 'diamond' && [-0.5, 0.5].some(k => !inside(flat, x + k * W, y - 0.035 + K.length))) head = Math.min(head, G + 0.04)
-          this.#tile(kind, head, m, tint(palette ?? K.palette, r))
+          let head = top - y + lap - (K.rise ?? 0) * size
+          if (kind !== 'diamond' && [-0.5, 0.5].some(k => !inside(flat, x + k * W * wide, y - lap + L))) head = Math.min(head, G + 0.04 * size)
+          this.#tile(kind, size === 1 ? head : head / size, m, tint(palette ?? K.palette, r))
         }
       }
     }

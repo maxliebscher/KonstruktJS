@@ -34,6 +34,21 @@ test('The same seed lays the same roof, low detail keeps the places', () => {
   const count = r => r.instances.get('beaver').geometry.attributes.position.count
   assert.ok(count(lay(4, 'low')) < count(lay(4)))
 })
+test('Cut tiles end at a hip, smaller ones lie closer', () => {
+  const hip = [[0, 0, 0], [6, 0, 0], [4, 3, -2], [2, 3, -2]], reach = options => {
+    const roof = new TileRoof(), box = new Box3(); roof.plane(hip, { kind: 'square', ...options })
+    let over = 0
+    for (const [, p] of roof.instances) for (const m of p.matrices) {
+      const g = p.geometry.clone().applyMatrix4(m); g.computeBoundingBox(); box.copy(g.boundingBox)
+      const y = (box.min.y + box.max.y) / 2; over = Math.max(over, y * 2 / 3 - box.min.x, box.max.x - (6 - y * 2 / 3))
+    }
+    return { over, tiles: roof.tiles }
+  }
+  const whole = reach({}), cut = reach({ cut: true }), small = reach({ cut: true, size: .5 })
+  assert.ok(whole.over > .15 && cut.over < .03 && small.over < .03)
+  assert.ok(small.tiles > cut.tiles * 3.4)
+  for (const size of [0, -1, NaN]) assert.throws(() => new TileRoof().plane(slope, { size }), RangeError)
+})
 test('Turned roofs follow profile, facets, angle and centre', () => {
   const roof = new TileRoof(), centre = [10, 2, -5]; roof.turned([[3, 0], [1.5, 1], [0.1, 4]], { centre, sides: 8, ribs: true })
   for (const p of places(roof)) { const r = Math.hypot(p.x - 10, p.z + 5); assert.ok(r < 3.01 && p.y > 1.9 && p.y < 6.1) }
