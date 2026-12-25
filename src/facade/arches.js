@@ -1,6 +1,9 @@
+import { counts, measures } from '../limits.js'
 const lerp = (a, b, t) => a + (b - a) * t
 /** Points on an arc, angles in radians, anticlockwise from the right. */
 export function arc(cx, cy, r, from, to, n = Math.max(3, Math.ceil(Math.abs(to - from) / .2)), ry = r) {
+  counts({ n }, 1, 16384)
+  measures({ cx, cy, r, from, to, ry })
   return Array.from({ length: n + 1 }, (_, i) => { const a = lerp(from, to, i / n); return [cx + r * Math.cos(a), cy + ry * Math.sin(a)] })
 }
 const mirror = left => [...left, ...left.slice(0, -1).reverse().map(([x, y]) => [-x, y])]
@@ -44,6 +47,8 @@ export function trefoilArch(half, rise, { cusp = .5, height = .42, n = 12 } = {}
 }
 /** Closed outline of a trefoil, quatrefoil or cinquefoil. The lobes of radius `lobe` sit at `reach` from the centre. */
 export function foil(cx, cy, r, { count = 4, turn = Math.PI / 2, lobe = .5, n = 12 } = {}) {
+  counts({ count }, 3, 256)
+  measures({ r, turn, lobe })
   const half = Math.PI / count, reach = r * (1 - lobe), q = r * lobe, off = reach * Math.sin(half)
   if (!(count >= 3) || q <= off) throw new RangeError('The lobes of the foil do not meet.')
   const a = Math.PI / 2 + half - Math.acos(off / q), out = []
@@ -52,6 +57,8 @@ export function foil(cx, cy, r, { count = 4, turn = Math.PI / 2, lobe = .5, n = 
 }
 /** Closed outline of a star. `inner` is the radius of the notches as a share of r. */
 export function starOutline(cx, cy, r, { points = 8, inner = .66, turn = Math.PI / 8 } = {}) {
+  counts({ points }, 2, 4096)
+  measures({ cx, cy, r, inner, turn })
   return Array.from({ length: points * 2 }, (_, i) => { const q = i % 2 ? r * inner : r, a = turn + i * Math.PI / points; return [cx + q * Math.cos(a), cy + q * Math.sin(a)] })
 }
 export const heads = { pointed: pointedArch, ogee: ogeeArch, trefoil: trefoilArch }

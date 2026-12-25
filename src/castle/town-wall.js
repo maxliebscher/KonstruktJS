@@ -1,3 +1,4 @@
+import { counts, measures } from '../limits.js'
 // Brick walls round a town and their half-round towers. Generic: no names or data of a particular site.
 import { rng } from './textures.js'
 import { offset, planeMap, roundMap } from './stonework.js'
@@ -17,7 +18,11 @@ function slope(s, tiles, P, seed) {
  * Outside: loopholes in two rows below a saddle of tiles. Inside: blind arches between small buttresses carry the wall walk.
  * Returns the walk as { poly, y } per bay, like `curtainWall`.
  */
-export function townWall(s, { line, ground = 0, height = 7, t = 1.4, bay = 4.6, parapet = {}, arch = {}, buttress = {}, loops = {}, coping = {}, plinth = {}, deep = 1, wall = 'brick', trim = wall, foot = 'rubble', floor = 'paving', tiles = null, seed = 1 }) {
+export function townWall(s, { line, ground = 0, height = 7, t = 1.4, bay = 4.6, parapet = {}, arch = {}, buttress = {}, loops = {}, coping = {}, plinth = {}, deep = 1, wall = 'brick', trim = wall, foot = 'rubble', floor = 'paving', tiles = null, seed = 1 } = {}) {
+  if (!line) throw new TypeError('Give a line for the town wall.')
+  measures({ t, height, deep })
+  measures({ bay }, .01, 100000)
+  if (typeof ground !== 'function') measures({ ground })
   if (!Array.isArray(line) || line.length < 2) throw new RangeError('A town wall needs a line of at least two points')
   parapet = { t: .7, h: 2.1, ...parapet }
   const walk = height - parapet.h
@@ -87,7 +92,11 @@ function archRing(s, mat, map, { u, w, top, rise, ring, foot, high }) {
  * Half-round tower that stands out of a wall towards the field, its flat side to the town. `facing` is the direction of the field in radians, 0 = +x, a quarter turn = +z.
  * Slits below, a storey of arched lights under bands of trim, half a cone of tiles on top.
  */
-export function halfTower(s, { c, r = 4, facing = 0, ground = 0, height = 15, roof = {}, rows = 2, slits = 3, lights = 4, bands = true, door = true, deep = 1.5, wall = 'brick', trim = wall, tiles = null, seed = 1 }) {
+export function halfTower(s, { c, r = 4, facing = 0, ground = 0, height = 15, roof = {}, rows = 2, slits = 3, lights = 4, bands = true, door = true, deep = 1.5, wall = 'brick', trim = wall, tiles = null, seed = 1 } = {}) {
+  if (!c) throw new TypeError('Give a centre c for the half tower.')
+  measures({ r, facing, height, deep })
+  counts({ rows, slits, lights }, 0, 256)
+  if (typeof ground !== 'function') measures({ ground })
   if (!(r > 1.5) || !(height > 7)) throw new RangeError('A half tower needs r above 1.5 and a height above 7')
   const y = level(ground), z = y(...c), top = z + height, map = roundMap(c, r, facing - Math.PI / 2, facing + Math.PI / 2, { segment: .2 }), l = map.length, gun = z + height - 2.7
   const spread = n => Array.from({ length: n }, (_, i) => l * (i + .5) / n), openings = []

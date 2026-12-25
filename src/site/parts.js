@@ -1,9 +1,15 @@
+import { counts, measures } from '../limits.js'
 import { Vector3 } from 'three'
 
 const flat = () => 0
 
 /** Scaffold of round poles before a front: standards, ledgers, putlogs, boarded lifts, guard rails, braces and ladders. Returns the levels of the decks. */
-export function poleScaffold(s, { from = 0, to, height, gap = 0.55, width = 1.15, bay = 2.3, lift = 1.95, ground = flat, boards = 5, missing = 0.08, ladders = true }) {
+export function poleScaffold(s, { from = 0, to, height, gap = 0.55, width = 1.15, bay = 2.3, lift = 1.95, ground = flat, boards = 5, missing = 0.08, ladders = true } = {}) {
+  measures({ from, to, gap, width, missing })
+  measures({ height, bay, lift }, .01, 1000)
+  counts({ boards }, 1, 256)
+  measures({ to }, from + .01, from + 1000)
+  if ((to - from) / bay * height / lift > 4096) throw new RangeError('Choose bay and lift for at most 4096 scaffold sections.')
   const { r } = s, n = Math.max(1, Math.round((to - from) / bay)), w = (to - from) / n, lifts = Math.max(1, Math.floor(height / lift)), rows = [gap, gap + width], decks = [], X = i => from + i * w, joint = 0.095
   for (let i = 0; i <= n; i++) for (const z of rows) {
     const foot = ground(X(i), z), top = height + r.range(0.7, 1.7), thick = r.range(0.058, 0.07), cut = foot + (top - foot) * r.range(0.45, 0.6), long = top - foot > 9
@@ -35,7 +41,13 @@ export function poleScaffold(s, { from = 0, to, height, gap = 0.55, width = 1.15
 }
 
 /** Skeleton of cast concrete while it grows. `levels` are the tops of the slabs, `done(bay)` how many of them are cast, `filled` how many storeys have brick walls. */
-export function concreteFrame(s, { from = 0, to, depth, bays, rows = 4, levels, done = () => levels.length, filled = 1 }) {
+export function concreteFrame(s, { from = 0, to, depth, bays, rows = 4, levels, done = () => levels.length, filled = 1 } = {}) {
+  measures({ from, filled })
+  measures({ to }, from + .01, from + 1000)
+  measures({ depth }, .01, 1000)
+  if (!Array.isArray(levels) || !levels.length) throw new TypeError('Give the floor levels.')
+  counts({ bays }, 1, 256)
+  counts({ rows }, 2, 256)
   const { r } = s, w = (to - from) / bays, Z = k => -0.3 - k * (depth - 0.6) / (rows - 1), floor = j => j < 0 ? 0 : levels[j], reach = i => Math.max(i > 0 ? done(i - 1) : 0, i < bays ? done(i) : 0)
   for (let i = 0; i <= bays; i++) for (let k = 0; k < rows; k++) {
     const n = reach(i), x = Math.min(to - 0.25, Math.max(from + 0.25, from + i * w)); for (let j = 0; j < n; j++) s.box('concrete', x, (floor(j - 1) + levels[j]) / 2, Z(k), 0.46, levels[j] - floor(j - 1), 0.46)
@@ -63,7 +75,10 @@ export function concreteFrame(s, { from = 0, to, depth, bays, rows = 4, levels, 
 }
 
 /** Fence of upright boards with rails, posts and struts behind it at `z`, open between `gate` = [from, to]. */
-export function hoarding(s, { from = 0, to, z = 0, height = 2.1, gate, ground = flat, board = 0.2 }) {
+export function hoarding(s, { from = 0, to, z = 0, height = 2.1, gate, ground = flat, board = 0.2 } = {}) {
+  measures({ from, z, height })
+  measures({ to }, from + .01, from + 1000)
+  measures({ board }, .001, 100000)
   const { r } = s
   for (const [a, b] of gate ? [[from, gate[0]], [gate[1], to]] : [[from, to]]) {
     const n = Math.max(1, Math.round((b - a) / board)), w = (b - a) / n; for (let i = 0; i < n; i++) { const x = a + (i + 0.5) * w, y = ground(x, z) + r.range(0.01, 0.06), h = height + r.range(-0.07, 0.05), e = r.range(-0.003, 0.003); s.block('plank', new Vector3(x, y + h / 2, z + 0.013 + r.range(0, 0.008)), new Vector3(w / 2 - r.range(0.001, 0.004), 0, 0), new Vector3(e, h / 2, r.range(-0.004, 0.004)), new Vector3(0, 0, 0.013), { tint: r.range(0.68, 1.14) }) }
@@ -74,13 +89,22 @@ export function hoarding(s, { from = 0, to, z = 0, height = 2.1, gate, ground = 
 
 /** Stack of bricks laid crosswise, `length` along x and `width` along z, ragged on top. Only bricks that can be seen are built. */
 export function brickStack(s, { x = 0, z = 0, y = 0, length = 2, width = 1, layers = 14, brick = [0.25, 0.12, 0.065] } = {}) {
+  measures({ x, y, z })
+  measures({ length, width }, .001, 1000)
+  counts({ layers }, 0, 1024)
+  measures({ brick: brick[0] }, .001, 1000); measures({ brick: brick[1] }, .001, 1000)
 
   const { r } = s, [l, b, h] = brick
+  if (length * width * layers / (l * b) > 100000) throw new RangeError('Choose length, width, layers and brick for at most 100000 bricks.')
   for (let j = 0; j < layers; j++) { const turn = j % 2, [a, c] = turn ? [b, l] : [l, b], nx = Math.max(1, Math.round(length / (a + 0.006))), nz = Math.max(1, Math.round(width / (c + 0.006))); for (let i = 0; i < nx; i++) for (let k = 0; k < nz; k++) { if ((j < layers - 3 && i && k && i < nx - 1 && k < nz - 1) || (j > layers - 3 && r() < 0.35 * (j - layers + 3))) continue; const X = x + ((i + 0.5) / nx - 0.5) * length + r.range(-0.006, 0.006), Z = z + ((k + 0.5) / nz - 0.5) * width + r.range(-0.006, 0.006); s.box('brick', X, y + (j + 0.5) * (h + 0.002), Z, a, h, c, { tint: r.range(0.7, 1.14) }) } }
 }
 
 /** Boards stacked on bearers. */
 export function boardStack(s, { x = 0, z = 0, y = 0, length = 4, across = 5, layers = 9, board = [0.21, 0.04] } = {}) {
+  measures({ x, y, z })
+  measures({ length }, .001, 100000)
+  counts({ across }, 1, 256)
+  counts({ layers }, 0, 256)
 
   const { r } = s, [w, h] = board; for (const e of [-0.38, 0, 0.38]) s.box('timber', x + e * length, y + 0.05, z, 0.1, 0.1, across * (w + 0.02))
   for (let j = 0; j < layers; j++) for (let i = 0; i < across; i++) if (j < layers - 2 || r() < 0.7) s.box('plank', x + r.range(-0.12, 0.12), y + 0.1 + (j + 0.5) * (h + 0.004), z + (i - (across - 1) / 2) * (w + 0.015) + r.range(-0.006, 0.006), length * r.range(0.94, 1.02), h, w, { tint: r.range(0.7, 1.14) })
@@ -88,6 +112,8 @@ export function boardStack(s, { x = 0, z = 0, y = 0, length = 4, across = 5, lay
 
 /** Loose heap with an uneven outline. Its flanks stay at or below 40 degrees while `height` is under 0.6 of `radius`. */
 export function heap(s, { x = 0, z = 0, radius = 3, height = radius * 0.45, material = 'earth', ground = flat, seed = 0 } = {}) {
+  measures({ x, z, radius, height })
+  measures({ seed }, -9007199254740991, 9007199254740991)
 
   const n = 40, k = 14, noise = (a, b) => 0.5 * Math.sin(a * 2.1 + seed) * Math.cos(b * 1.7 - seed) + 0.3 * Math.sin(a * 4.3 - b * 3.1 + seed * 2) + 0.2 * Math.sin(b * 7.7 + a * 5.9)
   const at = (i, j) => { const a = i / n * Math.PI * 2, t = j / k, q = radius * t * (1 + 0.16 * noise(Math.cos(a) * 1.3, Math.sin(a) * 1.3)), X = x + Math.cos(a) * q, Z = z + Math.sin(a) * q, rise = height * (1 - t) ** 1.12 * (1 + 0.1 * noise(X * 1.6, Z * 1.6)) * Math.min(1, 0.86 + t); return new Vector3(X, ground(X, Z) + rise - (t === 1 ? 0.06 : 0), Z) }
@@ -98,6 +124,7 @@ export function heap(s, { x = 0, z = 0, radius = 3, height = radius * 0.45, mate
 
 /** Timber derrick: mast on crossed sills, slewing jib with tackle and hook, winch and guy ropes. `turn` is the direction of the jib, `load` a pallet of bricks on the hook, `guy` the distance of the pegs. */
 export function derrick(s, { x = 0, y = 0, z = 0, height = 11, jib = 9, turn = 0.6, hook = 2.6, guy = height * 0.62, load = false } = {}) {
+  measures({ x, y, z, height, jib, turn, hook, guy })
 
   const c = Math.cos(turn), q = Math.sin(turn), P = (a, b, d) => [x + a, y + b, z + d], top = height - 0.25, reach = jib * 0.72, tip = [c * reach, 1.1 + Math.sqrt(jib * jib - reach * reach), q * reach]
   s.pole('pole', P(0, 0.15, 0), P(0, height, 0), 0.16, 0.12, { bow: 0.02, sides: 10 }); s.pole('pole', P(c * 0.2, 1.1, q * 0.2), P(...tip), 0.11, 0.08, { bow: 0.03, sides: 9 })

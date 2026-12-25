@@ -1,3 +1,4 @@
+import { counts, measures } from '../limits.js'
 // Overshot wheel with its timber trough, and a beam pump that it can drive.
 import { Group, MeshStandardMaterial } from 'three'
 import { FacadeMesh, Frame } from '../facade/mesh.js'
@@ -9,6 +10,7 @@ export const waterWheelZones = ['wood', 'wet', 'iron', 'stone', 'water']
 
 /** The wheel round the x axis, middle at the origin. Its top moves towards +z. */
 export function overshotWheel(m, { radius = 2, width = 1.2, shroud = .3, buckets, arms = 8, axle = .22, reach = .6, crank = 0 } = {}) {
+  measures({ axle, reach, crank })
   need(radius, 'radius', .6, 9); need(width, 'width', .3, 4); need(shroud, 'shroud', .08, radius / 2); need(arms, 'arms', 4, 16); buckets ??= Math.round(tau * radius / .38); need(buckets, 'buckets', 8, 160)
   const at = (x, r, t) => V(x, r * Math.cos(t), r * Math.sin(t)), inner = radius - shroud, half = width / 2
   for (const k of [-1, 1]) for (let i = 0; i < buckets; i++) { // felloes, jointed at every bucket
@@ -31,6 +33,8 @@ export function overshotWheel(m, { radius = 2, width = 1.2, shroud = .3, buckets
  * above `ground(x, z)`. The water inside is a surface in the zone `water`.
  */
 export function launder(m, line, { width = .6, depth = .34, fill = .55, board = .05, ground = null, pitch = 2.6, clear = .35 } = {}) {
+  measures({ pitch }, .001, 100000)
+  measures({ board, clear })
   if (line.length < 2) throw new RangeError('A trough needs at least two points.'); need(width, 'width', .15, 3); need(depth, 'depth', .1, 1.5); need(fill, 'fill', 0, .95)
   const pts = line.map(p => V(...p)), up = V(0, 1, 0)
   for (let i = 1; i < pts.length; i++) {
@@ -50,6 +54,8 @@ export function launder(m, line, { width = .6, depth = .34, fill = .55, board = 
 
 /** Sheet of water that leaves a trough at `from` with `speed` m/s along [x, z] and falls to height `to`. */
 export function waterFall(m, from, [dx, dz], { width = .5, speed = 1.4, to = 0, steps = 7, thick = .05 } = {}) {
+  counts({ steps }, 1, 4096)
+  measures({ width, speed, to, thick })
   const l = Math.hypot(dx, dz), fall = from[1] - to; if (!(l > 0 && fall > 0)) throw new RangeError('Water needs a direction and a lower end.')
   const T = Math.sqrt(2 * fall / 9.81), ux = dx / l, uz = dz / l, ring = i => { const t = T * i / steps, r = speed * t, y = from[1] - 9.81 * t * t / 2, w = width / 2 * (1 - .18 * i / steps), h = thick * (1 - .4 * i / steps); return [[-w, h], [w, h], [w, 0], [-w, 0]].map(([s, u]) => V(from[0] + ux * (r + u * .6) - uz * s, y + u, from[2] + uz * (r + u * .6) + ux * s)) }
   return m.loft(Array.from({ length: steps + 1 }, (_, i) => ring(i)), 'water', { closed: true, crease: 50 })

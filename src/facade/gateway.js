@@ -1,3 +1,4 @@
+import { counts, measures } from '../limits.js'
 import { Vector3 } from 'three'
 import { Frame } from './mesh.js'
 import { sphere } from './ornament.js'
@@ -15,6 +16,7 @@ const ring = (frame, s, w, d) => [[-1, 1], [1, 1], [1, -1], [-1, -1]].map(([i, j
  * `ball` its radius, 0 leaves pedestal and ball out. `panel` sinks a field into every side of the shaft.
  */
 export function gatePier(mesh, frame, s, y, { width = .8, height = 3.6, d = 0, base = .5, cap = width * .4, ball = width * .3, panel = true, zone = 'stone', trim = zone } = {}) {
+  measures({ width, height, d, base, cap, ball })
   if (!(width > .2 && height > base + width && cap >= 0 && ball >= 0)) throw new RangeError('Check the size of the pier.')
   const at = frame.at(s, y, d).y, line = ring(frame, s, width, d), run = (p, z, o = line) => mesh.run(o, p, z, { closed: true, y: at })
   const neck = height - width * 1.05, frieze = height - width * .62, b = width * .1
@@ -38,6 +40,8 @@ export function gatePier(mesh, frame, s, y, { width = .8, height = 3.6, d = 0, b
 
 /** Points of a scroll that unwinds from r0 to r1 round `[cx, cy]`. */
 export function scrollLine(cx, cy, r0, r1, start, turns, n = Math.ceil(Math.abs(turns) * 18)) {
+  counts({ n }, 1, 4096)
+  measures({ r0, r1, start, turns })
   return Array.from({ length: n + 1 }, (_, i) => { const t = i / n, a = start + turns * 2 * Math.PI * t, r = r0 + (r1 - r0) * t ** .8; return [cx + Math.cos(a) * r, cy + Math.sin(a) * r] })
 }
 /** Flat bar bent along a line on a front. */
@@ -52,6 +56,8 @@ const CROWNS = { flat: () => 0, swept: t => -(Math.sin(t * Math.PI / 2) ** 2), a
  * or `arched` up from the hinges to the middle by `rise`. `open` in degrees, one number or `[left, right]`, turns the leaves outwards.
  */
 export function ironGate(mesh, frame, s0, s1, y, { height = 2, rise = .3, crown = 'swept', leaves = 2, open = 0, d = 0, pitch = .1, bar = .016, band = .36, rows = 2, volutes = true, zone = 'iron' } = {}) {
+  counts({ rows }, 0, 256)
+  measures({ height, rise, d, pitch, bar, band })
   const W = s1 - s0, [l, r] = Array.isArray(open) ? open : [open, open], form = CROWNS[crown]
   if (!form) throw new RangeError('Unknown crown ' + crown + '.')
   if (!(W > .3 && height > .8 && pitch > .03 && Number.isInteger(rows) && rows >= 0) || leaves !== 1 && leaves !== 2) throw new RangeError('Check the size of the gate.')

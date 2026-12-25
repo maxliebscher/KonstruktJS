@@ -1,3 +1,4 @@
+import { counts, measures } from '../limits.js'
 import { Vector3 } from 'three'
 
 const tau = Math.PI * 2, mix = (a, b, t) => a + (b - a) * t, soft = t => t * t * (3 - 2 * t), clamp = t => Math.min(1, Math.max(0, t))
@@ -12,6 +13,8 @@ export const draw = (a, b = 0) => { let h = Math.imul(a + 374761393, 668265263) 
  * U and V count metres on the cloth, on the border across and along it. Cloth is a single sheet: use a material with two sides.
  */
 export function drapery(mesh, frame, s0, s1, y0, y1, { folds = Math.max(2, Math.round((s1 - s0) / .16)), depth = .09, d = 0, fullness = 2.1, zone = 'drape', border = 0, borderZone = zone, edges = ['left', 'right', 'hem'], tie = null, fringe = 0, fringeZone = borderZone, ruffle = 0, ruffleZone = borderZone, seed = 1, rows = 12, detail = 10 } = {}) {
+  counts({ folds, rows, detail }, 1, 1024)
+  measures({ depth, d, fullness, border, fringe, ruffle })
   if (!(s1 > s0 && y1 > y0)) throw new RangeError('drapery needs a width and a height')
   if (!(folds >= 1 && rows >= 2 && detail >= 4)) throw new RangeError('drapery needs at least one fold, two rows and four steps a fold')
   const W = s1 - s0, H = y1 - y0, wide = W * fullness, has = e => border > 0 && edges.includes(e), bt = Math.min(.45, border / wide), bh = Math.min(.45, border / H)

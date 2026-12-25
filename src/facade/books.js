@@ -1,3 +1,4 @@
+import { counts, measures } from '../limits.js'
 import { noiseField, tileMaps } from './finishes.js'
 import { draw } from './drapery.js'
 
@@ -10,6 +11,8 @@ const COLS = 8, ROWS = 4, BACK = .72
  * Returns the number of books.
  */
 export function bookRow(mesh, frame, s0, s1, y, { height = [.18, .27], thick = [.018, .05], depth = .18, d = 0, sets = 9, space = 0, tidy = .8, seed = 1, zone = 'binding', pages = 'pages', bindings = null } = {}) {
+  counts({ sets }, 0, 10000)
+  measures({ depth, d, space, tidy })
   if (!(s1 > s0)) throw new RangeError('A shelf needs a width')
   if (!(height[0] > 0 && height[1] >= height[0] && thick[0] > .003 && thick[1] >= thick[0])) throw new RangeError('Books need a height and a thickness')
   let s = s0, k = 0, work = 0, count = 0; const r = n => draw(++k, seed * 977 + n)

@@ -1,3 +1,4 @@
+import { counts, measures } from '../limits.js'
 import { Matrix4, Vector3 } from 'three'
 import { Frame } from './mesh.js'
 import { ring, sphere, volute } from './ornament.js'
@@ -13,13 +14,18 @@ const through = (points, n = 6, closed = false) => {
 
 /** Carved leaf with a wavy edge, from (x, y) in direction `a`. `lift` raises the tip off the ground. */
 export function leaf(m, f, x, y, a, l, { d = 0, depth = .05, wide = .5, zone = 'stone', lift = 0 } = {}) {
+  measures({ d, depth, wide, lift, l })
   const M = f.matrix(x, y, d).multiply(new Matrix4().makeRotationZ(a - Math.PI / 2)).multiply(new Matrix4().makeRotationX(lift)).multiply(new Matrix4().makeScale(l * wide, l, depth))
   m.repeat('carved' + zone, q => { q.loft(Array.from({ length: 15 }, (_, i) => { const t = i / 14, w = .5 * Math.sin(Math.PI * t ** .8) ** .75 * (.72 + .28 * Math.abs(Math.cos(t * 9.4))); return [1, .7, .35, .08, 0, -.08, -.35, -.7, -1].map((u, j) => new Vector3(u * w, t, [0, .55, .8, .62, .95, .62, .8, .55, 0][j] * Math.sin(Math.PI * Math.min(1, t * .9 + .12)) + (j % 8 ? .25 * t * t : 0))) }), zone, { crease: 50 }) }, M)
 }
 
 /** Stem along a curve with leaves on both sides that ends in a scroll. */
 export function vine(m, f, pts, { d = 0, depth = .06, size = .16, pitch = size * .42, width = size * .3, zone = 'stone', scroll = 1, sides = [1, -1], spread = .85, fine = 6 } = {}) {
+  measures({ d, depth, width, spread })
+  measures({ size, pitch }, .0001, 100000)
+  counts({ fine }, 1, 256)
   const c = through(pts, fine), L = [0]; for (let i = 1; i < c.length; i++) L.push(L[i - 1] + Math.hypot(c[i][0] - c[i - 1][0], c[i][1] - c[i - 1][1]))
+  if (L.at(-1) / pitch > 4096) throw new RangeError('Choose pitch for at most 4096 vine leaves.')
   const total = L.at(-1), n = Math.max(2, Math.round(total / pitch)), end = c.at(-1), pre = c.at(-3), A = Math.atan2(end[1] - pre[1], end[0] - pre[0])
   m.strip(f, c, [[-width / 2, d], [-width * .4, d + depth * .8], [0, d + depth], [width * .4, d + depth * .8], [width / 2, d]], zone, { crease: 60, scale: t => 1 - .45 * t })
   for (let i = 0; i < n; i++) { const t = (i + .5) / n * total, j = Math.max(1, L.findIndex(l => l >= t)), u = (t - L[j - 1]) / (L[j] - L[j - 1]), [p, q] = [c[j - 1], c[j]], a = Math.atan2(q[1] - p[1], q[0] - p[0]), k = sides[i % sides.length]; leaf(m, f, mix(p[0], q[0], u), mix(p[1], q[1], u), a + k * spread, size * (1.05 - .4 * i / n), { d: d + depth * .2, depth: depth * .9, zone, lift: .12, wide: .66 }) }
@@ -28,12 +34,15 @@ export function vine(m, f, pts, { d = 0, depth = .06, size = .16, pitch = size *
 
 /** Scroll of a stem with leaves on its outer side and a rosette in the middle. `a` is the angle where it starts, `dir` 1 turns to the left. */
 export function curl(m, f, cx, cy, r, a = 0, dir = 1, { d = 0, depth = .07, turns = 1.3, size = r * .5, zone = 'stone' } = {}) {
+  measures({ r, a, dir, d, depth, turns })
+  measures({ size }, .0001, 100000)
   const pts = Array.from({ length: 14 }, (_, i) => { const t = i / 13, q = r * (1 - .72 * t ** .9), e = a + dir * 2 * Math.PI * turns * t; return [cx + q * Math.cos(e), cy + q * Math.sin(e)] })
   vine(m, f, pts, { d, depth, size, width: r * .16, pitch: size * .62, zone, scroll: 0, sides: [dir, dir, -dir], spread: .7, fine: 3 }); for (let i = 0; i < 6; i++) leaf(m, f, cx, cy, a + i * Math.PI / 3, r * .3, { d: d + depth * .35, depth: depth * .8, wide: .6, zone, lift: .25 }); sphere(m, f.at(cx, cy, d + depth * .6), r * .09, zone, 8)
 }
 
 /** Running foliage between two heights: a waving stem that throws a scroll into every bay. `mirror` makes both halves run away from the middle. */
 export function rinceau(m, f, a, b, y0, y1, { d = 0, depth = .07, mirror = true, zone = 'stone' } = {}) {
+  measures({ d, depth })
   if (mirror) { const c = (a + b) / 2; rinceau(m, f, c, b, y0, y1, { d, depth, mirror: false, zone }); rinceau(m, f, c, a, y0, y1, { d, depth, mirror: false, zone }); return }
   const L = Math.abs(b - a), k = Math.sign(b - a), h = y1 - y0, n = Math.max(1, Math.round(L / h / .95)), w = L / n, y = (y0 + y1) / 2, r = Math.min(w * .42, h * .4), P = (u, v) => [a + k * u, y + v]
   for (let i = 0; i < n; i++) {
@@ -44,6 +53,7 @@ export function rinceau(m, f, a, b, y0, y1, { d = 0, depth = .07, mirror = true,
 
 /** Foliage in both corners above an arch: the largest scroll that fits, a tendril to the crown and one down the side. */
 export function spandrelLeaves(m, f, s, y, R, a, b, top, { d = 0, depth = .08, low = y, zone = 'stone' } = {}) {
+  measures({ d, depth, low })
   for (const k of [-1, 1]) {
     const w = (k > 0 ? b - s : s - a) - .05, T = top - y - .05; let r = .05; while (r < w && Math.hypot(w - r, T - r) > R + r + .05) r += .01
     if (r < .09) continue; const X = x => s + k * x, cx = w - r, cy = T - r, z = Math.min(r * .5, .24); curl(m, f, X(cx), y + cy, r * .8, k > 0 ? 2.4 : Math.PI - 2.4, -k, { d, depth, zone })
@@ -54,6 +64,7 @@ export function spandrelLeaves(m, f, s, y, R, a, b, top, { d = 0, depth = .08, l
 
 /** Wreath of leaves in two rows with four ties. */
 export function wreath(m, f, cx, cy, r, { d = 0, depth = .1, zone = 'stone' } = {}) {
+  measures({ r, d, depth })
   ring(m, f, cx, cy, r * .9, { width: r * .16, depth: depth * .5, d, zone, sides: 32 })
   const n = 26; for (let i = 0; i < n; i++) for (const k of [-1, 1]) { const a = 2 * Math.PI * (i + .25 * k) / n; leaf(m, f, cx + r * .82 * Math.cos(a), cy + r * .82 * Math.sin(a), a + Math.PI / 2 - k * .55, r * .34, { d: d + depth * .3, depth: depth * .7, wide: .5, zone, lift: .1 }) }
   for (let i = 0; i < 4; i++) { const a = Math.PI * (.25 + i / 2); m.slab(f, [[-.05, -.14], [.05, -.14], [.05, .14], [-.05, .14]].map(([u, v]) => [cx + r * ((.83 + v) * Math.cos(a) - u * Math.sin(a)), cy + r * ((.83 + v) * Math.sin(a) + u * Math.cos(a))]).reverse(), d, d + depth * 1.1, zone) }
@@ -61,6 +72,8 @@ export function wreath(m, f, cx, cy, r, { d = 0, depth = .1, zone = 'stone' } = 
 
 /** Shell of raised loops round a palmette, like the half-rounds on gables of the German Renaissance revival. */
 export function lobedShell(m, f, s, y, r, { lobes = 9, depth = .12, d = 0, ry = 1, zone = 'stone' } = {}) {
+  counts({ lobes }, 1, 256)
+  measures({ r, depth, d, ry })
   const at = (a, q) => [s + q * r * Math.cos(a), y + q * r * ry * Math.sin(a)], edge = Array.from({ length: lobes * 6 + 1 }, (_, i) => at(Math.PI * i / lobes / 6, .93 + .07 * Math.abs(Math.sin(Math.PI * i / 6))))
   m.slab(f, edge, d, d + depth * .2, zone)
   for (let i = 0; i < lobes; i++) {
@@ -77,6 +90,7 @@ export function lobedShell(m, f, s, y, r, { lobes = 9, depth = .12, d = 0, ry = 
 
 /** Heraldic achievement as an ornament with a blank field: curved shield, closed helmet, wreath, a pair of wings, leaves on both sides, ribbon. */
 export function achievement(m, f, cx, cy, w, h, { d = 0, depth = .16, ribbon = true, wings = true, zone = 'stone' } = {}) {
+  measures({ w, h, d, depth })
   const half = [[0, .5], [.2, .43], [.4, .5], [.52, .42], [.43, .28], [.47, 0], [.4, -.26], [.2, -.44], [0, -.52]], sw = w * .5, sh = h * .4, sy = cy - h * .17
   const line = through([...half, ...half.slice(1, -1).reverse().map(([x, y]) => [-x, y])], 5, true), ring = (k, q) => [...line, line[0]].map(([x, y]) => f.at(cx + x * sw * k, sy + y * sh * k, d + q)), edge = line.map(([x, y]) => [cx + x * sw, sy + y * sh])
   m.loft([ring(1, 0), ring(1, depth * .55), ring(.93, depth * .75), ring(.89, depth * .6)], zone, { wrap: true, crease: 35 }); m.slab(f, line.map(([x, y]) => [cx + x * sw * .9, sy + y * sh * .9]).reverse(), d, d + depth * .6, zone)
@@ -108,6 +122,8 @@ export function achievement(m, f, cx, cy, w, h, { d = 0, depth = .16, ribbon = t
 
 /** Pierced field of overlapping scales with small rosettes, for balustrades. */
 export function scales(m, f, a, b, y0, y1, { d = 0, thickness = .13, cols = 2, rows = 2, zone = 'stone' } = {}) {
+  counts({ cols, rows }, 1, 256)
+  measures({ d, thickness })
   const w = (b - a) / cols, h = (y1 - y0) / rows, t = thickness / 2, band = [[-.026, d - t], [-.026, d + t * .7], [0, d + t], [.026, d + t * .7], [.026, d - t]]
   for (let j = 0; j < rows; j++) for (let i = 0; i < cols + (j % 2); i++) {
     const c = a + (i + (j % 2 ? 0 : .5)) * w, y = y0 + j * h, bow = q => Array.from({ length: 15 }, (_, k) => { const u = Math.PI * k / 14; return [c + w / 2 * q * Math.cos(u), y + h * q * Math.sin(u)] }).filter(([x]) => x > a - 1e-6 && x < b + 1e-6)
@@ -123,6 +139,7 @@ export function scales(m, f, a, b, y0, y1, { d = 0, thickness = .13, cols = 2, r
  * `field` closes the opening with a flat face, null leaves it free for a wall, a relief or a portrait.
  */
 export function strapFrame(mesh, frame, cx, cy, w, h, { opening = .76, depth = .28, d = 0, zone = 'stone', sunk = 'room', field = null, crest = true, foot = true, oval = false } = {}) {
+  measures({ w, h, depth, d })
   if (!(w > 0 && h > 0 && opening > 0 && opening < .95)) throw new RangeError('strapFrame needs a width, a height and an opening between 0 and .95')
   const a = w / 2, b = h / 2, m = Math.min(a, b), r = (oval ? a : m) * opening, ry = oval ? b * opening / r : 1, k = m / .9, t = q => d + depth * q
   const line = (c, n) => Array.from({ length: n + 1 }, (_, i) => { const e = 2 * Math.PI * i / n; return [cx + (r + c) * Math.cos(e), cy + (r * ry + c) * Math.sin(e)] })

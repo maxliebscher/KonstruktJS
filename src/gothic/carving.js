@@ -1,3 +1,4 @@
+import { counts, measures } from '../limits.js'
 // Carved leaves and mouldings of Gothic stonework: crockets, finials, profiles. They draw into a FacadeMesh.
 import { Matrix4, Vector3 } from 'three'
 import { Frame } from '../facade/mesh.js'
@@ -5,16 +6,20 @@ import { Frame } from '../facade/mesh.js'
 const tau = Math.PI * 2, lerp = (a, b, t) => a + (b - a) * t
 
 /** Arc for a profile as [x, y] points, angles in degrees. */
-export const bend = (x, y, r, from, to, n = Math.max(2, Math.ceil(Math.abs(to - from) / 15))) =>
-  Array.from({ length: n + 1 }, (_, i) => { const a = lerp(from, to, i / n) * Math.PI / 180; return [x + r * Math.cos(a), y + r * Math.sin(a)] })
+export const bend = (x, y, r, from, to, n = Math.max(2, Math.ceil(Math.abs(to - from) / 15))) => {
+  counts({ n }, 1, 16384); measures({ r, from, to })
+  return Array.from({ length: n + 1 }, (_, i) => { const a = lerp(from, to, i / n) * Math.PI / 180; return [x + r * Math.cos(a), y + r * Math.sin(a)] })
+}
 
 /** String course as [depth, height], from its foot up: hollow, fillet, roll, weathered top. `depth` is the reach, the roll lies at y = 0. */
 export function stringProfile(depth = .16, { hollow = depth * .8, weather = depth * .9 } = {}) {
+  measures({ depth, hollow, weather })
   const r = depth * .3, x = depth - r, a = x - r * .5
   return [[0, -r - hollow], ...bend(0, -r, 1, 270, 350, 6).map(([p, q]) => [p * a, -r + (q + r) * hollow]), [a, -r], ...bend(x, 0, r, 260, 420), [0, r * .87 + weather]]
 }
 /** Coping as [d, y] over a wall that reaches from d = -thickness to 0: drip, rolled nose, slopes and a roll on the ridge. */
 export function copingProfile(thickness, height = .13, out = .05) {
+  measures({ thickness, height, out })
   const r = height * .24, k = height * .2, l = -thickness - out + r, e = out - r
   return [[l, 0], [e - r * 1.4, 0], [e - r, r * .5], [e - r * .5, 0], ...bend(e, r, r, -90, 110), ...bend(-thickness / 2, height - k, k, 20, 160), ...bend(l, r, r, 70, 255)]
 }
@@ -33,6 +38,8 @@ const SPINE = (() => {
 })()
 /** Rings of a leaf about one unit high. Local axes: x along the edge it grows from, y away from it, z across. */
 export function leafRings(size = 1, { across = 22, lobes = 3, width = 1 } = {}) {
+  measures({ size, width })
+  counts({ across, lobes }, 1, 256)
   const n = SPINE.length - 1
   return SPINE.map(([x, y, a], i) => {
     const u = i / n, end = Math.min(1, Math.max(0, (u - .8) / .12)), lobe = Math.abs(Math.sin(Math.PI * (u / .84) * lobes)) ** .55
@@ -52,8 +59,11 @@ export const crocketShape = (mesh, size, zone) => carve(mesh, leafRings(size), z
 
 /** Curled leaves along a curve on a front. */
 export function crockets(mesh, f, curve, { size = .2, pitch = size * 2.2, d = 0, zone = 'stone', skip = .5, from = 0, to = 1 } = {}) {
+  measures({ size, d, skip, from, to })
+  measures({ pitch }, .0001, 100000)
   const lengths = [0]; for (let i = 1; i < curve.length; i++) lengths.push(lengths[i - 1] + Math.hypot(curve[i][0] - curve[i - 1][0], curve[i][1] - curve[i - 1][1]))
   const L = lengths.at(-1), a = L * from + pitch * skip, n = Math.floor((L * to - a) / pitch) + 1
+  if (n > 4096) throw new RangeError('Choose pitch, from and to for at most 4096 crockets.')
   for (let k = 0; k < n; k++) {
     const t = a + k * pitch, i = Math.max(1, lengths.findIndex(x => x >= t)), p = curve[i - 1], q = curve[i], u = (t - lengths[i - 1]) / (lengths[i] - lengths[i - 1] || 1), angle = Math.atan2(q[1] - p[1], q[0] - p[0])
     const flip = q[0] < p[0] ? new Matrix4().makeRotationX(Math.PI) : new Matrix4()
@@ -62,6 +72,8 @@ export function crockets(mesh, f, curve, { size = .2, pitch = size * 2.2, d = 0,
 }
 /** Leaves around an upright axis; angle 0 points to +x. */
 export function whorl(mesh, [x, y, z], r, size, count, zone, turn = 0, options) {
+  counts({ count }, 1, 256)
+  measures({ r, size, turn })
   const rings = leafRings(size, options)
   for (let i = 0; i < count; i++) { const a = turn + i * tau / count, g = new Frame([x, z], [x + Math.cos(a), z + Math.sin(a)], y); carve(mesh, rings.map(q => q.map(p => g.at(r + p.y, p.x, -p.z))), zone) }
 }
@@ -76,6 +88,10 @@ export function leafFinial(mesh, [x, y, z], h, zone = 'stone') {
  * `sides` 0 makes the abacus round. The position is the foot of the capital, `radius` that of the shaft.
  */
 export function leafCapital(mesh, [x, y, z], { radius = .1, height = radius * 4, spread = 2.4, leaves = 8, sides = 8, turn = 0, zone = 'stone' } = {}) {
+  measures({ radius, height, spread }, .000001, 100000)
+  measures({ turn })
+  counts({ leaves }, 1, 256)
+  counts({ sides }, 0, 256)
   mesh.repeat(['capital', radius, height, spread, leaves, sides, zone].join(), m => capitalShape(m, radius, height, spread, leaves, sides, zone), new Matrix4().makeRotationY(turn).setPosition(x, y, z))
 }
 function capitalShape(mesh, radius, height, spread, leaves, sides, zone) {

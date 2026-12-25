@@ -1,3 +1,4 @@
+import { counts, measures } from '../limits.js'
 // Painted glass: pictures drawn from flat shapes, a small herald's workshop, figures under canopies, and panes that fit a traceryWindow.
 import { DataTexture, LinearFilter, LinearMipmapLinearFilter, SRGBColorSpace } from 'three'
 
@@ -13,8 +14,9 @@ const bad = (what, name) => { throw new RangeError(`unknown ${what} ${name}`) }
 /** A picture of w x h units, y up. Shapes are lists of points; colours are numbers, tincture names or functions of x and y. */
 export class Painting {
   constructor(w, h, scale) {
-    if (!(w > 0 && h > 0 && scale > 0)) throw new RangeError('a painting needs a size')
+    measures({ w, h, scale }, .000001, 100000)
     this.w = w; this.h = h; this.scale = scale; this.nx = Math.max(1, Math.round(w * scale)); this.ny = Math.max(1, Math.round(h * scale))
+    if (this.nx * this.ny > 16777216) throw new RangeError('Choose w, h and scale for at most 16777216 pixels.')
     this.data = new Uint8Array(this.nx * this.ny * 4).fill(255); this.mask = null; this.frame = [1, 1, 0, 0]
   }
 
@@ -74,6 +76,7 @@ export class Painting {
 
 /** Outline of a limb: a curve with a width of its own at every point. */
 export function limb(points, widths, steps = 5) {
+  counts({ steps })
   const p = smooth(points, steps), n = p.length - 1, l = [], r = []
   p.forEach((q, i) => {
     const a = p[Math.max(0, i - 1)], b = p[Math.min(n, i + 1)], d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, t = i / n * (widths.length - 1), k = Math.min(widths.length - 2, Math.floor(t))
@@ -178,7 +181,7 @@ export function coat(p, spec, r) {
   if (spec.over) { const s = [X(.3), Y(.32), X(.7), Y(.72)], o = escutcheon((s[0] + s[2]) / 2, (s[1] + s[3]) / 2, s[2] - s[0]); p.clip(o, () => coat(p, spec.over, s)); p.line(o, .014, LEAD, { closed: true }) }
 }
 /** Outline of a shield of the width w around its middle; it is a fifth higher than wide. */
-export const escutcheon = (x, y, w) => { const h = w * 1.2, side = Array.from({ length: 9 }, (_, i) => { const t = i / 8 * Math.PI / 2; return [.5 * Math.cos(t), -.08 - .42 * Math.sin(t)] }); return [[-.5, .5], ...side.map(([a, b]) => [-a, b]), ...side.slice(0, -1).reverse(), [.5, .5]].map(([a, b]) => [x + a * w, y + b * h]) }
+export const escutcheon = (x, y, w) => { measures({ w }); const h = w * 1.2, side = Array.from({ length: 9 }, (_, i) => { const t = i / 8 * Math.PI / 2; return [.5 * Math.cos(t), -.08 - .42 * Math.sin(t)] }); return [[-.5, .5], ...side.map(([a, b]) => [-a, b]), ...side.slice(0, -1).reverse(), [.5, .5]].map(([a, b]) => [x + a * w, y + b * h]) }
 /** A coat on a shield with a lead line around it. */
 export function shieldOf(p, spec, x, y, w, { line = w * .035 } = {}) { const o = escutcheon(x, y, w); p.clip(o, () => coat(p, spec, [x - w / 2, y - w * .6, x + w / 2, y + w * .6])); return p.line(o, line, LEAD, { closed: true }) }
 
@@ -240,9 +243,14 @@ export function figure(p, { robe = 0x7a4020, mantle, lining = 'argent', collar, 
 
 const leadline = (p, points, w = .011) => p.line(points, w, LEAD)
 /** White glass with a cross-hatching of yellow stain. */
-export function hatched(p, x0, y0, x1, y1, pitch = .03) { p.fill(box(x0, y0, x1, y1), WHITE); for (let x = x0 + pitch / 2; x < x1; x += pitch) p.line([[x, y0], [x, y1]], pitch * .32, STAIN, { share: .8 }); for (let y = y0 + pitch / 2; y < y1; y += pitch) p.line([[x0, y], [x1, y]], pitch * .32, STAIN, { share: .8 }) }
+export function hatched(p, x0, y0, x1, y1, pitch = .03) {
+  measures({ pitch }, .0001, 100000)
+  p.fill(box(x0, y0, x1, y1), WHITE); for (let x = x0 + pitch / 2; x < x1; x += pitch) p.line([[x, y0], [x, y1]], pitch * .32, STAIN, { share: .8 }); for (let y = y0 + pitch / 2; y < y1; y += pitch) p.line([[x0, y], [x1, y]], pitch * .32, STAIN, { share: .8 })
+}
 /** Upright borders of white and yellow glass with lead ties. Returns the width they take. */
 export function borders(p, { width = p.w * .12, tie = .3, a = WHITE, b = STAIN } = {}) {
+  measures({ width })
+  measures({ tie }, .0001, 100000)
   for (const k of [0, 1]) { const X = t => k ? p.w - t : t; p.fill(box(X(0), 0, X(width), p.h), b); p.fill(box(X(width * .28), 0, X(width * .72), p.h), a); leadline(p, [[X(width), 0], [X(width), p.h]]); for (let y = tie / 2; y < p.h; y += tie) leadline(p, [[X(0), y], [X(width), y]], .008) }
   return width
 }
@@ -276,6 +284,7 @@ export function armsPanel(p, spec, { helm = true, crest = 'lion', at = .5, cap =
 }
 /** Lozenge quarries, each with a mark in outline, inside a border of coloured leaves. `tones` colours the quarries by turns. */
 export function quarryPanel(p, { pitch = .16, tones = [0xdfe4da, 0xd6ddd6], sign = 'quatrefoil', signs = [0xb9b49a], strewn, border = [0x9c1f2a, 0x2c8544, 0xf0c02e], width = p.w * .13 } = {}) {
+  measures({ pitch }, .0001, 100000)
   const w = pitch, h = pitch * 1.45, m = p.w / 2, nx = Math.ceil(m / w) + 1, ny = Math.ceil(p.h / h) + 1, off = p.h % h / 2
   for (let j = -1; j < ny * 2; j++) for (let i = -nx; i <= nx; i++) {
     const x = m + (i + (j % 2 ? .5 : 0)) * w, y = off + j * h / 2, q = hash(i + 9, j + 5), o = [[x, y - h / 2], [x + w / 2, y], [x, y + h / 2], [x - w / 2, y]], c = tint(tones[(((i + j) % tones.length) + tones.length) % tones.length]); p.fill(o, () => c.map(v => v * (.88 + q * .2)))
@@ -286,6 +295,7 @@ export function quarryPanel(p, { pitch = .16, tones = [0xdfe4da, 0xd6ddd6], sign
 }
 /** Round light of the tracery: a shield on leaves. */
 export function eyePanel(p, spec, { leaf = 0x2f8a46, ground = WHITE, count = 8 } = {}) {
+  counts({ count })
   const m = p.w / 2, r = m; p.fill(box(0, 0, p.w, p.h), ground); for (let i = 0; i < count; i++) { const a = i / count * TAU + Math.PI / 2, d = [Math.cos(a), Math.sin(a)], o = limb([.3, .62, .98].map(t => [m + d[0] * r * t, m + d[1] * r * t]), [r * .16, r * .42, r * .26]); p.fill(o, leaf); p.line(o, r * .03, LEAD, { closed: true }); p.line([.3, .9].map(t => [m + d[0] * r * t, m + d[1] * r * t]), r * .03, LEAD, { share: .6 }) }
   shieldOf(p, spec, m, m, r * .92)
 }
@@ -300,6 +310,8 @@ export function mellow(p, seed = 1, amount = .1) {
 
 /** Places pictures `{ name: { w, h, scale?, paint } }` on one sheet. Returns its size in pixels and the place of every picture. */
 export function glassSheet(pictures, { scale = 256, gap = 8 } = {}) {
+  measures({ scale }, .0001, 16384)
+  counts({ gap }, 0, 4096)
   const list = Object.entries(pictures).map(([name, c]) => ({ name, ...c, nx: Math.ceil(c.w * (c.scale ?? scale) / 8) * 8, ny: Math.ceil(c.h * (c.scale ?? scale) / 8) * 8 })).sort((a, b) => b.ny - a.ny || b.nx - a.nx)
   for (let width = 256; width <= 8192; width *= 2) {
     let x = 0, y = 0, row = 0; for (const c of list) { if (x + c.nx + gap > width) { x = 0; y += row; row = 0 } c.x = x + gap / 2; c.y = y + gap / 2; x += c.nx + gap; row = Math.max(row, c.ny + gap) }
@@ -322,6 +334,7 @@ export function* paintSheet({ width, height, cells }, { coarse = 1 } = {}) {
 }
 /** Flat pane s0..s1, y0..y1 at depth d that shows one picture of a sheet; `back` turns it to the room behind the front. */
 export function pane(mesh, f, [s0, y0, s1, y1], { uv: [u0, v0, u1, v1] }, { d = 0, back = false, zone = 'glass', outline } = {}) {
+  measures({ d })
   const o = outline ?? box(s0, y0, s1, y1), u = s => { const t = (s - s0) / (s1 - s0); return mix(u0, u1, back ? 1 - t : t) }, v = y => mix(v0, v1, (y - y0) / (y1 - y0))
   const q = o.map(([s, y]) => ({ p: f.at(s, y, d), t: [u(s), v(y)] })), nrm = q[1].p.clone().sub(q[0].p).cross(q[2].p.clone().sub(q[0].p)).normalize(); if (back) nrm.negate()
   for (let i = 1; i < q.length - 1; i++) { const t = back ? [q[0], q[i + 1], q[i]] : [q[0], q[i], q[i + 1]]; mesh.tri(zone, t.map(e => e.p), [nrm, nrm, nrm], t.map(e => e.t)) }
@@ -331,6 +344,7 @@ export function pane(mesh, f, [s0, y0, s1, y1], { uv: [u0, v0, u1, v1] }, { d = 
  * counted from the left as seen by the viewer and from the bottom, and names a picture or returns null for none.
  */
 export function glaze(mesh, f, grid, sheet, pick, { back = false, d = 0, zone = 'glass', overlap = .02 } = {}) {
+  measures({ d, overlap })
   const at = name => sheet.cells[name] ?? bad('picture', name)
   for (const l of grid.lights) { const name = pick({ col: back ? l.cols - 1 - l.col : l.col, row: l.row, cols: l.cols, rows: l.rows }); if (name) pane(mesh, f, [l.s0 - overlap, l.y0 - overlap, l.s1 + overlap, l.y1 + overlap], at(name), { d, back, zone }) }
   grid.eyes.forEach(([x, y, r], eye) => { const name = pick({ eye }), k = back ? -.004 : .004; if (name) pane(mesh, f, [x - r, y - r, x + r, y + r], at(name), { d: d + k, back, zone, outline: oval(x, y, r * 1.03) }) })

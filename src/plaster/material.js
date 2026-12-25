@@ -307,6 +307,8 @@ function ashlarPlan(finish, change) {
  */
 export function createPlaster({ finish = 'smooth', colour, base = 0xb5a78e, weathering = 'light', age = {}, seed = 1, detail = 'high', turn = 0, ashlar, masonry = 'brick', masonColour, mortarColour = 0xa89a84, ground = 0, groundAttribute = false, variation = 1, unit = 1, origin = [0, 0, 0], shared, ...options } = {}) {
   const F = plasterFinishes[finish], D = plasterDetail[detail]
+  if (![turn, ground, variation].every(Number.isFinite)) throw new RangeError('Choose finite turn, ground and variation values.')
+  if (!Number.isFinite(unit) || unit <= 0) throw new RangeError('Choose a finite unit above zero.')
   if (!Object.hasOwn(plasterFinishes, finish)) throw new RangeError('Unknown plaster finish: ' + finish)
   if (!Object.hasOwn(plasterDetail, detail)) throw new RangeError('Choose the detail ultra, high, medium or low.')
   if (!Object.hasOwn(plasterWeathering, weathering)) throw new RangeError('Choose the weathering new, light, moderate or heavy.')

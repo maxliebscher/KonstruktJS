@@ -1,3 +1,4 @@
+import { counts, measures } from '../limits.js'
 // Recurring castle parts on top of the Stonework kernel. Generic: no names or data of a particular site.
 import { planeMap, roundMap, offset } from './stonework.js'
 
@@ -6,6 +7,8 @@ const parapetHeight = p => p.breast + p.merlon + .2
 
 /** Alternating long and short corner stones. */
 export function quoins(s, A, P, B, v0, v1, { mat = 'dressed', course = .36, long = .62, short = .34, proud = .02 } = {}) {
+  measures({ course }, .001, 100000)
+  measures({ long, short, proud })
   const a = planeMap(A, P), b = planeMap(P, B)
   for (let v = v0, k = 0; v + course <= v1; v += course, k++) {
     const p = k % 2 ? long : short, q = k % 2 ? short : long, g = .008
@@ -18,7 +21,8 @@ export function quoins(s, A, P, B, v0, v1, { mat = 'dressed', course = .36, long
  * Tower on any clockwise outline (square, octagon, ...).
  * top = height of the merlons without coping; sides[i] = extra openings of that side in local coordinates.
  */
-export function polygonTower(s, { outline, base, foot = base, ground = null, top, sides = [], skip = [], plinth = .45, plinthHeight = 1.6, strings = [], bare = [], quoin = true, wall = 'stone', trim = 'dressed', roof = 'lead', slits = 2, turret = null, parapet = PARAPET, wallThickness = .7 }) {
+export function polygonTower(s, { outline, base, foot = base, ground = null, top, sides = [], skip = [], plinth = .45, plinthHeight = 1.6, strings = [], bare = [], quoin = true, wall = 'stone', trim = 'dressed', roof = 'lead', slits = 2, turret = null, parapet = PARAPET, wallThickness = .7 } = {}) {
+  measures({ base, top, foot, plinth, plinthHeight })
   const walk = top - parapet.breast - parapet.merlon, n = outline.length
   const wide = offset(outline, plinth), ph = foot + plinthHeight
   for (let i = 0; i < n; i++) {
@@ -48,7 +52,9 @@ export function polygonTower(s, { outline, base, foot = base, ground = null, top
 }
 
 /** Slim round turret, free standing on a roof or carried by a corbel cone. */
-export function roundTurret(s, { c, r = 1.5, base, top, corbel = 0, wall = 'stone', trim = 'dressed', roof = 'lead', openings = [] }) {
+export function roundTurret(s, { c, r = 1.5, base, top, corbel = 0, wall = 'stone', trim = 'dressed', roof = 'lead', openings = [] } = {}) {
+  measures({ r }, .0001, 100000)
+  measures({ base, top, corbel })
   const parapet = { breast: .6, merlon: .75 }, walk = top - 1.35
   const map = roundMap(c, r, 0, Math.PI * 2, { segment: .3 })
   if (corbel) {
@@ -64,7 +70,10 @@ export function roundTurret(s, { c, r = 1.5, base, top, corbel = 0, wall = 'ston
   s.battlement(wall, map, 0, map.length, walk, { trim, t: .32, pitch: map.length / Math.max(5, Math.round(map.length / 1.35)), gap: .5, phase: 'gap', ...parapet })
   s.cap(roof, ring(c, r - .02, 20), walk + .05)
 }
-export const ring = ([x, z], r, n = 24, a0 = 0) => Array.from({ length: n }, (_, i) => { const a = a0 + i / n * Math.PI * 2; return [x + r * Math.cos(a), z + r * Math.sin(a)] })
+export const ring = ([x, z], r, n = 24, a0 = 0) => {
+  counts({ sides: n }, 3, 4096); measures({ radius: r, from: a0 })
+  return Array.from({ length: n }, (_, i) => { const a = a0 + i / n * Math.PI * 2; return [x + r * Math.cos(a), z + r * Math.sin(a)] })
+}
 
 /** Texture coordinates in metres for a broken face: from above where it is flat, from the side where it is steep, so that stones never stretch. */
 function crownUV([a, b, c]) {
@@ -76,7 +85,12 @@ function crownUV([a, b, c]) {
  * Broken crown of a wall: uneven top between the outer line and the inner face, and the inner face itself.
  * line = outer edge, clockwise. Works on closed outlines and on open stretches.
  */
-export function brokenCrown(s, line, { t = 2, cut, closed = true, bottom, top = Infinity, mat = 'core', inner = 'rubble', innerFace = true, foot = bottom }) {
+export function brokenCrown(s, line, { t = 2, cut, closed = true, bottom, top = Infinity, mat = 'core', inner = 'rubble', innerFace = true, foot = bottom } = {}) {
+  measures({ t })
+  if (bottom !== undefined) measures({ bottom })
+  if (foot !== undefined) measures({ foot })
+  if (typeof cut !== 'function') throw new TypeError('Give a cut function for the broken crown.')
+  if (top !== Infinity) measures({ top })
   const keep = s.cut, inn = offset(line, -t, closed), n = closed ? line.length : line.length - 1, y = p => Math.min(top, cut(p[0], p[1])); s.cut = null
   for (let i = 0; i < n; i++) {
     const A = line[i], B = line[(i + 1) % line.length], C = inn[(i + 1) % line.length], D = inn[i], L = Math.hypot(B[0] - A[0], B[1] - A[1]), nu = Math.max(1, Math.ceil(L / .55)), nv = Math.max(1, Math.ceil(t / .7)), P = (u, v) => { const x = (A[0] + (B[0] - A[0]) * u) * (1 - v) + (D[0] + (C[0] - D[0]) * u) * v, z = (A[1] + (B[1] - A[1]) * u) * (1 - v) + (D[1] + (C[1] - D[1]) * u) * v; return [x, y([x, z]), z] }
@@ -93,7 +107,12 @@ export function brokenCrown(s, line, { t = 2, cut, closed = true, bottom, top = 
   s.cut = keep
 }
 /** Fallen masonry: an uneven heap with loose blocks. With blocks = 0 a smooth mound with a flat top. */
-export function rubbleHeap(s, { c, r = 5, h = 2, ground, seed = 1, blocks = 40, mat = 'core' }) {
+export function rubbleHeap(s, { c, r = 5, h = 2, ground, seed = 1, blocks = 40, mat = 'core' } = {}) {
+  measures({ r }, .0001, 100000)
+  measures({ h })
+  if (!c || typeof ground !== 'function') throw new TypeError('Give a centre c and ground function for the rubble heap.')
+  counts({ blocks }, 0, 10000)
+  counts({ seed }, 0, Number.MAX_SAFE_INTEGER)
   const keep = s.cut; s.cut = null; let a = seed; const rnd = () => (a = (a * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 5; i++) rnd()
   const N = 26, R = 7, w = Array.from({ length: N }, () => 1 + rnd() * .16), P = (i, j) => { const t = i / N * 6.2832, k = j / R, q = r * k * (blocks ? w[i % N] : 1 + .08 * Math.sin(t * 3)), x = c[0] + Math.cos(t) * q, z = c[1] + Math.sin(t) * q; return [x, ground(x, z) - .25 * k + h * (blocks ? (1 - k) ** 1.25 * (1 + .16 * Math.sin(i * .9 + j * 1.9) + .06 * Math.sin(i * 2.7 - j * 2.3)) : Math.min(1, 1.7 * (1 - k))) + .05, z] }
   for (let j = 0; j < R; j++) for (let i = 0; i < N; i++) { const q = [P(i, j), P(i, j + 1), P(i + 1, j + 1), P(i + 1, j)]; s.quad(mat, q, q.map(p => [p[0], p[2]]), [[1, 9], [1, 9], [1, 9], [1, 9]], [[0, 1, 0]]) }
@@ -105,7 +124,9 @@ export function rubbleHeap(s, { c, r = 5, h = 2, ground, seed = 1, blocks = 40, 
   s.cut = keep
 }
 /** Earthen bank with a flat top along a line, following the ground. */
-export function earthwork(s, { line, closed = false, height = 2, crown = 1.6, slope = 1.3, ground, mat = 'earth' }) {
+export function earthwork(s, { line, closed = false, height = 2, crown = 1.6, slope = 1.3, ground, mat = 'earth' } = {}) {
+  if (!line || typeof ground !== 'function') throw new TypeError('Give a line and ground function for the earthwork.')
+  measures({ height, crown, slope })
   const pts = []; const n = closed ? line.length : line.length - 1
   for (let i = 0; i < n; i++) { const A = line[i], B = line[(i + 1) % line.length], L = Math.hypot(B[0] - A[0], B[1] - A[1]), k = Math.ceil(L / 2); for (let j = 0; j < k; j++) pts.push([A[0] + (B[0] - A[0]) * j / k, A[1] + (B[1] - A[1]) * j / k]) } if (!closed) pts.push(line.at(-1))
   const w = crown / 2 + slope * height, rows = [w + .6, crown / 2, -crown / 2, -w - .6].map(d => offset(pts, d, closed)), dy = [-.4, height, height, -.4], m = closed ? pts.length : pts.length - 1
@@ -114,7 +135,8 @@ export function earthwork(s, { line, closed = false, height = 2, crown = 1.6, sl
 }
 
 /** Several round drums grown together. Only the outside of the union is built. */
-export function drumCluster(s, { drums, base, ground, foot, parapet = PARAPET, wall = 'stone', trim = 'dressed', roof = 'lead', slits = 2, batter = 1.1, batterHeight = 5 }) {
+export function drumCluster(s, { drums, base, ground, foot, parapet = PARAPET, wall = 'stone', trim = 'dressed', roof = 'lead', slits = 2, batter = 1.1, batterHeight = 5 } = {}) {
+  measures({ base, foot, batter, batterHeight })
   const inside = (x, z, k) => drums.some((d, j) => j !== k && Math.hypot(x - d.c[0], z - d.c[1]) < d.r - .01)
   const notches = []
   drums.forEach((d, k) => {
@@ -156,7 +178,9 @@ function hood(s, d, a0, a1, walk, { wall, trim, roof, slits, parapet }) {
  * Curtain wall along a centre line, clockwise around the ward. top = one height or one per point.
  * Returns walkable quads.
  */
-export function curtainWall(s, { line, t, top, base, ground = null, inner = null, wall = 'stone', trim = 'dressed', slits = 2, parapet = PARAPET, openings = {}, batter = .5, rear = true, buttress = 0, ruin = null, caps = true }) {
+export function curtainWall(s, { line, t, top, base, ground = null, inner = null, wall = 'stone', trim = 'dressed', slits = 2, parapet = PARAPET, openings = {}, batter = .5, rear = true, buttress = 0, ruin = null, caps = true } = {}) {
+  measures({ t, base, batter })
+  if (!Array.isArray(top)) measures({ top })
   const tops = Array.isArray(top) ? top : line.map(() => top), out = offset(line, t / 2, false), inn = offset(line, -t / 2, false), pt = parapet.breast + parapet.merlon, walks = []
   for (let i = 0; i + 1 < line.length; i++) {
     const A = out[i], B = out[i + 1], C = inn[i + 1], D = inn[i], L = Math.hypot(B[0] - A[0], B[1] - A[1]), rise = tops[i + 1] - tops[i]
@@ -190,7 +214,10 @@ export function curtainWall(s, { line, t, top, base, ground = null, inner = null
 }
 
 /** Low free-standing wall with weathered coping or small battlement, following the ground in steps. */
-export function boundaryWall(s, { line, t = .8, height = 3, ground, wall = 'rubble', trim = 'dressed', crenels = false, step = 4, gaps = [] }) {
+export function boundaryWall(s, { line, t = .8, height = 3, ground, wall = 'rubble', trim = 'dressed', crenels = false, step = 4, gaps = [] } = {}) {
+  if (!line || typeof ground !== 'function') throw new TypeError('Give a line and ground function for the wall.')
+  measures({ t, height })
+  measures({ step }, .001, 100000)
   let run = 0
   line = line.map(p => [...p]); const last = line.length - 1
   for (let i = 0; i + 1 < line.length; i++) {
@@ -209,7 +236,10 @@ export function boundaryWall(s, { line, t = .8, height = 3, ground, wall = 'rubb
 }
 
 /** Plain flight of steps from [x, z, y] a to b. */
-export function stairs(s, { a, b, width = 1.4, mat = 'dressed', side = 'rubble', down = 1, rise = .19 }) {
+export function stairs(s, { a, b, width = 1.4, mat = 'dressed', side = 'rubble', down = 1, rise = .19 } = {}) {
+  if (!a || !b) throw new TypeError('Give the stair endpoints a and b.')
+  measures({ width, down })
+  measures({ rise }, .001, 100000)
   const n = Math.max(1, Math.round((b[2] - a[2]) / rise)), L = Math.hypot(b[0] - a[0], b[1] - a[1]), map = planeMap([a[0], a[1]], [b[0], b[1]]), h = (b[2] - a[2]) / n
   for (let k = 0; k < n; k++) s.box(mat, map, L * k / n - .03, L * (k + 1) / n, a[2] + h * k - (k ? .03 : .2), a[2] + h * (k + 1), -width / 2, width / 2, { foot: a[2], top: a[2] + 20 })
   for (const d of [-width / 2 + .02, width / 2 - .02]) for (let k = 0; k < n; k++) {
@@ -222,7 +252,8 @@ export function stairs(s, { a, b, width = 1.4, mat = 'dressed', side = 'rubble',
 }
 
 /** House or range with a ridged roof on four corners. Long sides are 0 and 2 of the returned outline. */
-export function ridgedHouse(s, { quad, base, eaves, pitch = .85, wall = 'rubble', trim = 'dressed', roof = 'slate', openings = {}, overhang = .32, verge = .2, chimneys = [], parapetGables = false, battlement = false, foot = base, ground = null, quoin = true, gableWall = wall, blind = [] }) {
+export function ridgedHouse(s, { quad, base, eaves, pitch = .85, wall = 'rubble', trim = 'dressed', roof = 'slate', openings = {}, overhang = .32, verge = .2, chimneys = [], parapetGables = false, battlement = false, foot = base, ground = null, quoin = true, gableWall = wall, blind = [] } = {}) {
+  measures({ base, eaves, foot, pitch, overhang, verge })
   const d = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), q = d(quad[0], quad[1]) + d(quad[2], quad[3]) >= d(quad[1], quad[2]) + d(quad[3], quad[0]) ? quad : [quad[1], quad[2], quad[3], quad[0]]
   const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], R0 = mid(q[3], q[0]), R1 = mid(q[1], q[2])
   const w0 = d(q[3], q[0]) / 2, w1 = d(q[1], q[2]) / 2, E = foot + eaves, ridge = E + pitch * (w0 + w1) / 2, top = battlement ? E + 1.4 : E

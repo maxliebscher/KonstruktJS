@@ -1,3 +1,4 @@
+import { counts, measures } from '../limits.js'
 // Gothic parts for whole buildings: tracery windows, parapets, pinnacles, buttresses, portals, oriels. They draw into a FacadeMesh.
 // Fronts are Frames: s from left to right seen from outside, y up, d out of the wall. Metres.
 import { Matrix4, Vector3 } from 'three'
@@ -14,10 +15,13 @@ const lerp = (a, b, t) => a + (b - a) * t
 /** Plans are listed so that every side looks outwards: south side first, west to east (z = south). */
 export const rect = (x0, z0, x1, z1) => [[x0, z1], [x1, z1], [x1, z0], [x0, z0]]
 /** Regular polygon, `half` across flats. Side 0 faces south, then anticlockwise seen from above (south-east, east, ...). */
-export const ngon = (cx, cz, half, n = 8, turn = 0) => Array.from({ length: n }, (_, i) => {
-  const a = Math.PI / 2 + Math.PI / n - i * tau / n + turn, r = half / Math.cos(Math.PI / n)
-  return [cx + r * Math.cos(a), cz + r * Math.sin(a)]
-})
+export const ngon = (cx, cz, half, n = 8, turn = 0) => {
+  counts({ n }, 3, 4096); measures({ half, turn })
+  return Array.from({ length: n }, (_, i) => {
+    const a = Math.PI / 2 + Math.PI / n - i * tau / n + turn, r = half / Math.cos(Math.PI / n)
+    return [cx + r * Math.cos(a), cz + r * Math.sin(a)]
+  })
+}
 export const sides = plan => plan.map((p, i) => new Frame(p, plan[(i + 1) % plan.length]))
 /** The same plan moved outwards by d (mitred). */
 export const offset = (plan, d) => plan.map((p, i) => {
@@ -62,6 +66,8 @@ const headAt = (o, x) => {
  * Returns the lights as { col, row, cols, rows, s0, s1, y0, y1 } and the foils as [s, y, radius], ready for glaze().
  */
 export function traceryWindow(mesh, f, o, { lights = 2, transoms = [], bar = Math.min(.16, o.w * .09), depth = .18, d = -.3, zone = 'stone', glass = 'glass', inside = null, light = 'trefoil', foils = true, bead = true } = {}) {
+  counts({ lights }, 1, 256)
+  measures({ bar, depth, d })
   const outline = openingOutline(o), pointed = !!heads[o.head], rise = pointed ? (o.rise ?? o.w * .87) : 0, spring = o.y + o.h - rise
   const lw = (o.w - bar * (lights + 1)) / lights, holes = [], arches = [], grid = []
   for (let i = 0; i < lights; i++) {
@@ -132,6 +138,7 @@ export function traceryWindow(mesh, f, o, { lights = 2, transoms = [], bar = Mat
 
 /** Opening with its window, sill, moulded inner order and hood. */
 export function window(mesh, f, o, { hood = true, sill = true, zone = 'stone', order = true, label = false, returns = 0, d = -.3, ...rest } = {}) {
+  measures({ returns, d })
   const grid = traceryWindow(mesh, f, o, { d, zone, ...rest })
   const k = Math.min(.16, o.w * .1)
   if (order) {
@@ -154,6 +161,8 @@ export function labelMould(mesh, f, o, { zone = 'stone', width = .1, depth = .09
 
 /** Embattled parapet along a front: solid wall, coped merlons, optional string at its foot. */
 export function battlement(mesh, f, s0, s1, y, { solid = .45, merlon = .55, width = .62, gap = .45, thickness = .32, d = 0, zone = 'stone', string = true, pierced = false } = {}) {
+  measures({ solid, merlon, width, gap, thickness, d })
+  measures({ pitch: width + gap }, .001, 100000)
   const L = s1 - s0, n = Math.max(2, Math.round((L + gap) / (width + gap))), k = L / (n * width + (n - 1) * gap), w = width * k, g = gap * k, top = y + solid, cap = .1, out = .05, arrisWidth = .014
   const coping = (m, a, b, h) => prism(m, local, a, b, copingProfile(thickness, cap * 1.5, out).map(([x, y]) => [x, y + h]), zone, { edge: a === -g / 2 ? 0 : .012 })
   mesh.box(f, s0, s1, y, top, d - thickness, d, zone)
@@ -171,7 +180,9 @@ export function battlement(mesh, f, s0, s1, y, { solid = .45, merlon = .55, widt
 }
 /** Battlement around a closed plan, with one string all round. */
 export function crown(mesh, plan, y, options = {}) {
-  const { zone = 'stone', d = 0, profile = stringProfile(.17) } = options, line = d ? offset(plan, d) : plan
+  const { zone = 'stone', d = 0, profile = stringProfile(.17) } = options
+  measures({ d })
+  const line = d ? offset(plan, d) : plan
   if (options.string !== false) mesh.run(line, profile, zone, { closed: true, y })
   for (const f of sides(line)) battlement(mesh, f, 0, f.length, y, { ...options, d: 0, string: false })
 }
@@ -184,6 +195,8 @@ export const plinth = (mesh, plan, y, { depth = .16, height = .8, zone = 'stone'
 
 /** Parapet that climbs a gable from (s0, y0) to (s1, y1), with upright merlons. */
 export function rake(mesh, f, [s0, y0], [s1, y1], { solid = .3, merlon = .5, pitch = 1, share = .55, thickness = .3, d = 0, zone = 'stone', back = .4 } = {}) {
+  measures({ solid, merlon, share, thickness, d, back })
+  measures({ pitch }, .001, 100000)
   const n = Math.max(1, Math.round(Math.abs(s1 - s0) / pitch)), at = t => [lerp(s0, s1, t), lerp(y0, y1, t)], top = []
   for (let i = 0; i < n; i++) {
     const a = at((i + (1 - share) / 2) / n), b = at((i + (1 + share) / 2) / n)
@@ -198,6 +211,9 @@ export function rake(mesh, f, [s0, y0], [s1, y1], { solid = .3, merlon = .5, pit
 
 /** Square crocketed pinnacle with gablets, base at y = 0. Instanced; `turn` rotates it on plan. */
 export function pinnacle(mesh, [x, y, z], { size = .6, shaft = 2, spire = 3, crocket = size * .26, rows = Math.round(spire / (crocket * 2.4)), turn = 0, zone = 'stone', carving = zone, panels = true, sides: count = 4 } = {}) {
+  measures({ size, shaft, spire, crocket, turn })
+  counts({ rows }, 0, 256)
+  counts({ sides: count }, 3, 128)
   const key = ['pinnacle', size, shaft, spire, crocket, rows, zone, carving, panels, count].join()
   mesh.repeat(key, m => {
     const half = size / 2, plan = count === 4 ? rect(-half, -half, half, half) : ngon(0, 0, half, count), R = half / Math.cos(Math.PI / count)
@@ -229,6 +245,7 @@ export function pinnacle(mesh, [x, y, z], { size = .6, shaft = 2, spire = 3, cro
 
 /** Stepped buttress. `stages` lists [top height, projection] from the ground up; weatherings slope to the next stage. */
 export function buttress(mesh, f, s, width, y0, stages, { zone = 'stone', slope = 1.5, back = -.1, gablet = false, flat = false, carving = zone } = {}) {
+  measures({ width, slope, back })
   const o = [[back, y0]]
   stages.forEach(([y, d], i) => { o.push([d, i ? o.at(-1)[1] : y0]); o.at(-1)[1] = i ? stages[i - 1][0] + (stages[i - 1][1] - d) * slope : y0; o.push([d, y]) })
   const [y, d] = stages.at(-1); o.push([back, flat ? y : y + (d - back) * slope])
@@ -243,6 +260,8 @@ export function buttress(mesh, f, s, width, y0, stages, { zone = 'stone', slope 
 
 /** Row of tall blind panels with cusped heads between slim shafts. `loop` adds a slit in each panel. */
 export function blindPanels(mesh, f, s0, s1, y0, y1, { count = 5, bar = .14, depth = .14, zone = 'stone', head = 'trefoil', loops = [], loop = null, field = zone, d = 0, glass = 'dark' } = {}) {
+  counts({ count }, 1, 256)
+  measures({ bar, depth, d })
   const p = (s1 - s0) / count, w = p - bar, r = Math.min(w, (y1 - y0) * .4), holes = []
   for (let i = 0; i < count; i++) holes.push(openingOutline({ s: s0 + p * (i + .5), y: y0 + bar, w, h: y1 - y0 - bar * 2.2, head, rise: r }))
   const c = Math.min(bar * .3, depth * .4); mesh.slab(f, [[s0, y0], [s1, y0], [s1, y1], [s0, y1]], d, d + depth, zone, { holes, holeEdge: [[c, 0], [c * .8, depth * .08], [c * .4, depth * .28], [c * .12, depth * .5], [0, depth * .62]] })
@@ -258,6 +277,8 @@ export function blindPanels(mesh, f, s0, s1, y0, y1, { count = 5, bar = .14, dep
  * foot, two slim rolls beside it that run on round the arch, and a full roll over the capital. `foot` is the height of the pedestals.
  */
 export function portal(mesh, f, o, { orders = 5, step = .28, depth = .3, zone = 'stone', shaft = .07, foot = o.h * .07, carving = zone } = {}) {
+  counts({ orders }, 1, 256)
+  measures({ step, depth, shaft, foot })
   let k = { ...o }; const turn = Math.atan2(-f.uz, f.ux)
   for (let i = 0; i < orders; i++) {
     const rise = k.rise ?? k.w * .87, n = { ...k, w: k.w - 2 * step, h: k.h - step, rise: rise - step }, d = -i * depth, back = d - depth * .55, spring = k.y + k.h - rise
@@ -281,6 +302,7 @@ export function portal(mesh, f, o, { orders = 5, step = .28, depth = .3, zone = 
 
 /** Bay window on a polygonal plan with a corbelled foot. `plan` runs left to right, starting and ending on the wall. */
 export function oriel(mesh, plan, y0, y1, { corbel = 1.2, windows = null, parapet = .7, zone = 'stone', reach = .15, crownOptions = {} } = {}) {
+  measures({ corbel, parapet, reach })
   const n = plan.length, a = plan[0], b = plan[n - 1], fs = plan.slice(0, -1).map((p, i) => new Frame(p, plan[i + 1]))
   const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
   fs.forEach((f, i) => { const w = windows?.(i, f) ?? []; wall(mesh, f, y0, y1, w.map(q => q.o), { zone, reveal: .16 }); for (const q of w) window(mesh, f, q.o, { d: -.14, depth: .1, hood: false, sill: false, zone, ...q }) })
@@ -298,6 +320,7 @@ export function oriel(mesh, plan, y0, y1, { corbel = 1.2, windows = null, parape
  * `eye` cuts a trefoil into the field under the tip.
  */
 export function ogeeHood(mesh, f, o, { grow = .35, lift = 2, width = .26, depth = .3, crocket = .34, finial = 1.7, d = 0, zone = 'stone', field = true, returns = 0, eye = true, carving = zone } = {}) {
+  measures({ grow, lift, width, depth, crocket, finial, d, returns })
   const rise = (o.rise ?? o.w * .87), k = { ...o, head: 'ogee', w: o.w + 2 * grow, rise: rise + lift, h: o.h + lift }, spring = o.y + o.h - rise, w = width, D = depth
   const curve = heads.ogee(k.w / 2, k.rise, { turn: .62 }).map(([x, y]) => [o.s + x, spring + y]), [a, b] = [curve[0], curve.at(-1)]
   // hollow below, roll with a fillet in front, second small roll, weathered back

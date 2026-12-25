@@ -1,3 +1,4 @@
+import { counts, measures } from '../limits.js'
 import { Matrix4, Vector3 } from 'three'
 import { Frame } from './mesh.js'
 import { arc, foil, heads, starOutline } from './arches.js'
@@ -15,12 +16,15 @@ const head = (o, grow = 0) => {
 
 /** Moulding over the head of a pointed, ogee or trefoil opening. `drop` runs it down the jambs, `returns` turns its feet outwards. */
 export function hoodMould(mesh, frame, o, { width = .16, depth = .1, gap = 0, drop = 0, returns = 0, d = 0, zone = 'stone' } = {}) {
+  measures({ width, depth, gap, drop, returns, d })
   const { points } = head(o, gap + width / 2), a = points[0], b = points.at(-1), feet = returns ? [[[a[0] - returns, a[1] - drop], [a[0], a[1] - drop]], [[b[0], b[1] - drop], [b[0] + returns, b[1] - drop]]] : drop ? [[[a[0], a[1] - drop]], [[b[0], b[1] - drop]]] : [[], []]
   mesh.strip(frame, [...feet[0], ...points, ...feet[1]], hood(width, depth, d), zone, { crease: 40 })
 }
 
 /** Slender shaft with a moulded foot and a leaf capital. `twist` is the height of one full turn of a rope moulding. */
 export function colonnette(mesh, p, { height = 2, radius = .08, capital = radius * 2.4, base = radius * 1.6, leaves = 8, twist = 0, strands = 4, turn = 0, zone = 'stone', detail = 'full' } = {}) {
+  measures({ height, radius, capital, base, twist, turn })
+  counts({ leaves, strands }, 1, 256)
   const r = radius, low = detail === 'low', top = height - capital, sides = low ? 8 : 18, at = [p.x, p.y, p.z]
   if (!(top > base)) throw new RangeError('The shaft is too short for its base and capital.')
   const block = (half, y0, y1) => mesh.lathe(at, [[0, y0], [half, y0], [half, y1], [0, y1]].map(([q, y]) => [q * Math.SQRT2, y]), zone, { sides: 4, turn: turn + Math.PI / 4 })
@@ -34,6 +38,7 @@ export function colonnette(mesh, p, { height = 2, radius = .08, capital = radius
   const steps = (a, b, n) => Array.from({ length: n + 1 }, (_, i) => a + (b - a) * i / n)
   if (twist) {
     const n = low ? 12 : 24, rows = Math.ceil((top - base) / Math.abs(twist) * strands * (low ? 3 : 6))
+    counts({ rows }, 1, 4096)
     skin(n, steps(base, top, rows), (a, y) => r * (.8 + .26 * Math.abs(Math.cos((a + y / twist * tau) * strands / 2)) ** .6), 50)
   } else mesh.lathe(at, [[r, base], [r * .995, base + (top - base) * .4], [r * .93, top]], zone, { sides, turn })
   const neck = r * .93, half = 1.5 * neck, y0 = top + capital * .1, y1 = height - capital * .16
@@ -56,6 +61,8 @@ export function colonnette(mesh, p, { height = 2, radius = .08, capital = radius
  * Returns the outlines of all openings, for glass or for the hole in the wall behind.
  */
 export function tracery(mesh, frame, s0, s1, y, { lights = 4, spring = 1.6, rise = .8, top = 3, shaft = .07, head: kind = 'trefoil', foils = 'between', foilRadius, thickness = .2, bar = .05, d = 0, ends = true, zone = 'stone', detail = 'full' } = {}) {
+  counts({ lights }, 1, 256)
+  measures({ spring, rise, top, shaft, thickness, bar, d })
   const pitch = (s1 - s0) / lights, half = pitch / 2 - shaft * 1.2, f = frame, low = detail === 'low'
   if (!heads[kind]) throw new RangeError('Choose a pointed, ogee or trefoil head.')
   if (!(lights >= 1 && half > shaft)) throw new RangeError('The lights are too narrow for their shafts.')
@@ -77,6 +84,8 @@ export function tracery(mesh, frame, s0, s1, y, { lights = 4, spring = 1.6, rise
 const motifs = { star: r => starOutline(0, 0, r), quatrefoil: r => foil(0, 0, r), trefoil: r => foil(0, 0, r, { count: 3 }) }
 /** Parapet of square panels, each pierced by a star, quatrefoil or trefoil, below a coping. */
 export function piercedParapet(mesh, frame, s0, s1, y, { height = .6, depth = .12, pitch = height, motif = 'star', d = 0, coping = .1, zone = 'stone', detail = 'full' } = {}) {
+  measures({ height, depth, d, coping })
+  measures({ pitch }, .001, 100000)
   if (!motifs[motif]) throw new RangeError('Choose a star, quatrefoil or trefoil.')
   const n = Math.max(1, Math.round((s1 - s0) / pitch)), w = (s1 - s0) / n, h = height - coping, r = Math.min(w, h) * .32
   if (!(h > 0)) throw new RangeError('The coping is higher than the parapet.')
@@ -93,6 +102,9 @@ export function piercedParapet(mesh, frame, s0, s1, y, { height = .6, depth = .1
 
 /** Balcony on scrolled consoles with a balustrade on three sides. y is its floor. */
 export function balcony(mesh, frame, s0, s1, y, { depth = .9, slab = .18, height = .95, consoles = Math.max(2, Math.round((s1 - s0) / 1.2)), console: size = {}, baluster = 'colonnette', pitch = .22, zone = 'stone', detail = 'full' } = {}) {
+  measures({ depth, slab, height })
+  counts({ consoles }, 0, 256)
+  measures({ pitch }, .001, 100000)
   const c = { width: .2, height: .5, ...size }, inset = .14, reach = depth - inset
   mesh.box(frame, s0, s1, y - slab, y, 0, depth, zone)
   ledge(mesh, frame, s0, s1, y - slab, profiles.string(.06, slab), zone, depth)
@@ -105,6 +117,8 @@ export function balcony(mesh, frame, s0, s1, y, { depth = .9, slab = .18, height
 
 /** Border of small blocks in two staggered rows along a path on a front. */
 export function billets(mesh, frame, path, { width = .1, pitch = .12, depth = .035, closed = false, d = 0, zone = 'stone' } = {}) {
+  measures({ width, depth, d })
+  measures({ pitch }, .001, 100000)
   const key = ['billet', width, pitch, depth, zone].join()
   for (let i = 0; i < path.length - (closed ? 0 : 1); i++) {
     const a = path[i], b = path[(i + 1) % path.length], dx = b[0] - a[0], dy = b[1] - a[1], length = Math.hypot(dx, dy), n = Math.max(1, Math.round(length / pitch)), turn = new Matrix4().makeRotationZ(Math.atan2(dy, dx))

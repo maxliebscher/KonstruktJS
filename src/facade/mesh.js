@@ -10,6 +10,7 @@ const v = (x, y, z) => new Vector3(x, y, z)
  */
 export class Frame {
   constructor(a, b, y = 0) {
+    if (!Number.isFinite(y)) throw new RangeError('Choose a finite y.')
     const [ax, az] = a, [bx, bz] = b, length = Math.hypot(bx - ax, bz - az)
     if (!(length > 1e-6)) throw new RangeError('A front needs two different end points.')
     this.length = length
@@ -37,7 +38,7 @@ export class ArcFrame extends Frame {
     super(a, b, y)
     const half = this.length / 2
     if (!(Math.abs(sag) > 1e-4 && Math.abs(sag) <= half)) throw new RangeError('The sag must lie between zero and half the width.')
-    if (!(step > 0)) throw new RangeError('The step must be positive.')
+    if (!Number.isFinite(step) || step < .0001) throw new RangeError('Choose a finite step of at least 0.0001.')
     const r = (half * half + sag * sag) / (2 * Math.abs(sag)), m = super.at(half, 0, Math.sign(sag) * (r - Math.abs(sag)))
     this.side = Math.sign(sag); this.radius = r; this.cx = m.x; this.cz = m.z; this.step = step
     this.half = 2 * Math.atan(Math.abs(sag) / half); this.length = 2 * this.half * r; this.d = 0; this.s = 0

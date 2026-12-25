@@ -1,3 +1,4 @@
+import { measures } from '../limits.js'
 // Stairs that bend: sections and balustrades along any line in space.
 import { Matrix4, Vector3 } from 'three'
 import { vaseBaluster } from './orders.js'
@@ -22,6 +23,7 @@ export function sweep(mesh, line, section, zone = 'stone', { crease = 35 } = {})
 
 /** Balustrade of vase balusters whose foot follows points in space. The balusters stay upright and turn with the line. */
 export function rampBalustrade(mesh, line, { height = .95, depth = .24, width = .16, pitch = width * 1.3, zone = 'stone', cap = zone, detail = 'full' } = {}) {
+  measures({ pitch }, .001, 100000)
   const far = [0], w = depth / 2, H = height
   for (let i = 1; i < line.length; i++) far.push(far[i - 1] + Math.hypot(line[i].x - line[i - 1].x, line[i].z - line[i - 1].z))
   const length = far.at(-1), body = H - .2, count = Math.floor(length / pitch)

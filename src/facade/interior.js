@@ -1,3 +1,4 @@
+import { counts, measures } from '../limits.js'
 import { Matrix4 } from 'three'
 import { Frame } from './mesh.js'
 import { profiles, ledge } from './ornament.js'
@@ -11,7 +12,9 @@ const tau = Math.PI * 2, clamp = (x, a, b) => Math.min(b, Math.max(a, x))
  * Returns the geometry other parts need: point(s, l, off) at arc length l from the crown and off below the surface, normal,
  * reach (arc length from crown to springing), lunette(bay) as the arch line on the wall.
  */
-export function vault(mesh, axis, { from, to, span, spring, rise, bays = [], zone = 'stucco', lunetteZone = zone, detail = 'full' }) {
+export function vault(mesh, axis, { from, to, span, spring, rise, bays = [], zone = 'stucco', lunetteZone = zone, detail = 'full' } = {}) {
+  measures({ from, to, span, spring, rise })
+  if (!(to > from && span > 0 && rise > 0)) throw new RangeError('Choose to above from and positive span and rise.')
   const half = span / 2, low = detail === 'low', M = low ? 14 : 36, T = low ? 8 : 24, K = low ? 3 : 8
   const barrel = d => spring + rise * Math.sqrt(Math.max(0, 1 - (d / half) ** 2))
   const edge = (bay, t) => spring + bay.rise * Math.sqrt(Math.max(0, 1 - t * t))
@@ -44,11 +47,15 @@ export function vault(mesh, axis, { from, to, span, spring, rise, bays = [], zon
 
 /** Moulding that follows the vault across the room between two arc lengths. Profile [[s, off], ...], off counts downwards. */
 export function vaultStrip(mesh, shape, l0, l1, profile, zone, n = Math.max(2, Math.ceil(Math.abs(l1 - l0) / .3))) {
+  counts({ n }, 1, 4096)
   mesh.loft(Array.from({ length: n + 1 }, (_, i) => profile.map(([s, off]) => shape.point(s, l0 + (l1 - l0) * i / n, off))), zone, { crease: 25, caps: true })
 }
 
 /** Oval field on the vault (painting) with a moulded frame. rs along the room, rl across it. */
 export function vaultOval(mesh, shape, s, l, rs, rl, { field = 'fresco', zone = 'stucco', width = .18, depth = .12, sides = 48, rows = 6 } = {}) {
+  counts({ sides }, 3, 512)
+  counts({ rows }, 1, 256)
+  measures({ width, depth })
   const at = (q, a, off) => shape.point(s + q * rs * Math.cos(a), l + q * rl * Math.sin(a), off)
   const map = (q, a) => [q * rs * Math.cos(a), q * rl * Math.sin(a)], normal = a => shape.normal(l + a)
   for (let i = 0; i < sides; i++) for (let j = 0; j < rows; j++) { // even UVs in metres, so that a picture is not drawn towards the centre
@@ -61,6 +68,9 @@ export function vaultOval(mesh, shape, s, l, rs, rl, { field = 'fresco', zone = 
 
 /** Transverse arch below the vault with a row of framed coffers, long and square in turn, and beaded edges. */
 export function coffered(mesh, shape, s, width, { drop = .16, from = 0, to = shape.reach, long = 1.7, square = .62, gap = .16, zone = 'stucco', frame = 'gilt', bead = frame, rosette = frame } = {}) {
+  measures({ width, drop, from, to, gap })
+  measures({ long, square }, .001, 100000)
+  if (!((long + square + 2 * gap) > 0) || (to - from - gap) / (long + square + 2 * gap) > 4096) throw new RangeError('Choose long, square and gap for 1 to 4096 coffers.')
   const a = s - width / 2, b = s + width / 2
   for (const k of [-1, 1]) {
     vaultStrip(mesh, shape, k * from, k * to, k > 0 ? [[b, 0], [b, drop], [a, drop], [a, 0]] : [[a, 0], [a, drop], [b, drop], [b, 0]], zone)
@@ -77,12 +87,15 @@ export function coffered(mesh, shape, s, width, { drop = .16, from = 0, to = sha
 }
 /** Matrix that stands an object, modelled upright, head down on the vault. */
 export function onVault(shape, s, l, off = 0) {
+  measures({ off })
   const y = shape.normal(l), p = shape.point(s, l, off), x = shape.point(s + 1, l, off).sub(p).normalize()
   return new Matrix4().makeBasis(x, y, x.clone().cross(y)).setPosition(p)
 }
 
 /** Framed wall panelling between two heights, `cols` a number or the edges of the fields. */
 export function panelling(mesh, frame, s0, s1, y0, y1, { cols = Math.max(1, Math.round((s1 - s0) / .8)), rows = [.28], d = 0, depth = .05, stile = .11, base = .16, cap = .1, zone = 'oak', field = zone } = {}) {
+  counts({ cols })
+  measures({ d, depth, stile, base, cap })
   const xs = Array.isArray(cols) ? cols : Array.from({ length: cols + 1 }, (_, i) => s0 + (s1 - s0) * i / cols), top = y1 - (cap ? .05 : 0), ys = [y0 + base, ...rows.map(r => y0 + (y1 - y0) * r), top]
   mesh.face(frame, [[s0, y0], [s1, y0], [s1, y1], [s0, y1]], field, { d: d + .005 })
   mesh.box(frame, s0, s1, y0, y0 + base, d, d + depth + .025, zone)
@@ -100,6 +113,8 @@ export function panelling(mesh, frame, s0, s1, y0, y1, { cols = Math.max(1, Math
 
 /** Hanging cloth with folds. `head(s)` gives the upper edge, for example below an arch. */
 export function curtain(mesh, frame, s0, s1, y0, { head = () => y0 + 2, folds = Math.round((s1 - s0) / .28), depth = .09, d = 0, zone = 'drape', gather = 0, rows = 7 } = {}) {
+  counts({ folds, rows }, 1, 512)
+  measures({ depth, d, gather })
   const n = folds * 6, wave = i => Math.sin(tau * i * folds / n) + .35 * Math.sin(tau * i * folds / n * .37 + 1.3)
   mesh.loft(Array.from({ length: n + 1 }, (_, i) => {
     const s = s0 + (s1 - s0) * i / n, y1 = head(s)
@@ -108,6 +123,8 @@ export function curtain(mesh, frame, s0, s1, y0, { head = () => y0 + 2, folds = 
 }
 /** Festoon of cloth between two points of a front. */
 export function swag(mesh, frame, a, b, { sag = .5, height = .5, depth = .22, d = 0, zone = 'drape', folds = 5, n = 18 } = {}) {
+  counts({ folds, n }, 1, 512)
+  measures({ sag, height, depth, d })
   const m = folds * 4
   mesh.loft(Array.from({ length: n + 1 }, (_, i) => {
     const t = i / n, x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t, belly = 4 * t * (1 - t)
@@ -120,6 +137,7 @@ export function swag(mesh, frame, a, b, { sag = .5, height = .5, depth = .22, d 
  * tiers: [{ r, y, arms, lights }], height counted from p. Zones: metal, candle, flame.
  */
 export function chandelier(mesh, p, { tiers = [{ r: 1.5, y: .85, arms: 12 }, { r: .95, y: 1.6, arms: 8 }, { r: .5, y: 2.3, arms: 6 }], height = 3.2, rod = 4, zone = 'bronze', candle = 'candle', flame = 'flame', thickness = .035 } = {}) {
+  measures({ height, rod, thickness })
   const h = height
   mesh.lathe([p.x, p.y, p.z], [[0, 0], [.05, .03], [.03, .08], [.12, .16], [.24, .3], [.26, .42], [.16, .56], [.07, .66], [.07, h * .32], [.16, h * .36], [.17, h * .42], [.07, h * .48], [.05, h * .62], [.13, h * .67], [.12, h * .72], [.04, h * .78], [.09, h * .9], [.03, h], [.025, h + rod]], zone, { sides: 14 })
   for (const { r, y, arms, lights = 1, turn = 0 } of tiers) {
@@ -143,6 +161,7 @@ export function chandelier(mesh, p, { tiers = [{ r: 1.5, y: .85, arms: 12 }, { r
 
 /** Turned standing or hanging lamp shade over a work place, with its cord. */
 export function shadeLamp(mesh, p, { radius = .2, cord = 2, zone = 'enamel', flame = 'flame' } = {}) {
+  measures({ radius, cord })
   mesh.lathe([p.x, p.y, p.z], [[radius, 0], [radius * .98, .015], [.05, radius * .72], [.035, radius * .72 + .08], [0, radius * .72 + .09]], zone, { sides: 18 })
   mesh.lathe([p.x, p.y, p.z], [[.05, radius * .7], [radius * .97, .012]], zone, { sides: 18 }) // inside of the shade
   mesh.lathe([p.x, p.y, p.z], [[0, .02], [.035, .04], [.04, .08], [.015, .13]], flame, { sides: 8 }); mesh.lathe([p.x, p.y, p.z], [[.006, radius * .72 + .08], [.006, cord]], zone, { sides: 4 })
