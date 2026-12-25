@@ -87,6 +87,17 @@ F.layStones(mesh, front, F.planVoussoirs({ s: 3, y: 1, r0: 1, r1: 1.34, count: 1
 - For smooth blocks on castle walls see `AshlarFacing` in `konstruktjs/castle`, for joints without geometry `createAshlar`.
 
 `/facade.html?bay=masonry` shows all four. A plan is plain data, so other mesh builders can use it.
+`createWeatheredStone` is stone that has stood outside for long. Grain, stains and streaks come from the place in the world, so any geometry can use it without UVs, instanced parts included.
+
+```js
+const wall = F.createWeatheredStone({ stone: 0xb9ab8c, ledges: [[4.4, .5, .8]], damp: [.4, 1.2], moss: .5 })
+```
+
+- `ledges` are up to 12 heights below which soot runs down, as `[y, reach, strength]`: give the lower edges of cornices and sills. `damp: [y, fade]` keeps the foot green.
+- A ledge counts for the whole width of the wall. Use a second material where only part of a wall lies below a cornice.
+- Heights are world metres. Move the model to its place first, or write new values to `userData.weathering`.
+- `low` and `high` give the stone another colour below or above a height. `vertexColors` and `map` work as on any `MeshStandardMaterial`.
+- It runs in `WebGLRenderer` only. `/facade.html?bay=weathered` shows it fresh, sooty and damp.
 
 ## Carved foliage and strapwork
 

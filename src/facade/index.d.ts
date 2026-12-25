@@ -1,4 +1,4 @@
-import type { Group, Material, Matrix4, MeshStandardMaterial, Texture, Vector3 } from 'three'
+import type { Group, Material, Matrix4, MeshStandardMaterial, MeshStandardMaterialParameters, Texture, Vector3 } from 'three'
 
 /** [s, y] on a front, metres. */
 export type FrontPoint = readonly [number, number]
@@ -141,6 +141,8 @@ export function scales(mesh: FacadeMesh, frame: Frame, s0: number, s1: number, y
 export function strapFrame(mesh: FacadeMesh, frame: Frame, cx: number, cy: number, w: number, h: number, options?: { opening?: number; depth?: number; d?: number; zone?: Zone; sunk?: Zone; field?: Zone | null; crest?: boolean; foot?: boolean; oval?: boolean }): void
 /** Coursed ashlar computed in the shader, without repetition. `share` is the part of all blocks cut from another stone. Needs UVs in metres and `WebGLRenderer`. */
 export function createAshlar(options?: { stone?: number | string; stones?: readonly { color: number | string; share: number }[]; course?: number; length?: readonly [number, number]; joint?: number; variation?: number; relief?: number; roughness?: number; seed?: number }): MeshStandardMaterial
+/** Stone with grain, stains, run-offs below ledges and moss, worked out in the shader from the place in the world. Needs `WebGLRenderer`. `ledges` are up to 12 [y, reach, strength], `damp` is [y, fade], `low` and `high` are [y, colour]. Other options go to the material. */
+export function createWeatheredStone(options?: { stone?: number | string; soot?: number | string; moss?: number; mossColor?: number | string; damp?: readonly [number, number]; low?: readonly [number, number | string]; high?: readonly [number, number | string]; ledges?: readonly (readonly [number, number, number])[]; grain?: number; relief?: number; contrast?: number } & Omit<MeshStandardMaterialParameters, 'color'>): MeshStandardMaterial
 /** Stone with chisel strokes in level bands, as repeating maps for any renderer. `course` cuts it into bonded blocks of about `length` with a drafted `margin` and a joint. `strokes` is the distance between two strokes, `depth` their height. Colours are sRGB hex values, lengths metres. Needs UVs in metres. */
 export function createTooledStone(options?: { size?: number; stone?: number | string; joint?: number | string; course?: number; length?: number; strokes?: number; depth?: number; margin?: number; seed?: number; name?: string }): MeshStandardMaterial
 /** Repeating colour, normal and roughness maps from one function; it returns [r, g, b, height in metres, roughness] with r, g, b from 0 to 255. */
