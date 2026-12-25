@@ -61,7 +61,7 @@ The years are rough, for picking a plausible finish. **≈** marks an approximat
 | `scratched` | Kratzputz | Coloured render scraped after 12 to 36 hours: a ragged sandy face with small deep pits where coarse grains jumped out | Factory-made from the 1890s, common 1905 to 1960. Not the ornamental Hessian Kratzputz |
 | `stoneFaced` | Steinputz | Hard render with visible stone grit, tooled by a mason: here bush-hammered, with level hollows like shell limestone and fine false joints in long blocks | About 1900 to 1960, plinths, surrounds, department stores |
 | `lambsTail` | Lämmerschwanzputz, Lämmer- or Zopfputz | A coarse comb led down in small steps: leaning upright ribs of thin layers with a ledge at every halt | From the late 19th century [1] |
-| `erlwein` | Erlweinputz | Thrown twice, drawn upwards with a wide lath over gauges; coarse grain, lively upright marks | Dresden from 1904, named after the city architect Hans Erlwein |
+| `erlwein` | Erlweinputz | Thrown twice, drawn upwards with a wide lath over gauges: coarse grains up to 16 mm are dragged along, cut ragged upright furrows and often stay at the upper end [1, 8] | Dresden from 1904, named after the city architect Hans Erlwein |
 | `combed` | Kammzugputz | A toothed board drawn along a lath, here 9.5 mm from groove to groove | Late Historicism and Jugendstil, panels and bands |
 | `broomed` | Besenstrich | A blunt broom drawn through the coat: wavering ridges | As combed render, in simple use until the 1950s |
 | `scoredAshlar` | Ritzfugenputz | Fine joints cut into smooth render | From the 12th century to Historicism |
@@ -73,7 +73,7 @@ The years are rough, for picking a plausible finish. **≈** marks an approximat
 
 **Where sources disagree.** Rieselputz means trowel-sprayed render in Austria, sand strewn into soft render in one conservation study, and a render dragged with coarse grain elsewhere [1]. The German Wikipedia describes coarse mortar thrown on, part of which trickles down [2]; `trickled` follows the pictures of baroque walls in [7]. A Vienna thesis treats Rieselputz and Rieselwurf as two related techniques [6]; no source gave a grain size, so ours is judged by eye. Lämmerputz is combed in [1] and in the pictures of [5]; the text of [5] also speaks of fan-shaped trowel strokes. The sources describe and show render struck with a broom of twigs as Besenschlagputz; that Rutenschlägerputz is the same is our reading of the name.
 
-**Sources.** The looks of thrown, stippled, broom-struck, combed, drawn, nested, stone-faced and stamped finishes were compared with the pictures in [1], as were the false joints. `trowelDrawn` follows the pictures in [3], `lambsTail` those in [5]; both show render made today in the old way. `trickled` follows an unrestored wall in [7]. Block sizes, diamond blocks and the grooves of rustication were built from descriptions and measures, not from a photograph.
+**Sources.** The looks of thrown, stippled, broom-struck, combed, drawn, nested, stone-faced and stamped finishes were compared with the pictures in [1], as were the false joints. `trowelDrawn` follows the pictures in [3], `lambsTail` those in [5]; both show render made today in the old way. `trickled` follows an unrestored wall in [7]. No picture named Erlweinputz could be used: `erlwein` follows the descriptions in [1] and [8] and, for the furrows, a picture with a scale of the related Schleppputz in [1], whose tracks are said to be stronger. Block sizes, diamond blocks and the grooves of rustication were built from descriptions and measures, not from a photograph.
 
 1. FH Potsdam, Institut für Bauforschung und Bauerhaltung: [Edelputze und Steinputze](https://www.fh-potsdam.de/en/media/3457/download), final report, 2013, section 1.3, with references to Gasch and Glaser, *Historische Putze*, Dresden 2011.
 2. German Wikipedia: [Rieselputz](https://de.wikipedia.org/wiki/Rieselputz), [Steinputz](https://de.wikipedia.org/wiki/Steinputz), [Quaderputz](https://de.wikipedia.org/wiki/Quaderputz).
@@ -82,6 +82,7 @@ The years are rough, for picking a plausible finish. **≈** marks an approximat
 5. bauhandwerk: [Acht traditionelle Strukturen](https://www.bauhandwerk.de/artikel/wie-sich-mit-dem-edelputz-creativ-classico-von-baumit-acht-verschiedene-traditionelle-strukturen-realisieren-lassen-4385860.html), on makers' samples.
 6. S. Asimus: [Rieselputz](https://www.hornemann-institut.de/en/epubl_ha_ausgabe.php?haid=3438&ha_sort=mt&l=o&th=20&spra=deutsch&sort=ea_name), diploma thesis, Akademie der bildenden Künste Wien, 2019 (abstract only).
 7. [Denkmalpflege in Niederösterreich 55: Farbe](https://www.noe.gv.at/noe/Kunst-Kultur/Denkmal_Band_55.pdf), pages 7 and 39.
+8. German Wikipedia: [Erlweinputz](https://de.wikipedia.org/wiki/Erlweinputz).
 
 ## Age
 
