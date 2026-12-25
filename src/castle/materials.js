@@ -7,6 +7,7 @@ export function createCastleMaterials() {
   const dr = T.masonry({ seed: 4, course: [.3, .36], block: [.5, .9], wobble: .03, joint: .006, relief: .004, tones: [[206, 184, 146], [196, 172, 134]] }), rough = 1
   return {
     stone: w(ash, { color: 0xfff1da, stain: .46, moss: .5, patch: .4 }), rubble: w(rub, { stain: .35, moss: .7, patch: .2 }), dressed: w(dr, { color: 0xfff4e2, stain: .35, moss: .35, patch: .15 }),
+    brick: w(T.brickwork(), { stain: .42, moss: .4, patch: .3 }), tiles: w(T.slates({ metres: 2.4, row: .16, width: [.16, .18], tones: [[158, 84, 58], [142, 72, 52], [170, 98, 68], [126, 68, 54]], moss: .35, seed: 33 }), { stain: 0, moss: .3, patch: .1 }),
     paving: w(T.masonry({ seed: 6, course: [.4, .6], block: [.45, .9], wobble: .12, tones: [[168, 150, 120], [152, 136, 110]] }), { stain: 0, moss: .5 }),
     cobbles: w(T.cobbles(), { stain: 0, moss: .25 }), slate: w(T.slates(), { stain: 0, moss: .25, patch: .1 }), lead: w(T.lead(), { stain: 0, moss: .12, patch: 0, metalness: .25 }),
     thatch: w(T.thatch(), { stain: 0, moss: .4, patch: .2 }), plaster: w(T.plaster(), { stain: .5, moss: .35, patch: .1 }), timber: w(T.boards({ width: .4, tone: [142, 116, 84] }), { stain: 0, moss: 0, patch: 0 }),
