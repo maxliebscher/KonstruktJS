@@ -168,14 +168,15 @@ const work = {
     f.fbm(4, 3, .0011).sand(.0005).fbm(5, 4, .04, f.tone)
   },
   erlwein(f) {
-    // Thrown twice by hand, then drawn upwards with the edge of a wide lath over gauges. Coarse grain tears short upright marks, low places keep the throw.
-    const { z, n, r } = f, up = Math.PI / 2, band = new Float32Array(n * n); f.fbm(5, 3, .0024); rough(f, .0011, 60); f.scatter(4200, (x, y) => { const a = r.range(.0018, .0062); f.drop(x, y, a, a * r.range(1, 1.6), r.bell() * .5, a * .55, .85) })
-    f.noise(9, 4, .5, band).noise(170, 14, .5, band).noise(330, 30, .45, band)
-    for (let k = 0; k < n * n; k++) { const face = .0034 + band[k] * .0008; if (z[k] > face) z[k] = mix(z[k], face, .86) }
-    f.scatter(620, (x, y) => { const grain = r.range(.0014, .0036) + r() ** 3 * .0032, long = r.range(.01, .032) + r() ** 4 * .06, deep = grain * r.range(.35, .7), wob = r() * 9
-      f.stamp(x, y, long, grain * 2, up + r.bell() * .09, (u, v, k) => { const w = v * 2 + .4 * Math.sin(u * long * 160 + wob) + .25 * Math.sin(u * long * 420 + wob * 3), wide = smooth(-1, -.4, u) * (.7 + .3 * u); if (wide <= 0 || u > .98) return
-        const d = Math.abs(w) / wide; z[k] += deep * (.25 * Math.exp(-((d - 1.4) ** 2) * 6) - smooth(1.1, .5, d)) * smooth(1, .9, u) }); if (r() < .3) f.drop(x, y + long, grain, grain * 1.2, 0, grain * .6, .6) }, 1.6)
-    f.sand(.0009).fbm(5, 4, .045, f.tone)
+    // Thrown twice by hand, then drawn upwards with the edge of a wide lath over gauges. Coarse grains are dragged along: each cuts a ragged upright furrow and often stays at its upper end. Low places keep the throw.
+    const { z, n, r } = f, up = Math.PI / 2, band = new Float32Array(n * n), torn = new Float32Array(n * n); f.noise(150, 70, 1, torn).noise(330, 190, .8, torn); f.fbm(5, 3, .003); rough(f, .0012, 60)
+    f.scatter(9000, (x, y) => { const a = r.range(.0011, .0032); f.drop(x, y, a, a * r.range(1, 1.5), r() * 3, a * .6, .85) })
+    f.noise(9, 4, .5, band).noise(90, 11, 1, band).noise(200, 24, .9, band)
+    for (let k = 0; k < n * n; k++) { const face = .0036 + band[k] * .001; if (z[k] > face) z[k] = mix(z[k], face, .72); z[k] += .0008 * torn[k] }
+    f.scatter(760, (x, y) => { const grain = r.range(.0018, .0038) + r() ** 3 * .0042, long = r.range(.012, .035) + r() ** 3 * .07, deep = grain * r.range(.6, 1.05), wob = r() * 9, lean = up + r.bell() * .07
+      f.stamp(x, y, long, grain * 2.4, lean, (u, v, k) => { const w = v * 2.4 + .3 * Math.sin(u * long * 130 + wob) + torn[k] * .5, d = Math.abs(w), e = smooth(-1, .75, u) * smooth(1, .93, u) * clamp(1.05 + torn[k] * .6); z[k] += deep * e * (.3 * Math.exp(-((d - 1.45) ** 2) * 5) - smooth(1.5, 0, d)) })
+      if (r() < .6) f.drop(x + long * .95 * Math.cos(lean), y + long * .95 * Math.sin(lean), grain * r.range(.85, 1.2), grain * r.range(.75, 1), r() * 3, grain * 1.05, .7, r.range(.02, .26)) }, 1.6)
+    f.noise(400, 400, .0005).sand(.0012).fbm(5, 4, .045, f.tone)
   },
   combed(f, { rows = 128 } = {}) {
     // A toothed board pulled along a lath. One pass covers 16 grooves; neighbouring passes wander against each other.
