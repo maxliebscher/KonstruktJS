@@ -436,3 +436,7 @@ const carvedPoints: number = new Clay().ball([0, 0, 0], .1).mesh([-.2, -.2, -.2]
 void carvedPoints
 // @ts-expect-error The orders are checked.
 carvedColumn(facadeMesh, { x: 0, y: 0, z: 0 }, { order: 'doric' })
+import { createWeatheredStone } from 'konstruktjs/facade'
+createWeatheredStone({ stone: '#b9ab8c', ledges: [[4, .5, .8]], damp: [.4, 1], vertexColors: true }).userData.weathering
+// @ts-expect-error A ledge has three numbers.
+createWeatheredStone({ ledges: [[4, .5]] })
