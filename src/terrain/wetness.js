@@ -292,14 +292,20 @@ function createUniforms(band, strength, emptyTexture, initialWaterAt) {
   }
 }
 
+// Materials that already carry the shader part. Its uniforms fit once into a program.
+const wetMaterials = new WeakSet()
+
 /**
  * Darken standard-material surfaces near a water surface in the survey frame.
  * Numeric levels are uniform-only. Callback fields are sampled over each
  * mesh's transformed bounds and smoothly filtered per fragment.
+ * A mesh takes one wetness at a time: update it, or dispose it before the next.
  */
 export function createWetness(root, waterAt, options = {}) {
   return installWetness(root, waterAt, options, (source, uniforms, _listeners, toLocal) => {
+    if (wetMaterials.has(source)) throw new Error('A mesh of root already has wetness. Update it, or dispose it first.')
     const clone = source.clone()
+    wetMaterials.add(clone)
     // Three.js Material.copy omits function properties.
     clone.onBeforeCompile = source.onBeforeCompile
     clone.customProgramCacheKey = source.customProgramCacheKey
