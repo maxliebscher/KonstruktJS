@@ -12,7 +12,7 @@ export function openingOutline({ s, y, w, h, head = 'flat', rise = w * (heads[he
   if (head === 'round') return [[a, y], [b, y], ...arc(s, y + h - w / 2, w / 2, 0, Math.PI, n ?? 14)]
   if (heads[head]) return [[a, y], [b, y], ...heads[head](w / 2, rise).reverse().map(([x, q]) => [s + x, y + h - rise + q])]
   if (head !== 'segment') throw new RangeError('Choose a flat, round, segment, pointed, ogee or trefoil head.')
-  const r = (w * w / 4 + rise * rise) / (2 * rise), t = Math.asin(w / 2 / r)
+  const r = (w * w / 4 + rise * rise) / (2 * rise), t = Math.asin(Math.min(1, w / 2 / r))
   return [[a, y], [b, y], ...arc(s, y + h - r, r, Math.PI / 2 - t, Math.PI / 2 + t, n ?? 8)]
 }
 
@@ -277,7 +277,7 @@ export function scrolledGable(mesh, frame, { s, half, wall = 'brick', zone = 'st
 export function windowLights(mesh, frame, o, { d = -.16, cols = 1, rows = [], mullion = .16, transom = .14, stone = 'stone', sash = 'sash', glass = 'glass', room = 'room', curtain = 'curtain', bars = 1, uprights = 0, stoneDepth = .14, frameWidth = .055, detail = 'full' } = {}) {
   if (!Array.isArray(cols)) counts({ cols })
   if (!Array.isArray(rows)) { counts({ rows }); rows = Array.from({ length: rows - 1 }, (_, i) => (i + 1) / rows) }
-  counts({ bars, uprights }, 0, 256)
+  measures({ bars: Number(bars), uprights: Number(uprights) }, 0, 256)
   measures({ d, mullion, transom, stoneDepth, frameWidth })
   const a = o.s - o.w / 2, top = o.y + o.h, outline = openingOutline(o)
   mesh.face(frame, outline, glass, { d: d - .03 })
