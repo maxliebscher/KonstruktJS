@@ -2,7 +2,7 @@
 
 `konstruktjs/facade` builds the recurring parts of brick and stone fronts from the sixteenth to the early twentieth century: scrolled gables, volutes, obelisks, balustrades, quoins, cornices, columns, shell and strapwork ornament, stone cross windows, dormers and chimneys. It is a separate entry point, so garden scenes do not load it.
 
-Run `npm run dev` and open `/facade.html` to see one made-up bay with every part, `/facade.html?bay=gothic` for the pointed ones `/facade.html?bay=chapel` for the larger parts of `konstruktjs/gothic` `/facade.html?bay=glass` for painted windows or `/facade.html?bay=farm` for joinery and a gateway.
+Run `npm run dev` and open `/facade.html` to see one made-up bay with every part, `/facade.html?bay=gothic` for the pointed ones `/facade.html?bay=chapel` for the larger parts of `konstruktjs/gothic` `/facade.html?bay=church` for a rose and flying buttresses `/facade.html?bay=glass` for painted windows or `/facade.html?bay=farm` for joinery and a gateway.
 
 ## Quick start
 
@@ -142,6 +142,7 @@ G.pinnacle(mesh, [-4, 9, 0], { size: .6, shaft: 1.6, spire: 2.6 })
 - `leafCapital` puts a foliated capital with a moulded abacus on any shaft; `boss` has two rounds of leaves of the same kind.
 - `carving` names a zone of its own for leaves, finials and capitals, so that no joints run across them.
 - `portal` sets a doorway back through moulded orders and returns the innermost opening. Each order has a shaft on a high foot, a leaf capital and a roll in the arch. `ogeeHood` can end in level `returns` and has an `eye` below its tip. `oriel` and `blindPanels` complete a front.
+- `roseWindow` is a rose with straight bars that fork into flames. It fills any opening and puts foils into the free corners, or a circle `{ s, y, r }`. `flyer` is a flying buttress in the plane of a frame, from the pier up to the wall; `open` pierces it. `perron` sets steps before a door.
 - For rooms: `fan`, `rib` and `boss` build vaults, `timberTruss` an open roof, `tudorArch` with `archMoulding` a four-centred archway, `pierced` a balustrade that may climb. `inward` turns a plan into frames that look into the room.
 - Zones beyond the finishes of the facade module: `lead`, `glass`, `dark`, `vault`, `timber`.
 
