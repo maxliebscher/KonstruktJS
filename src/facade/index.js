@@ -3,7 +3,7 @@ export { arc, pointedArch, ogeeArch, trefoilArch, foil, starOutline } from './ar
 export * from './ornament.js'
 export * from './interior.js'
 export { drapery } from './drapery.js'
-export { bookRow, bindingMaps } from './books.js'
+export { bookRow, bindingMaps, bindingPaint } from './books.js'
 export * from './gothic.js'
 export { casement, shutters, boardDoor, boardLeaf, hingedFrame } from './joinery.js'
 export { gatePier, ironGate, ironStrap, scrollLine } from './gateway.js'

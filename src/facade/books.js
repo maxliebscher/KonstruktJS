@@ -41,10 +41,12 @@ function book(mesh, f, s, y, w, h, deep, d, kind, lean, zone, pages) {
  * Maps of 32 bindings for the zone `binding`: calf, morocco in several colours and vellum with raised bands, gilt lines and flowers and
  * lettering pieces. `leathers` are pairs of an sRGB colour and its share. Returns the parameters of a MeshStandardMaterial; one sheet of U and V.
  */
-export function bindingMaps({ size = 1024, seed = 4, gold = 0xc9a24a, leathers = [[0x6b4023, 4], [0x7d2420, 5], [0x24482f, 3], [0x23345c, 2], [0xe0d3b0, 4], [0x8a5a2c, 2], [0x3d2418, 2], [0xa8672c, 1]] } = {}) {
+export const bindingMaps = ({ size = 1024, ...options } = {}) => tileMaps(size, 1, 1, bindingPaint(options))
+/** The paint behind `bindingMaps`, for `tileMaps` or `tileSteps`. */
+export function bindingPaint({ seed = 4, gold = 0xc9a24a, leathers = [[0x6b4023, 4], [0x7d2420, 5], [0x24482f, 3], [0x23345c, 2], [0xe0d3b0, 4], [0x8a5a2c, 2], [0x3d2418, 2], [0xa8672c, 1]] } = {}) {
   const rgb = c => [c >> 16 & 255, c >> 8 & 255, c & 255], all = leathers.flatMap(([c, n]) => Array(n).fill(c)), a = noiseField(seed), G = rgb(gold)
   const books = Array.from({ length: COLS * ROWS }, (_, i) => { const q = k => draw(i, seed * 61 + k), c = all[Math.floor(((i * .618034 + q(1) * .2) % 1) * all.length)], pale = (c >> 16) > 190; return { c: rgb(c), pale, bands: 4 + Math.floor(q(2) * 3), rich: q(3), label: rgb([0x7a1c18, 0x1f1a17, 0x2c4a35][Math.floor(q(4) * 3)]), second: q(5) > .45, flower: Math.floor(q(6) * 3), wear: q(7) } })
-  return tileMaps(size, 1, 1, (u, v) => {
+  return (u, v) => {
     const cx = u * COLS, cy = v * ROWS, b = books[Math.floor(cy) * COLS + Math.floor(cx)], x = cx % 1, y = ((cy % 1) - .02) / .96, n = a(u, v, 60) * .5 + a(u, v, 23) * .3 + a(u, v, 7) * .2
     let col = b.c.map(c => c * (.78 + n * .44)), z = n * .0016, rough = .42 + n * .22
     if (x < BACK) {
@@ -59,5 +61,5 @@ export function bindingMaps({ size = 1024, seed = 4, gold = 0xc9a24a, leathers =
       gilt *= Math.min(1, Math.max(0, 1.25 - Math.abs(a(u, v, 41) - .5) * 2.6 * (.5 + b.wear))); col = col.map((c, i) => c + (G[i] * (.85 + n * .3) - c) * gilt); rough += (.3 - rough) * gilt
     }
     return [...col, z, rough]
-  })
+  }
 }
