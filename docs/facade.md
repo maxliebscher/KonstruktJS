@@ -96,6 +96,7 @@ const wall = F.createWeatheredStone({ stone: 0xb9ab8c, ledges: [[4.4, .5, .8]], 
 - `ledges` are up to 12 heights below which soot runs down, as `[y, reach, strength]`: give the lower edges of cornices and sills. `damp: [y, fade]` keeps the foot green.
 - A ledge counts for the whole width of the wall. Use a second material where only part of a wall lies below a cornice.
 - Heights are world metres. Move the model to its place first, or write new values to `userData.weathering`.
+- `bedding` is the strength of the level layers of the stone. Give 0 for plaster, whose grain has no direction. `undersides` is the soot on faces that look down, as below cornices.
 - `runs: true` gives every run-off its own place, width, length and strength, with clean stretches between them. `runs: { places, corners, seed }` starts some below balusters `[x, y, z]` and at corners `[x, z]`. `startRunOffs(material, { places })` draws them again once the parts stand.
 - Uneven runs follow world x and z and cover 80 m from -30, see `from` and `span`. Walls that face the same way share their runs, so a second house looks best with its own material and seed.
 - `low` and `high` give the stone another colour below or above a height. `vertexColors` and `map` work as on any `MeshStandardMaterial`.
