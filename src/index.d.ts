@@ -300,7 +300,7 @@ export interface OptionsByKind {
   vineArbor: Wires & { width?: number; sideRows?:number; overhang?:number; supportWidth?:number
     mount?:'posts'|'wall'; projection?:number; mountHeight?:number; bracketStations?:readonly number[]; side?:'left'|'right' }
   estateFence: EstateFenceOptions
-  yardFence: Seeded & { style?: 'picket'|'stake'|'board'|'paddock'; rows?: 2|3|4; height?: number; bay?: number; gap?: number; gate?: 'none'|'single'|'double'; gateWidth?: number; gateAt?: number; gateAngle?: number; secondAngle?: number }
+  yardFence: Seeded & { style?: 'picket'|'stake'|'board'|'lattice'|'paddock'; rows?: 2|3|4; lathSpacing?: number; height?: number; bay?: number; gap?: number; gate?: 'none'|'single'|'double'; gateWidth?: number; gateAt?: number; gateAngle?: number; secondAngle?: number }
   pergola: Lattice & { canopy?:'cloth'|'none'; fabricColor?:'terracotta'|'sand'|'ivory'|'sage'; clothSagM?:number; stonePiers?:boolean; width?: number; supportWidth?: number; postWidth?:number; height?: number; spacing?: number; trellis?: Side; plinth?: Side; braces?: 'all' | 'alternate' | 'ends' | 'none' }
   trellis: Lattice & { plinth?: 'left' | 'none' }
   boardwalk: Railings & { deckRise?: number; freeboard?: number; maxGrade?: number; headroom?:number; plankWidth?: number; plankGap?: number; pattern?: 'across' | 'along' }

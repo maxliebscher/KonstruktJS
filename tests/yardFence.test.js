@@ -246,3 +246,42 @@ test('paddock rails terminate on the two jambs of a braced gate at 0 and 90 degr
   }
 })
 
+test('crossed laths stay inside their bay, clear the soil and cross a rail', () => {
+  for (const lathSpacing of [.1, .26, .4]) {
+    const {plan, dispose} = model(corner, {style: 'lattice', bay: 2.4, lathSpacing})
+    for (const bay of plan.bays) {
+      const laths = bay.members.map(id => part(plan, id)), rails = bay.rails.map(id => part(plan, id))
+      const post = plan.posts.find(p => p.id === bay.from), end = plan.posts.find(p => p.id === bay.to)
+      const along = p => ((p.x - post.x) * (end.x - post.x) + (p.z - post.z) * (end.z - post.z)) / bay.length
+      const above = p => p.y - post.groundY - bay.slope * along(p)
+      assert.ok(laths.length >= 2 && laths.every(p => p.role === 'lath'))
+      const leans = laths.map(p => Math.sign(along(p.to) - along(p.from)))
+      assert.equal(leans.filter(s => s > 0).length, leans.filter(s => s < 0).length)
+      const heights = rails.map(p => above(p.from))
+      for (const p of laths) {
+        assert.ok(p.from.y > hill(p.from.x, p.from.z) && p.to.y > hill(p.to.x, p.to.z))
+        for (const q of [p.from, p.to]) assert.ok(along(q) > .054 && along(q) < bay.length - .054)
+        assert.ok(heights.some(h => h > above(p.from) && h < above(p.to)))
+      }
+    }
+    dispose()
+  }
+  assert.throws(() => model(straight, {style: 'lattice', lathSpacing: .05}), RangeError)
+})
+
+test('a lattice leaf carries its laths through the swing', () => {
+  for (const gate of ['single', 'double']) {
+    const options = {style: 'lattice', gate}
+    const shut = model(straight, options), open = model(straight, {...options, gateAngle: 80, secondAngle: 60})
+    for (const [i, leaf] of open.plan.gates[0].leaves.entries()) {
+      const laths = leaf.partIds.map(id => part(open.plan, id)).filter(p => p.role === 'gate-lath')
+      assert.ok(laths.length > 3)
+      assert.deepEqual(leaf.partIds, shut.plan.gates[0].leaves[i].partIds)
+      for (const p of laths) for (const q of [p.from, p.to]) assert.ok(horizontal(q, leaf.hinge) < leaf.width + .06)
+    }
+    assert.equal(shut.plan.gates[0].clearWidth, 0)
+    assert.ok(open.plan.gates[0].clearance > .04)
+    shut.dispose()
+    open.dispose()
+  }
+})
