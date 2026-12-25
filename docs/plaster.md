@@ -58,7 +58,7 @@ The years are rough, for picking a plausible finish. **≈** marks an approximat
 | `broomThrown` | Besenwurf, Besenspritzputz | Mortar struck off a short broom against a stick: uneven drops | Old rural practice on rubble and timber framing |
 | `stippled` | Stippputz | Ends of a twig bundle or broom pressed in: deep hole beside hole, thin torn ridges between | 18th century, again about 1900 |
 | `nailBoard` | Nagelbrettputz | A board of nails pressed in: staggered rows of round holes, board beside board | About 1880 to 1915 |
-| `scratched` | Kratzputz | Coloured render scraped after 12 to 36 hours; grains jump out and leave pits | Factory-made from the 1890s, common 1905 to 1960. Not the ornamental Hessian Kratzputz |
+| `scratched` | Kratzputz | Coloured render scraped after 12 to 36 hours: a ragged sandy face with small deep pits where coarse grains jumped out | Factory-made from the 1890s, common 1905 to 1960. Not the ornamental Hessian Kratzputz |
 | `stoneFaced` | Steinputz | Hard render with visible stone grit, tooled by a mason: here bush-hammered, with level hollows like shell limestone and fine false joints in long blocks | About 1900 to 1960, plinths, surrounds, department stores |
 | `lambsTail` | Lämmerschwanzputz, Lämmer- or Zopfputz | A coarse comb led down in small steps: leaning upright ribs of thin layers with a ledge at every halt | From the late 19th century [1] |
 | `erlwein` | Erlweinputz | Thrown twice, drawn upwards with a wide lath over gauges; coarse grain, lively upright marks | Dresden from 1904, named after the city architect Hans Erlwein |

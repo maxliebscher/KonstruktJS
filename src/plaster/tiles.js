@@ -137,8 +137,12 @@ const work = {
     f.sand(.00035).fbm(5, 4, .04, f.tone)
   },
   scratched(f) {
-    f.fbm(4, 3, .0007); rough(f, .00055, 200); f.scatter(26000, (x, y) => { const a = f.r.range(.0009, .0024), deep = a * f.r.range(.6, 1.1); if (f.r() < .35) f.drop(x, y, a, a * .8, f.r() * 3, a * .7, .8, .03); else f.stamp(x, y, a * 1.3, a, f.r() * 3, (u, v, k) => { const d = u * u + v * v; if (d < 1) f.z[k] -= deep * (1 - d) }) }, 1.6)
-    f.scatter(240, (x, y) => { const t = f.r() * 3.2; f.stamp(x, y, .05, .0012, t, (u, v, k) => { f.z[k] -= .0006 * (1 - u * u) * (1 - v * v) }) }); f.sand(.0008, .1).fbm(5, 4, .035, f.tone)
+    // Half-set render scraped with a board of nails: the skin goes, a ragged sandy face stays, and wherever a coarse grain jumped out there is a small deep pit.
+    const { z, n, r } = f, torn = new Float32Array(n * n), loose = new Float32Array(n * n); f.noise(210, 210, 1, torn).noise(420, 420, .8, torn); f.fbm(7, 3, 1, loose)
+    f.fbm(4, 3, .0009); rough(f, .0006, 170); for (let k = 0; k < n * n; k++) z[k] += .00055 * torn[k]
+    f.scatter(15000, (x, y) => { const a = r.range(.0009, .0022); if (r() < .4) f.drop(x, y, a, a * .8, r() * 3, a * .7, .8, .04); else f.stamp(x, y, a * 1.3, a, r() * 3, (u, v, k) => { const d = u * u + v * v; if (d < 1) z[k] -= a * .6 * (1 - d) }) }, 1.6)
+    f.scatter(6500, (x, y) => { if (r() > .62 + loose[f.at(x, y)] * .22) return; const a = r.range(.0013, .0025) + r() ** 5 * .0016, deep = a * r.range(.9, 1.5); f.stamp(x, y, a * r.range(1.5, 2.3), a * 1.4, r.bell() * .9, (u, v, k) => { const e = smooth(1, .45, Math.hypot(u, v) + torn[k] * .22); z[k] -= deep * e; f.tone[k] -= .1 * e }) }, 1.4)
+    f.scatter(200, (x, y) => { const t = r() * 3.2; f.stamp(x, y, .05, .0012, t, (u, v, k) => { z[k] -= .0006 * (1 - u * u) * (1 - v * v) }) }); f.sand(.0007, .1).fbm(5, 4, .035, f.tone)
   },
   stoneFaced(f) {
     // Hard render with stone grit, bush-hammered until the grains show. Level brushed-out hollows imitate shell limestone.
