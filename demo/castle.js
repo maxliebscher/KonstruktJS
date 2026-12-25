@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
-import { Stonework, boundaryWall, createCastleMaterials, curtainWall, drumCluster, earthwork, polygonTower, ridgedHouse, ring, rubbleHeap } from 'konstruktjs/castle'
+import { AshlarFacing, Stonework, boundaryWall, courseLevels, createCastleMaterials, curtainWall, drumCluster, earthwork, polygonTower, ridgedHouse, ring, roundMap, rubbleHeap, tooled, weathered } from 'konstruktjs/castle'
 
 const ground = (x, z) => -.02 * Math.hypot(x, z) + .3 * Math.sin(x * .09) * Math.cos(z * .08)
 const loop = (u, v = 2.4, more) => ({ u, v, w: .16, h: 1.3, depth: .5, back: 'void', ...more }), light = (u, v) => ({ u, v, w: 1.5, h: 2.1, head: 'pointed', lights: 2, depth: .45, back: 'glass', bars: 2 })
@@ -26,6 +26,16 @@ export function sampleCastle() {
   return s
 }
 
+/** A round tower of single cut stones for near views: a bed of mortar, blocks in courses, merlons of solid stones. */
+export function sampleAshlar(c = [12, 32], r = 2.6, top = 5.4) {
+  const s = new Stonework(), f = new AshlarFacing(), map = roundMap(c, r), base = -2, courses = courseLevels(base, top, { seed: 2 }), at = map.length * .25
+  const openings = [{ u: at, v: -.6, w: 1.1, h: 2.3, head: 'pointed', back: 'door', depth: .5 }, { u: at, v: 3.1, w: .7, h: 1.1, back: 'glass', depth: .4 }, { u: at * 2.1, v: 2, w: .16, h: 1.3, back: 'void', depth: .5 }]
+  s.panel('mortar', map, 0, map.length, base, top, { openings }); s.string('dressed', map, 0, map.length, top - .3, { project: .16 }); s.cap('paving', ring(c, r - .02), top - .2)
+  f.lay(map, { v: [base, top], courses, openings, closed: true, marks: .1, seed: 3 })
+  for (let k = 0; k < 8; k++) for (let j = 0; j < 4; j++) { const u = map.length * k / 8, w = j ? .62 : .5, y = top + j * .27; f.block(map, u + .005, u + map.length / 8 * w - .005, y + .005, y + .265, { d: -.02, back: .45, solid: true, tone: 1.02 }) }
+  return { stonework: s, facing: f }
+}
+
 const scene = new THREE.Scene(), renderer = new THREE.WebGLRenderer({ antialias: true })
 scene.background = new THREE.Color(0xb9c4cc); scene.fog = new THREE.Fog(0xb9c4cc, 90, 260)
 renderer.setSize(innerWidth, innerHeight); renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
@@ -36,6 +46,9 @@ const materials = createCastleMaterials(), land = new THREE.PlaneGeometry(400, 4
 for (let i = 0; i < p.count; i++) p.setY(i, ground(p.getX(i), p.getZ(i)))
 land.computeVertexNormals(); const grass = new THREE.Mesh(land, new THREE.MeshStandardMaterial({ color: 0x6f7a48, roughness: 1 })); grass.receiveShadow = true
 scene.add(sun, new THREE.HemisphereLight(0xc9dcef, 0x7a6a4a, 1.3), grass, sampleCastle().toGroup(materials))
+const cut = sampleAshlar(), blocks = weathered(tooled(), { color: 0xffffff, stain: .2 }); blocks.vertexColors = true; blocks.color.setRGB(1.25, 1.18, 1.05)
+const laid = new THREE.Mesh(cut.facing.geometry(), blocks); laid.castShadow = laid.receiveShadow = true
+scene.add(cut.stonework.toGroup({ ...materials, mortar: new THREE.MeshStandardMaterial({ color: 0xb9ad92, roughness: 1 }) }), laid)
 const camera = new THREE.PerspectiveCamera(38, innerWidth / innerHeight, .3, 500), controls = new OrbitControls(camera, renderer.domElement)
 camera.position.set(42, 27, 66); controls.target.set(0, 4, 0); controls.maxPolarAngle = 1.55; controls.update()
 const render = () => renderer.render(scene, camera)

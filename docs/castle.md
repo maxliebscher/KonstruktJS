@@ -25,6 +25,7 @@ scene.add(s.toGroup(createCastleMaterials()))
 - **Walls** · `curtainWall` has a walk, merlons and a battered foot. `boundaryWall` follows the ground in steps.
 - **Ruins** · Set `s.cut` to a height by position before a call. Everything above is cut away and the core, the inner face and an uneven crown are added. `s.hollow` opens windows to the sky, `s.roofless` leaves out the roofs of `ridgedHouse`.
 - **Laid stones** · `StoneFacing` lays real quarry stones on a wall face for close views, on flat and round maps. See [below](#laid-stones).
+- **Cut stones** · `AshlarFacing` lays dressed blocks with real joints, chamfers and mason's marks. See [below](#cut-stones).
 - **Earth and rubble** · `earthwork` raises a bank along a line, `rubbleHeap` drops loose blocks on a heap.
 - **Materials** · `createCastleMaterials` draws all textures in the browser. Stains below copings and moss at the foot come from the `wear` attribute, height above the foot and distance below the top. Any other material works too, by the same names.
 - **Cost** · One mesh per material and `Stonework`. A tower has about 2,000 to 8,000 triangles.
@@ -47,3 +48,23 @@ scene.add(new THREE.Mesh(f.geometry(), new THREE.MeshStandardMaterial({ vertexCo
 - `rough` from 0 to 1 loosens the courses for slate and field stone: they rise and sink, tall stones are often split into two thin ones. The default 0 keeps them straight. With 1 there are about a third more stones.
 - Stones are cut at `openings`. `inside(u, v)` limits the field, for example below a gable.
 - A stone has 24 triangles. A square metre takes about 26 stones with the default sizes. Use it for walls within some 25 metres of the camera and leave the rest to the material.
+
+## Cut stones
+
+```js
+import { AshlarFacing, courseLevels, planeMap, roundMap, tooled } from 'konstruktjs/castle'
+
+const f = new AshlarFacing(), courses = courseLevels(0, 9, { height: [.27, .35], seed: 5 })
+f.lay(planeMap([0, 0], [8, 0]), { v: [0, 9], courses, openings: [{ u: 4, v: 0, w: 1.8, h: 3.4, head: 'pointed' }], marks: .04 })
+f.lay(roundMap([11, 0], 3), { v: [0, 9], courses, closed: true })
+const stone = new THREE.MeshStandardMaterial({ ...tooled(), color: 0xfff0d8, vertexColors: true })
+scene.add(new THREE.Mesh(f.geometry(), stone))
+```
+
+- Every block has a chamfered edge, its own tone, tilt and projection. The wall behind shows in the joints: draw it as a plain panel in the colour of mortar.
+- Walls that share `courses` have joints that meet at the corners. Joints never stand above each other within 10 cm.
+- Openings get jambs of long and short stones, a lintel or a ring of voussoirs, and a sill. `jamb: 0` on an opening leaves the frame out.
+- `block` sets a single stone, with `solid` also its rear, for merlons, parapets and buttresses. `polygon` cuts one to any simple outline, `voussoirs` builds an arch alone.
+- `marks` is the share of stones that carry a sign, `signs` picks from `masonMarks`.
+- `tooled` draws the face of one stone: slanting strokes of a chisel and small pits, no joints. The geometry carries `wear`, so `weathered(tooled())` stains it like the other walls.
+- A flat block has 10 triangles, a square metre about five blocks. Curved blocks are divided every 28 cm.

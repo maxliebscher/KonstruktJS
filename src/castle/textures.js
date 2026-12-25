@@ -69,6 +69,16 @@ export function masonry({ size = 1024, metres = 4.8, course = [.27, .36], block 
     color: i => { const c = id[i], e = edge[i], l = c.l * (.8 + fine[i] * .28 + mid[i] * .14) * (1 - c.worn * .16); const q = [0, 1, 2].map(k => mortar[k] * (.72 + fine[i] * .3) * (1 - e) + c.tone[k] * l * e); return q }
   })
 }
+/** Face of one cut stone, without joints: slanting strokes of a broad chisel, small pits. For blocks that are laid one by one. */
+export function tooled({ size = 512, metres = 1.2, strokes = 58, relief = .0022, tone = [226, 215, 192], seed = 15 } = {}) {
+  const warp = fbm(size, 5, 3, seed), wide = fbm(size, 6, 3, seed + 3), fine = fbm(size, 64, 3, seed + 5, .7), r = rng(seed), height = new Float32Array(size * size), depth = Array.from({ length: strokes * 2 }, () => .45 + r() * .75)
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) { // the slant closes on itself at the edge of the tile
+    const i = y * size + x, s = (((x + y) / size * strokes + (warp[i] - .5) * 3.4) % strokes + strokes) % strokes, k = Math.floor(s), f = s - k
+    const cut = Math.max(0, 1 - Math.abs(f - .5) * 2.6) * depth[k] * smooth(clamp((wide[i] - .3) * 4)), pit = smooth(clamp((fine[i] - .66) * 9))
+    height[i] = -cut * relief + (wide[i] - .5) * .004 + (fine[i] - .5) * .0016 - pit * .0022
+  }
+  return bake(size, metres, { height, rough: i => .86 + fine[i] * .12, color: i => { const l = .86 + (wide[i] - .5) * .2 + (fine[i] - .5) * .18 + height[i] * 14; return tone.map(t => t * l) } })
+}
 /** Overlapping stone slates or tiles in rows; courses diminish optically through colour only. */
 export function slates({ size = 1024, metres = 3.6, row = .24, width = [.2, .42], tones = [[126, 112, 92], [112, 102, 88], [138, 120, 96], [104, 98, 86]], moss = .5, seed = 3 } = {}) {
   const r = rng(seed), n = Math.round(metres / row), rh = metres / n
