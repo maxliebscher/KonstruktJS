@@ -418,3 +418,7 @@ concreteFrame(siteYard, { to: 12, depth: 9, bays: 3, levels: [4, 7.5], done: bay
 hoarding(siteYard, { to: 14, z: 4, gate: [5, 8] }); siteHeap(siteYard, { material: 'gravel', height: siteDecks[0] })
 const siteHook: number[] = derrick(siteYard, { load: true }).hook
 siteYard.toGroup({ ...createSiteMaterials(), gravel: createSiteMaterials().earth }).position.y = siteHook[1]
+
+import { findValleys, valleyFaces, valleyGutters } from 'konstruktjs/roof'
+import { createTooledStone } from 'konstruktjs/facade'
+const lined: number = valleyGutters(findValleys([0, 0, 0, 1, 0, 0, 1, 1, 1]), { width: .2 }).getAttribute('position').count + valleyFaces([]).length + createTooledStone({ course: .4, stone: '#cfbf9f' }).roughness

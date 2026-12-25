@@ -167,3 +167,30 @@ export function createAshlar({ stone = 0xcbb894, stones = [], course = .42, leng
   material.customProgramCacheKey = () => 'ashlar' + list.length
   return material
 }
+
+/**
+ * Fine-grained stone dressed with the boaster: short parallel chisel strokes in level bands instead of a cloudy grain.
+ * `course` cuts the surface into bonded blocks with a smooth drafted `margin` and a mortar joint. Without it every face is one stone.
+ * `strokes` is the distance between two chisel strokes and `depth` their height, both in metres. Repeats every 1.6 m, or every 4 courses and 3 blocks.
+ */
+export function createTooledStone({ size = 1024, stone = 0xb9a88c, joint = 0x6f6655, course = 0, length = 1.05, strokes = .013, depth = .00045, margin = .022, seed = 3, name = 'stone' } = {}) {
+  if (!(size >= 8 && strokes > 0 && length > 0 && course >= 0)) throw new RangeError('Tooled stone needs positive sizes.')
+  const rgb = hex => { const c = new Color(hex).convertLinearToSRGB(); return [c.r * 255, c.g * 255, c.b * 255] }, S = rgb(stone), J = rgb(joint)
+  const n1 = noiseField(seed), n2 = noiseField(seed + 9), hash = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7 + seed) * 43758.5453; return s - Math.floor(s) }, soft = t => { t = clamp(t); return t * t * (3 - 2 * t) }
+  const rows = 4, w = course ? length * 3 : 1.6, h = course ? course * rows : 1.6, band = .1, bands = Math.max(1, Math.round(h / band)), count = Math.round(w / strokes)
+  const maps = tileMaps(size, w, h, (u, v) => {
+    const grain = n1(u, v, 61) * .5 + n2(u, v, 64) * .5 - .5, bed = n2(u * .5, v, 9) - .5; let edge = 1, tone = 0, key = 0
+    if (course) {
+      const y = v * rows, row = Math.min(rows - 1, Math.floor(y)), cut = i => (i + (row % 2 ? .5 : 0) + (hash((i + 6) % 3, row) - .5) * .22) / 3
+      let i = 2; while (u < cut(i)) i--; if (u >= cut(3)) i = 3 // a cut near the edge of the tile may lie on either side of it
+      const a = cut(i), b = cut(i + 1)
+      edge = Math.min((u - a) * w, (b - u) * w, (y - row) * course, (row + 1 - y) * course); key = (i + 6) % 3 + row * 3; tone = hash(key, 7) - .5
+    }
+    const line = Math.floor(v * bands), slant = (hash(line, key) - .5) * .4, s = (u * count + slant * v * h / band + hash(line, 3) + (n1(u, v, 14) - .5) * .7) * 2 * Math.PI
+    const inner = course ? soft((edge - margin) / .006) : 1, stroke = Math.sin(s) * inner * (.55 + .9 * n2(u, v, 21)), body = course ? soft((edge - .003) / .004) : 1
+    const shade = 1 + grain * .13 + bed * .05 + tone * .13 + stroke * .022 + (inner - 1) * -.025, warm = tone * 7
+    return [0, 1, 2].map(i => J[i] * (1 - body) + (S[i] * shade + [warm, warm * .3, -warm * .6][i]) * body).concat(stroke * depth + grain * .0005 + body * .004 * (course ? 1 : 0), .93 + grain * .08)
+  })
+  for (const t of [maps.map, maps.normalMap, maps.roughnessMap]) t.anisotropy = 16
+  return new MeshStandardMaterial({ name, ...maps })
+}

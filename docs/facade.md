@@ -60,6 +60,15 @@ F.ledge(mesh, gate, 0, gate.length, 8, F.profiles.cornice())
 const ashlar = F.createAshlar({ stone: '#cfbf9f', stones: [{ color: '#c79f63', share: .08 }], course: .4 })
 ```
 
+`createTooledStone` is stone dressed with the chisel: fine strokes in level bands, no clouds. Use it for mouldings, frames and columns. `course` adds bonded blocks with drafted margins and joints for piers and walls. It writes ordinary maps, so it works in every renderer.
+
+```js
+const finishes = F.createFacadeFinishes(), stone = F.createTooledStone(), ashlar = F.createTooledStone({ course: .4, name: 'ashlar' })
+group.add(mesh.toGroup({ ...finishes.materials, stone, ashlar }))
+```
+
+`/facade.html?bay=tooled` shows both next to `createAshlar`. For the coarse slanting strokes of medieval blocks see `tooled` in `konstruktjs/castle`.
+
 ## Carved foliage and strapwork
 
 ```js
