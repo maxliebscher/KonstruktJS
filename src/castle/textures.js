@@ -69,6 +69,18 @@ export function masonry({ size = 1024, metres = 4.8, course = [.27, .36], block 
     color: i => { const c = id[i], e = edge[i], l = c.l * (.8 + fine[i] * .28 + mid[i] * .14) * (1 - c.worn * .16); const q = [0, 1, 2].map(k => mortar[k] * (.72 + fine[i] * .3) * (1 - e) + c.tone[k] * l * e); return q }
   })
 }
+/** Hand-made brick, two stretchers and a header in turn. The joints lie on whole courses, so that the picture repeats without a seam. */
+export function brickwork({ size = 1024, length = .28, header = .14, course = .1, joint = .012, units = 3, tones = [[148, 78, 57], [141, 73, 54], [156, 84, 61], [133, 68, 51], [152, 88, 66]], burnt = .035, mortar = [172, 160, 138], relief = .006, seed = 31 } = {}) {
+  const unit = 2 * length + header, metres = unit * units, rows = 2 * Math.round(metres / course / 2), ch = metres / rows, r = rng(seed)
+  const cell = Array.from({ length: rows * units * 3 }, () => { const b = r() < burnt; return { tone: b ? [98, 58, 50] : tones[Math.floor(r() * tones.length)], l: .9 + r() * .2, h: r(), tilt: r() - .5, worn: r() < .12 ? .5 + r() * .5 : 0 } }), jog = Array.from({ length: rows }, () => (r() - .5) * .03)
+  const wa = fbm(size, 12, 3, seed + 5), wb = fbm(size, 12, 3, seed + 9), fine = fbm(size, 64, 3, seed + 13, .7), mid = fbm(size, 9, 4, seed + 21), height = new Float32Array(size * size), edge = new Float32Array(size * size), id = new Array(size * size)
+  for (let py = 0; py < size; py++) for (let px = 0; px < size; px++) {
+    const i = py * size + px, Y = (py / size * metres + (wb[i] - .5) * .02 + metres) % metres, j = Math.min(rows - 1, Math.floor(Y / ch)), X = ((px / size * metres + (wa[i] - .5) * .02 + (j % 2) * unit * .4 + jog[j]) % metres + metres) % metres
+    const k = Math.min(units - 1, Math.floor(X / unit)), x = X - k * unit, n = x < length ? 0 : x < 2 * length ? 1 : 2, a = n * length, w = n < 2 ? length : header, c = cell[(j * units + k) * 3 + n], e = Math.min(x - a, a + w - x, Y - j * ch, (j + 1) * ch - Y), t = smooth(clamp((e - joint * .5) / .009))
+    edge[i] = clamp((e - joint * .3) / (joint * .6)); id[i] = c; height[i] = t * (relief * (.6 + .6 * c.h) + c.tilt * (x - a) * .012) + (fine[i] - .5) * .004 - c.worn * relief * mid[i] * 1.6 * t
+  }
+  return bake(size, metres, { height, rough: i => .8 + fine[i] * .18, color: i => { const c = id[i], e = edge[i], l = c.l * (.74 + fine[i] * .34 + mid[i] * .16) * (1 - c.worn * .22); return [0, 1, 2].map(k => mortar[k] * (.6 + fine[i] * .34) * (1 - e) + c.tone[k] * l * e) } })
+}
 /** Overlapping stone slates or tiles in rows; courses diminish optically through colour only. */
 export function slates({ size = 1024, metres = 3.6, row = .24, width = [.2, .42], tones = [[126, 112, 92], [112, 102, 88], [138, 120, 96], [104, 98, 86]], moss = .5, seed = 3 } = {}) {
   const r = rng(seed), n = Math.round(metres / row), rh = metres / n

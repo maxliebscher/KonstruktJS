@@ -1,7 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Box3, DoubleSide, MeshBasicMaterial, Raycaster, Vector3 } from 'three'
-import { Stonework, boundaryWall, brokenCrown, curtainWall, drumCluster, earthwork, offset, planeMap, polygonTower, ring, rubbleHeap } from '../src/castle/index.js'
+import { Stonework, boundaryWall, brokenCrown, curtainWall, drumCluster, earthwork, halfTower, offset, planeMap, polygonTower, ring, rubbleHeap, townWall } from '../src/castle/index.js'
+import { TileRoof } from '../src/roof/index.js'
 
 const flat = () => 0, square = [[-4, -4], [4, -4], [4, 4], [-4, 4]]
 const finish = new Proxy({}, { get: () => new MeshBasicMaterial({ side: DoubleSide }) })
@@ -60,4 +61,31 @@ test('stones on a steep broken crown keep their size', () => {
 test('an open broken wall is closed at both ends', () => {
   const s = new Stonework(); brokenCrown(s, [[0, 0], [6, 0]], { t: 2, cut: () => 3, closed: false, bottom: 0 }); const g = s.toGroup(finish)
   for (const [x, d] of [[-5, 1], [11, -1]]) { const h = hits(g, [x, 1.5, 1], [d, 0, 0])[0]; assert.ok(h && Math.abs(h.point.x - (d > 0 ? 0 : 6)) < .01) }
+})
+test('a town wall climbs with the ground, is closed and carries its walk behind the parapet', () => {
+  const ground = (x, z) => x * .06 + z * .02, s = new Stonework(), walks = townWall(s, { line: [[-20, 0], [0, 0], [14, 9]], ground, height: 7 }); sound(s)
+  const g = s.toGroup(finish)
+  for (let x = -19; x < -2; x += .7) {
+    const top = hits(g, [x, 40, 0 - .35], [0, -1, 0])[0].point.y; assert.ok(top > ground(x, 0) + 7 && top < ground(x, 0) + 7.7, `coping at ${x}`)
+    const walk = hits(g, [x, 40, .4], [0, -1, 0])[0].point.y; assert.ok(Math.abs(walk - ground(x, 0) - 4.92) < .12, `walk at ${x}: ${walk}`)
+    for (const [z, dir] of [[-9, 1], [9, -1]]) { const h = hits(g, [x, ground(x, 0) + 2, z], [0, 0, dir])[0]; assert.ok(h && Math.abs(h.point.z) < 1.3, `face at ${x}`) }
+  }
+  assert.ok(walks.length === 8 && walks.every(w => w.poly.length === 4 && w.y.every(Number.isFinite)))
+})
+test('faces of a town wall and its tower look outwards', () => {
+  const front = new Proxy({}, { get: () => new MeshBasicMaterial() }), s = new Stonework(); townWall(s, { line: [[-10, 0], [10, 0]], height: 7 }); halfTower(s, { c: [30, 0], facing: -Math.PI / 2 })
+  const g = s.toGroup(front), first = (from, to) => hits(g, from, to)[0]?.point
+  assert.ok(Math.abs(first([1, 2, -9], [0, 0, 1]).z + .7) < .1); assert.ok(first([1, 5.5, 9], [0, 0, -1]).z < .1); assert.ok(first([-30, 3, 0], [1, 0, 0]).x < -9.8); assert.ok(first([0, 3, 3], [0, 0, -1]).z > .2)
+  assert.ok(Math.abs(first([30, 5, -20], [0, 0, 1]).z + 4) < .8); assert.ok(Math.abs(first([28, 5, 20], [0, 0, -1]).z) < .2); assert.ok(first([30, 60, -1], [0, -1, 0]).y > 15)
+})
+test('tiles are handed over as planes, sizes are checked', () => {
+  const roof = new TileRoof(), s = new Stonework(), ground = (x, z) => Math.sin(x * .1) + z * .05, tiles = (c, o) => roof.plane(c, o)
+  townWall(s, { line: [[-20, 4], [0, 0], [14, 9]], ground, tiles }); halfTower(s, { c: [0, 0], ground, tiles }); assert.ok(roof.tiles > 1500 && ![...s.geometries().keys()].includes('stone'))
+  const plain = new Stonework(); townWall(plain, { line: [[0, 0], [30, 0]], arch: false, buttress: false, loops: false, coping: false, plinth: false }); assert.deepEqual([...plain.geometries().keys()].sort(), ['brick', 'paving'])
+  assert.throws(() => townWall(s, { line: [[0, 0]] }), RangeError); assert.throws(() => townWall(s, { line: [[0, 0], [9, 0]], height: 2 }), RangeError); assert.throws(() => halfTower(s, { c: [0, 0], r: 1 }), RangeError)
+})
+test('a segmental arch has the rise that was asked for', () => {
+  const s = new Stonework(); s.panel('stone', planeMap([0, 0], [6, 0]), 0, 6, 0, 5, { openings: [{ u: 3, v: 1, w: 2, h: 2, head: 'segment', rise: .4, depth: .5, back: null }] })
+  const g = s.toGroup(finish), open = (x, y) => !hits(g, [x, y, -9], [0, 0, 1]).length
+  assert.ok(open(3, 2.95) && !open(3, 3.05)); assert.ok(open(2.05, 2.55) && !open(2.05, 2.75))
 })

@@ -31,6 +31,9 @@ const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 const unit = a => { const l = Math.hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l] }
 const mix = (a, b, t) => a + (b - a) * t
 
+/** Height of a segmental arch at x (-1 to 1) as a share of its rise. */
+const segment = (x, w, rise) => { const R = (w * w / 4 + rise * rise) / (2 * rise); return (Math.sqrt(Math.max(0, R * R - x * x * w * w / 4)) - (R - rise)) / rise }
+
 export class Stonework {
   constructor() { this.sets = new Map(); this.shift = 0 }
   _set(name) {
@@ -92,17 +95,17 @@ export class Stonework {
     for (const o of live) this.opening(mat, map, o, d, ft(o.u), top, trim)
   }
 
-  /** o: { u, v, w, h, head: flat|round|pointed, depth, back: material|null, trim: bool, lights, bars, sill } */
+  /** o: { u, v, w, h, head: flat|round|pointed|segment (with rise), depth, back: material|null, trim: bool, lights, bars, sill } */
   opening(mat, map, o, d0, foot, top, trim) {
     if (this.hollow && o.back) o = { ...o, back: null, bars: 0 }
     const { u, v, w, h, head = 'flat', depth = .45, back = 'void', lights = 1 } = o
-    const l = u - w / 2, r = u + w / 2, rise = head === 'round' ? Math.min(w / 2, h) : head === 'pointed' ? Math.min(w * .86, h) : 0
+    const l = u - w / 2, r = u + w / 2, rise = head === 'round' ? Math.min(w / 2, h) : head === 'pointed' ? Math.min(w * .86, h) : head === 'segment' ? Math.min(o.rise ?? w * .18, w / 2, h) : 0
     const spring = v + h - rise, reveal = o.reveal ?? (o.trim ? trim : mat)
     const N = rise ? (w > 1 ? 10 : 6) : 0
     const arc = [[l, spring]]
     for (let i = 1; i < N; i++) {
       const t = i / N, x = -1 + 2 * t
-      const y = head === 'round' ? Math.sqrt(Math.max(0, 1 - x * x)) : (() => { const R = (rise * rise + w * w / 4) / w, q = w / 2 - Math.abs(x) * w / 2; return Math.sqrt(Math.max(0, R * R - (R - q) ** 2)) / rise })()
+      const y = head === 'round' ? Math.sqrt(Math.max(0, 1 - x * x)) : head === 'segment' ? segment(x, w, rise) : (() => { const R = (rise * rise + w * w / 4) / w, q = w / 2 - Math.abs(x) * w / 2; return Math.sqrt(Math.max(0, R * R - (R - q) ** 2)) / rise })()
       arc.push([u + x * w / 2, spring + y * rise])
     }
     arc.push([r, spring])
@@ -131,7 +134,7 @@ export class Stonework {
     const bar = o.barWidth ?? .11, zd = depth * .3
     for (let i = 1; i < lights; i++) {                                    // mullions, one transom on tall lights
       const m = l + w * i / lights, x = (m - u) / (w / 2)
-      const y = rise ? spring + (head === 'round' ? Math.sqrt(1 - x * x) : 1 - Math.abs(x) ** 1.5) * rise * .98 : v + h
+      const y = rise ? spring + (head === 'round' ? Math.sqrt(1 - x * x) : head === 'segment' ? segment(x, w, rise) : 1 - Math.abs(x) ** 1.5) * rise * .98 : v + h
       this.box(trim, map, m - bar / 2, m + bar / 2, v, y, d0 + zd, d0 + depth * .75)
     }
     if (o.transom) this.box(trim, map, l, r, v + h * o.transom - bar / 2, v + h * o.transom + bar / 2, d0 + zd, d0 + depth * .75)
@@ -141,7 +144,7 @@ export class Stonework {
       this.box(trim, map, l - q - .06, r + q + .06, v - .2, v, d0 - .09, d0 + .02)
       if (!rise) this.box(trim, map, l - q, r + q, v + h, v + h + q * 1.15, d0 - e, d0 + .02)
       for (let i = 0; i < N; i++) {
-        const out = ([a, b]) => { const dx = a - u, dy = b - spring + (head === 'pointed' ? .12 * w : 0), s = Math.hypot(dx, dy) || 1; return [a + dx / s * q, b + dy / s * q] }
+        const out = ([a, b]) => { const dx = a - u, dy = b - spring + (head === 'pointed' ? .12 * w : head === 'segment' ? (w * w / 4 - rise * rise) / (2 * rise) : 0), s = Math.hypot(dx, dy) || 1; return [a + dx / s * q, b + dy / s * q] }
         const A = arc[i], B = arc[i + 1], C = out(B), D = out(A)
         const f = [A, B, C, D], g = .012
         this.quad(trim, f.map(([a, b]) => P(a, b, -e)), f, f.map(([, b]) => wr(b)), [map.normal(u)])

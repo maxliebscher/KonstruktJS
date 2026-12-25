@@ -368,13 +368,15 @@ import { TileRoof, roofPalettes, tileKinds } from 'konstruktjs/roof'
 const tileRoof = new TileRoof({ detail: 'low' })
 tileRoof.plane([[0, 0, 0], [4, 0, 0], [4, 3, -3], [0, 3, -3]], { kind: 'diamond', palette: roofPalettes.slate, skip: (along, up) => up > tileKinds.diamond.gauge * 4 })
 tileRoof.ridge([0, 3, -3], [4, 3, -3], { mortar: null }).turned([[2, 0], [0, 3]], { centre: [8, 0, 0], sides: 8, ribs: true })
-import { Stonework, brokenCrown, createCastleMaterials, curtainWall, polygonTower, ring, roundMap } from 'konstruktjs/castle'
+import { Stonework, brokenCrown, createCastleMaterials, curtainWall, halfTower, polygonTower, ring, roundMap, townWall } from 'konstruktjs/castle'
 const castleWork = new Stonework()
 polygonTower(castleWork, { outline: ring([0, 0], 4, 8), base: -1, top: 12, sides: [[{ u: 1.5, v: 2, w: .2, h: 1.2, back: 'void' }]] })
 castleWork.cut = (x, z) => 4 + Math.sin(x + z)
 curtainWall(castleWork, { line: [[4, 0], [20, 0]], t: 2, top: 8, base: -1, openings: { 0: [{ u: 5, v: 0, w: 2, h: 3, head: 'pointed' }] } })
 brokenCrown(castleWork, ring([0, 0], 4), { cut: castleWork.cut, bottom: 0 })
 castleWork.battlement('stone', roundMap([0, 0], 3), 0, 6, 8, { merlon: 1 })
+const townWalk: number[] = townWall(castleWork, { line: [[0, 0], [30, 0]], ground: (x, z) => x + z, arch: { w: 3 }, buttress: false, tiles: (corners, { seed }) => corners.length + seed })[0].y
+halfTower(castleWork, { c: [townWalk[0], 0], facing: 1, roof: { rise: 3 } })
 castleWork.toGroup(createCastleMaterials())
 const mill=buildStructure('waterMill',path,{roof:'hipped',walls:'boarded',waterSide:'left',waterLevel:-1.6,paddles:16})
 const millRig=createMotionRig(mill)

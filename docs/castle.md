@@ -23,6 +23,8 @@ scene.add(s.toGroup(createCastleMaterials()))
 - **Openings** · Real recesses with a flat, round or pointed head. `u` is the middle, `v` the sill. `lights`, `transom` and `bars` fill windows, `back` closes the recess.
 - **Towers** · `polygonTower` takes any outline, `drumCluster` joins round drums and builds only the outside of the union, `roundTurret` sits on a roof or on corbels.
 - **Walls** · `curtainWall` has a walk, merlons and a battered foot. `boundaryWall` follows the ground in steps.
+- **Town walls** · `townWall` is brick with loopholes and a saddle of tiles outside, blind arches, buttresses and a wall walk inside. It climbs with the ground. `halfTower` stands out of it. See [below](#town-walls).
+- **Openings with a flat arch** · `head: 'segment'` takes the `rise` of the arch in metres.
 - **Ruins** · Set `s.cut` to a height by position before a call. Everything above is cut away and the core, the inner face and an uneven crown are added. `s.hollow` opens windows to the sky, `s.roofless` leaves out the roofs of `ridgedHouse`.
 - **Laid stones** · `StoneFacing` lays real quarry stones on a wall face for close views, on flat and round maps. See [below](#laid-stones).
 - **Earth and rubble** · `earthwork` raises a bank along a line, `rubbleHeap` drops loose blocks on a heap.
@@ -30,6 +32,24 @@ scene.add(s.toGroup(createCastleMaterials()))
 - **Cost** · One mesh per material and `Stonework`. A tower has about 2,000 to 8,000 triangles.
 
 The parts have no interiors, floors or collision surfaces.
+
+## Town walls
+
+```js
+import { Stonework, townWall, halfTower } from 'konstruktjs/castle'
+import { TileRoof } from 'konstruktjs/roof'
+
+const s = new Stonework(), roof = new TileRoof(), tiles = (corners, { seed }) => roof.plane(corners, { seed })
+townWall(s, { line: [[-46, 12], [-14, 2], [22, 0]], ground, height: 7, tiles })
+halfTower(s, { c: [4, 1], facing: -Math.PI / 2, ground, height: 14, tiles })
+```
+
+- The field lies on the left of `line`, outside a clockwise ring. Corners are mitred, bays of about `bay` metres divide every stretch evenly. Heights follow `ground` from bay to bay.
+- `arch`, `buttress`, `loops`, `coping` and `plinth` take their own sizes or `false`. A bay too short for an arch stays plain.
+- The parapet stands `parapet.h` above the walk and is `parapet.t` thick. The call returns the walk as quads like `curtainWall`.
+- `tiles` lays real tiles. Without it the slopes get the material `tiles`.
+- `facing` of a half tower is the direction of the field in radians. Its flat side towards the town ends in a gable.
+- Run `npm run dev` and open `/townWall.html`, with `?town` from the town side. Eight bays have about 4,000 triangles without tiles.
 
 ## Laid stones
 
