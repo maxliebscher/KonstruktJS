@@ -422,3 +422,9 @@ siteYard.toGroup({ ...createSiteMaterials(), gravel: createSiteMaterials().earth
 import { findValleys, valleyFaces, valleyGutters } from 'konstruktjs/roof'
 import { createTooledStone } from 'konstruktjs/facade'
 const lined: number = valleyGutters(findValleys([0, 0, 0, 1, 0, 0, 1, 1, 1]), { width: .2 }).getAttribute('position').count + valleyFaces([]).length + createTooledStone({ course: .4, stone: '#cfbf9f' }).roughness
+import { layStones, planCourses, planVoussoirs } from 'konstruktjs/facade'
+const plannedStones = planCourses({ s0: 0, s1: 6, levels: [0, .4, .8], openings: [{ s: 3, y: 0, w: 1, h: 2, head: 'round' }] })
+const laidStones: number = layStones(facadeMesh, facadeFront, [...plannedStones, ...planVoussoirs({ r0: 1, r1: 1.4 })], { dress: 'diamond', d1: .1, rise: .1 })
+void laidStones
+// @ts-expect-error Dressings are checked.
+layStones(facadeMesh, facadeFront, plannedStones, { dress: 'rubble' })

@@ -69,6 +69,25 @@ group.add(mesh.toGroup({ ...finishes.materials, stone, ashlar }))
 
 `/facade.html?bay=tooled` shows both next to `createAshlar`. For the coarse slanting strokes of medieval blocks see `tooled` in `konstruktjs/castle`.
 
+### Dressed stones, one by one
+
+`planCourses` divides a wall into stones and cuts them to openings and slopes, `planVoussoirs` does the same for an arch. `layStones` builds a plan on any front, flat or curved.
+
+```js
+const levels = [0, .45, .9, 1.35, 1.8, 2.25, 2.7], gate = { s: 3, y: 0, w: 2.7, h: 2.35, head: 'round' }
+F.layStones(mesh, front, F.planCourses({ s0: 0, s1: 6, levels, openings: [gate] }), { d1: .08, dress: 'cushion' })
+F.layStones(mesh, front, F.planVoussoirs({ s: 3, y: 1, r0: 1, r1: 1.34, count: 11 }), { d1: .11, dress: 'cushion' })
+```
+
+- `dress` is `plain`, `cushion` (flat face behind a broad bevel), `boss` (drafted margin round a quarry face) or `diamond` (planes that meet in ridges; `blunt` cuts the top off). `rise` sets the relief.
+- `levels` are the bed joints. Walls that share them meet at the corners.
+- An opening may be larger than the clear width, to leave room for a ring of wedge stones. `top` and `limit` of `planVoussoirs` let the stones end level and upright.
+- `tone` and `warm` let single stones differ. They are vertex colours: use a material with `vertexColors: true`. `mesh.paint` does the same for other parts.
+- The stones are open at the back. Joints are closed 14 mm deep (`ground`), openings need a wall or a lining behind the stones.
+- For smooth blocks on castle walls see `AshlarFacing` in `konstruktjs/castle`, for joints without geometry `createAshlar`.
+
+`/facade.html?bay=masonry` shows all four. A plan is plain data, so other mesh builders can use it.
+
 ## Carved foliage and strapwork
 
 ```js
