@@ -20,10 +20,11 @@ export class StoneFacing {
   constructor() { this.position = []; this.normal = []; this.color = []; this.count = 0 }
 
   /** Lays stones between u0..u1 and v0..v1 and returns how many. */
-  lay(map, { u = [0, map.length], v, openings = [], inside = () => true, course = [.07, .17], length = [.14, .5], fill = [.6, .85], keep = .95, proud = [.012, .04], colors = GREY, seed = 1 } = {}) {
+  lay(map, { u = [0, map.length], v, openings = [], inside = () => true, course = [.07, .17], length = [.14, .5], fill = [.6, .85], keep = .95, proud = [.012, .04], rough = 0, colors = GREY, seed = 1 } = {}) {
     range(course, 'course'); range(length, 'length'); range(fill, 'fill'); range(proud, 'proud')
     if (![u, v].every(q => Array.isArray(q) && q.length === 2 && q.every(Number.isFinite))) throw new RangeError('A facing needs u and v as [from, to]')
     if (fill[1] > 1.2 || !(keep >= 0 && keep <= 1)) throw new RangeError('keep is a share up to 1, fill at most 1.2')
+    if (!(rough >= 0 && rough <= 1)) throw new RangeError('rough is a share up to 1')
     if (!colors.length) throw new RangeError('A facing needs a colour')
     const r = random(seed), pick = ([a, b]) => a + (b - a) * r(), before = this.count
     const [u0, u1] = u, [v0, v1] = v, holes = openings.map(o => [o.u - o.w / 2, o.u + o.w / 2, o.v, o.v + o.h])
@@ -40,11 +41,27 @@ export class StoneFacing {
         for (const [p, q, e, f] of holes) if (m + k / 2 > e && m - k / 2 < f && c > p && a < q) { if (a < p) c = p - .01; else if (c > q) a = q + .01; else c = a }
         if (c - a < .06) continue
         if (![[a, m - k / 2], [c, m - k / 2], [c, m + k / 2], [a, m + k / 2]].every(q => inside(q[0], q[1]))) continue
-        this.stone(map, (a + c) / 2, m, (c - a) / 2, k / 2, pick(proud), colors[Math.floor(r() * colors.length)], r)
+        const d = pick(proud), tone = colors[Math.floor(r() * colors.length)]
+        if (rough) this.loose(map, (a + c) / 2, m, (c - a) / 2, k / 2, d, tone, r, { rough, holes, v, inside, phase: seed * 1.7 })
+        else this.stone(map, (a + c) / 2, m, (c - a) / 2, k / 2, d, tone, r)
       }
       y += h
     }
     return this.count - before
+  }
+
+  // A stone that does not keep to its course: courses rise and sink, tall stones are often two thin ones, some are flatter.
+  // The shift fades out beside openings and at the ends of the field.
+  loose(map, u, m, w, h, d, tone, r, { rough, holes, v, inside, phase }) {
+    let free = Math.min(m - h - v[0], v[1] - m - h)
+    for (const [p, q, e, f] of holes) free = Math.min(free, Math.max(p - u - w, u - w - q, e - m - h, m - h - f))
+    const shift = Math.max(0, Math.min(1, free / .2)) * rough * (.045 * Math.sin(u * 1.9 + m * .8 + phase) + .026 * Math.sin(u * 4.7 - m * 2.3 + phase * 2) + (r() - .5) * .02)
+    const y = [-w, w].every(x => [-h, h].every(z => inside(u + x, m + shift + z))) ? m + shift : m
+    if (h > .036 && r() < .36 * rough) {
+      const low = h * (.3 + r() * .3), rest = h - low - .005, up = r() < .5 ? 1 : -1, slip = () => (r() - .5) * w * .08
+      this.stone(map, u + slip(), y + up * (h - low), w * .92, low, d * (.7 + r() * .6), tone, r)
+      this.stone(map, u + slip(), y - up * (h - rest), w * (.7 + r() * .22), rest, d * (.7 + r() * .6), tone.map(c => c * (.78 + r() * .06)), r)
+    } else this.stone(map, u, y, w, h * (1 - rough * (.22 - r() * .24)), d, tone, r)
   }
 
   /** One stone around u, v with half width w, half height h and projection d. */
