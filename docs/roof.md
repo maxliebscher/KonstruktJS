@@ -39,3 +39,15 @@ roofMesh.geometry = courses(roofMesh.geometry, 1 / 9, .011) // courses of 11 cm,
 ```
 
 V has to count metres up the slope. `FacadeMesh` writes it that way for planes. Let the height of a course match the texture. Every course adds two to four triangles per strip, so keep the plain geometry for the distance.
+
+## Valleys
+
+Roofs are often drawn as slopes that simply run through each other. `findValleys` computes the hollow lines between them, `valleyGutters` lines them with sheet metal.
+
+```js
+import { findValleys, valleyGutters } from 'konstruktjs/roof'
+
+const gutters = new Mesh(valleyGutters(findValleys(roofGeometry), { width: .2 }), lead)
+```
+
+Pass the plain geometry, before `courses`, with y up and in metres. Ridges, hips and level creases are left out. A line that lies hidden inside the roof is found as well. `valleyFaces` returns the single faces for a mesh of your own, such as `FacadeMesh.polygon`.

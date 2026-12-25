@@ -5,6 +5,13 @@ import type { BufferGeometry, Color, Group, Material, Matrix4, Vector3 } from 't
  * and lifts the lower edge of each strip by `lift` metres. Curved roofs work too. Returns a new geometry; the lower side of the roof is not kept.
  */
 export function courses(geometry: BufferGeometry, course: number, lift?: number): BufferGeometry
+export interface Valley { a: Vector3; b: Vector3; n1: Vector3; n2: Vector3 }
+/** Finds every sloping line where two roof slopes meet hollow, even if they simply run through each other. Takes a geometry or a flat list of corners, nine numbers per triangle. `upward` is the smallest upward part of a normal, `area` the smallest triangle in square metres. */
+export function findValleys(source: BufferGeometry | ArrayLike<number>, options?: { upward?: number; area?: number; touch?: number; shortest?: number }): Valley[]
+/** Four-cornered faces of sheet-metal gutters in valleys, for your own mesh. `width` of one wing, `lift` above the slope. */
+export function valleyFaces(valleys: readonly Valley[], options?: { width?: number; lift?: number; welt?: number }): Vector3[][]
+/** The same gutters as one geometry with UVs in metres. */
+export function valleyGutters(valleys: readonly Valley[], options?: { width?: number; lift?: number; welt?: number }): BufferGeometry
 export type RoofPoint = readonly [number, number, number] | readonly number[]
 export type TileKind = 'beaver' | 'diamond' | 'square' | 'roman' | 'hollow'
 export type RoofZone = 'tile' | 'slate' | 'bed' | 'mortar' | (string & {})

@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
-import { courses, TileRoof } from 'konstruktjs/roof'
+import { courses, findValleys, TileRoof, valleyGutters } from 'konstruktjs/roof'
 
 /** A hipped house with a wing, a slate shed, a bell roof, a cone and two sheds under pans and covers. */
 export function sampleRoofs() {
@@ -28,6 +28,9 @@ scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnviron
 const sun = new THREE.DirectionalLight(0xfff0da, 2.8); sun.position.set(-9, 15, 13); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02
 Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 13, bottom: -13, far: 50 })
 scene.add(sun, sampleRoofs().toGroup({ tile: plain(0xffffff), slate: plain(0xffffff, { roughness: 0.6 }), bed: plain(0x4a3a30), mortar: plain(0xa39888) }))
+/** Lead in both valleys of the wing, found from the bare slopes. */
+const slopes = [[[-4.5, 3, 3], [4.5, 3, 3], [2.4, 6.4, 0]], [[-4.5, 3, 3], [2.4, 6.4, 0], [-2.4, 6.4, 0]], ...[-1, 1].flatMap(s => [[[s * 1.6, 3, 1], [s * 1.6, 3, 4.6], [0, 5, 4.6]], [[s * 1.6, 3, 1], [0, 5, 4.6], [0, 5, 1]]])]
+const lead = new THREE.Mesh(valleyGutters(findValleys(slopes.flat(2)), { width: .16, lift: .1 }), new THREE.MeshStandardMaterial({ color: 0x858b90, roughness: .55, metalness: .3 })); lead.castShadow = lead.receiveShadow = true; scene.add(lead)
 const wall = new THREE.MeshStandardMaterial({ color: 0xcfc5b2, roughness: 0.95 }), body = (g, x, y, z) => { const m = new THREE.Mesh(g, wall); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; scene.add(m) }
 body(new THREE.BoxGeometry(8.4, 3, 5.4), 0, 1.5, 0); body(new THREE.BoxGeometry(2.7, 3, 2), 0, 1.5, 3.5); body(new THREE.BoxGeometry(3.9, 2.4, 4.4), -7.9, 1.2, 0)
 body(new THREE.CylinderGeometry(1.6, 1.6, 3, 8).rotateY(Math.PI / 8), 7.4, 1.5, 0); body(new THREE.CylinderGeometry(1.6, 1.6, 3, 40), 11.6, 1.5, 0)

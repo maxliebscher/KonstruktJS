@@ -1,6 +1,7 @@
 // Roofs laid tile by tile. Works on the CPU without a DOM or renderer. Metres, y up.
 import { BufferAttribute, BufferGeometry, Color, Float32BufferAttribute, Group, InstancedMesh, Matrix4, Mesh, ShapeUtils, Vector2, Vector3 } from 'three'
 export { courses } from './courses.js'
+export { findValleys, valleyFaces, valleyGutters } from './valleys.js'
 
 const V = (...a) => new Vector3(...a)
 const X = a => new Matrix4().makeRotationX(a), Y = a => new Matrix4().makeRotationY(a), Z = a => new Matrix4().makeRotationZ(a)
