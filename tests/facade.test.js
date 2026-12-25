@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { InstancedMesh, MeshBasicMaterial, Vector3 } from 'three'
+import { Box3, DoubleSide, InstancedMesh, MeshBasicMaterial, Raycaster, Vector3 } from 'three'
 import * as F from 'konstruktjs/facade'
 
 const zones = ['brick', 'rubbed', 'stone', 'plinth', 'slate', 'metal', 'wood', 'sash', 'glass', 'room', 'curtain', 'iron', 'gilt']
@@ -136,4 +136,24 @@ test('a tile painted in steps equals one painted at once', () => {
   const n = F.noiseField(3), paint = (u, v) => { const f = n(u, v, 9); return [f * 255, f * 200, f * 90, f * .01, f] }, whole = F.tileMaps(48, 2, 1, paint), steps = F.tileSteps(48, 2, 1, paint, 10); let pauses = 0, r = steps.next(); while (!r.done) { pauses++; r = steps.next() }
   assert.equal(pauses, 8); for (const k of ['map', 'normalMap', 'roughnessMap']) assert.deepEqual(r.value[k].image.data, whole[k].image.data); assert.equal(r.value.roughness, whole.roughness)
   assert.throws(() => F.tileSteps(8, 1, 1, paint, 0).next(), RangeError)
+})
+
+test('Carved ornament stays in its field and draws from one shared leaf', () => {
+  const inside = (m, x0, x1, y0, y1, z) => { const b = new Box3().setFromObject(m.toGroup(plain)); assert.ok(b.min.x > x0 && b.max.x < x1 && b.min.y > y0 && b.max.y < y1 && b.min.z > -.15 && b.max.z < z, JSON.stringify(b)) }
+  const make = build => { const m = new F.FacadeMesh(); build(m, front()); sound(m, 120000); return m }
+  inside(make((m, f) => F.rinceau(m, f, 1, 5, 1, 1.6)), .9, 5.1, .93, 1.67, .2)
+  inside(make((m, f) => F.wreath(m, f, 3, 3, .6)), 2.3, 3.7, 2.3, 3.7, .2)
+  inside(make((m, f) => F.achievement(m, f, 3, 3, 2, 2.4)), 1.8, 4.2, 1.6, 4.4, .4)
+  inside(make((m, f) => F.lobedShell(m, f, 3, 1, .5)), 2.4, 3.6, .9, 1.6, .25)
+  inside(make((m, f) => F.scales(m, f, 1, 3, 1, 2)), .9, 3.1, .9, 2.1, .15)
+  inside(make((m, f) => F.spandrelLeaves(m, f, 3, 1, 1, 1.4, 4.6, 2.3)), 1.3, 4.7, .9, 2.4, .25)
+  const row = make((m, f) => F.rinceau(m, f, 1, 5, 1, 1.6)); assert.equal(row.shared.size, 1)
+  assert.equal(new Set([...make((m, f) => F.vine(m, f, [[1, 1], [2, 1.5], [3, 1]], { scroll: 0 })).shared.keys()]).size, 1)
+})
+test('A strapwork panel scales with its size and keeps its ring open', () => {
+  const size = k => { const m = new F.FacadeMesh(); F.strapFrame(m, front(), 3, 3, 1.8 * k, 1.8 * k); sound(m, 30000); return new Box3().setFromObject(m.toGroup(plain)).getSize(new Vector3()) }
+  assert.ok(Math.abs(size(.5).x / size(1).x - .5) < 1e-6)
+  const open = o => { const m = new F.FacadeMesh(); F.strapFrame(m, front(), 3, 3, 1.4, 2, o); return new Raycaster(new Vector3(3, 3, 5), new Vector3(0, 0, -1)).intersectObject(m.toGroup(Object.fromEntries(zones.map(z => [z, new MeshBasicMaterial({ side: DoubleSide })])))).length }
+  assert.equal(open({ oval: true }), 0); assert.ok(open({ oval: true, field: 'stone' }) > 0)
+  assert.throws(() => F.strapFrame(new F.FacadeMesh(), front(), 3, 3, 0, 1), RangeError)
 })
