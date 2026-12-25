@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { ShaderLib } from 'three'
-import { createWeatheredStone } from '../src/facade/index.js'
+import { createWeatheredStone, startRunOffs } from '../src/facade/index.js'
 
 const compile = m => { const s = { uniforms: {}, vertexShader: ShaderLib.standard.vertexShader, fragmentShader: ShaderLib.standard.fragmentShader }; m.onBeforeCompile(s); return s }
 test('weathering is woven into the standard shader', () => {
@@ -21,4 +21,18 @@ test('the noise tiles and uses its range', () => {
 })
 test('wrong input is refused', () => {
   for (const o of [{ moss: 2 }, { grain: -1 }, { ledges: [[1, 0, 1]] }, { ledges: Array(13).fill([1, 1, 1]) }, { damp: [1, 0] }, { low: 3 }]) assert.throws(() => createWeatheredStone(o), RangeError)
+})
+test('uneven run-offs differ in width, length and place', () => {
+  const plain = createWeatheredStone({ ledges: [[4, .6, .8]] }), m = createWeatheredStone({ ledges: [[4, .6, .8]], runs: true }), s = compile(m), { data, width } = m.userData.weathering.wsRuns.value.image
+  assert.ok(!compile(plain).fragmentShader.includes('wsRuns')); assert.notEqual(plain.customProgramCacheKey(), m.customProgramCacheKey()); assert.ok(!s.fragmentShader.includes('float across'))
+  for (const [, name] of s.fragmentShader.matchAll(/\b(ws[A-Z]\w+)/g)) assert.ok(name in s.uniforms, name)
+  const wide = [], long = new Set(); let run = 0, clean = 0; for (let x = 0; x < width; x++) { if (data[x * 4]) { run++; long.add(data[x * 4 + 1]) } else { clean++; if (run) wide.push(run); run = 0 } }
+  assert.ok(wide.length > 20 && Math.max(...wide) > 4 * Math.min(...wide)); assert.ok(long.size > 20); assert.ok(clean > width * .3)
+})
+test('run-offs start at given places and can be drawn again', () => {
+  const m = createWeatheredStone({ ledges: [[4, .6, .8]], runs: { from: 0, span: 40 } }), u = m.userData.weathering, before = u.wsRuns.value.image.data.slice(), places = Array.from({ length: 40 }, (_, i) => [i, 4.2, 0])
+  const hits = d => places.filter(([x]) => { const at = Math.round(x / 40 * 4096), row = 2 * 12 * 4096; for (let q = -8; q <= 8; q++) if (d[(row + Math.max(0, at + q)) * 4] > 100) return true }).length
+  startRunOffs(m, { places, from: 0, span: 40 }); assert.ok(hits(u.wsRuns.value.image.data) > hits(before) + 5)
+  startRunOffs(m, { from: 0, span: 40 }); assert.deepEqual(u.wsRuns.value.image.data, before)
+  assert.throws(() => startRunOffs(createWeatheredStone()), TypeError); assert.throws(() => startRunOffs(m, { span: 0 }), RangeError); assert.throws(() => startRunOffs(m, { places: [[1, 2]] }), RangeError)
 })

@@ -12,8 +12,10 @@ export function weatheredBay() {
   return m
 }
 const ledges = [[4.42, .5, .8], [3.34, .35, .6], [1.12, .4, .7], [.5, .2, .4]]
-export const weatheredFinishes = () => ({
+// Uneven run-offs: balusters stand every 25 cm, the half columns are corners.
+const runs = (x, seed) => ({ seed, places: Array.from({ length: 13 }, (_, i) => [x + .1 + i * .25, 4.8, 0]), corners: [[x + .32, 0], [x + 2.88, 0]] })
+export const weatheredFinishes = (uneven = false) => ({
   fresh: F.createWeatheredStone({ stone: 0xcdbd98, moss: 0, contrast: .5, relief: .6 }),
-  sooty: F.createWeatheredStone({ stone: 0xb9ab8c, moss: 0, ledges, high: [4.4, 0x9a917c], contrast: 1.2 }),
-  damp: F.createWeatheredStone({ stone: 0xb3a88c, ledges: ledges.map(([y, r, k]) => [y, r, k * .6]), damp: [.5, 1.3], moss: .9 })
+  sooty: F.createWeatheredStone({ stone: 0xb9ab8c, moss: 0, ledges, high: [4.4, 0x9a917c], contrast: 1.2, runs: uneven && runs(-1.6, 2) }),
+  damp: F.createWeatheredStone({ stone: 0xb3a88c, ledges: ledges.map(([y, r, k]) => [y, r, k * .6]), damp: [.5, 1.3], moss: .9, runs: uneven && runs(2.2, 4) })
 })
