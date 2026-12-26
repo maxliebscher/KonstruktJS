@@ -186,10 +186,19 @@ export function timberScaffold(s, {
       const at = (z, h, x = 0.104) => P(edge(0, outer) + x, top + h, outer + z)
       pole(at(-0.32, 1.75), at(0.98, 1.75), 0.055)
       tie(at(0, 1.75, 0.052), direction(at(0, 0), at(1, 0)), up)
-      pole(at(0.06, 1.09), at(0.69, 1.71), 0.042)
-      s.pole('iron', at(0.8, 1.57, 0.06), at(0.8, 1.57, 0.15), 0.1, 0.1, { sides: low ? 6 : 16 })
-      for (const x of [0.05, 0.16]) s.beam('timber', at(0.8, 1.51, x), at(0.8, 1.78, x), 0.033, 0.1)
-      for (const z of [0.7, 0.9]) s.pole('rope', at(z, 1.59), at(z, z === 0.7 ? -0.4 : 0.4 - top), 0.015, 0.015)
+      const foot = at(-0.04, 1.05, 0.092), head = at(0.57, 1.72)
+      pole(foot, head, 0.042)
+      tie(at(0, 1.1, 0.048), direction(foot, head), up, 0.05)
+      tie(at(0.55, 1.71), direction(foot, head), direction(at(0, 0), at(1, 0)), 0.046)
+      const wheel = (x, h = 1.52) => at(0.81, h, x)
+      s.pole('timber', wheel(0.064), wheel(0.144), 0.101, 0.101, { sides: low ? 6 : 16 })
+      for (const x of [0.045, 0.163]) s.beam('timber', wheel(x, 1.45), wheel(x, 1.79), 0.036, 0.125)
+      s.pole('iron', wheel(0.012), wheel(0.196), 0.027, 0.027)
+      const rim = t => at(0.81 + Math.cos(t) * 0.11, 1.52 + Math.sin(t) * 0.11)
+      const cord = (a, b) => s.pole('rope', a, b, 0.015, 0.015, { sides: low ? 4 : 7 })
+      if (!low) for (let k = 0; k < 8; k++) cord(rim(k * Math.PI / 8), rim((k + 1) * Math.PI / 8))
+      cord(rim(0), at(0.92, 0.4 - top))
+      cord(rim(Math.PI), at(0.7, -0.4))
     }
   }
   return result

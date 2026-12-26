@@ -42,7 +42,7 @@ const land = new THREE.Mesh(new THREE.PlaneGeometry(300, 300).rotateX(-Math.PI /
 scene.add(sun, sun.target, new THREE.HemisphereLight(0xcfe0f0, 0x8a7a60, 1.5), land, simple ? new THREE.Mesh((scaffold ? sampleScaffold : garden ? sampleGarden : sampleYard)({ detail: 'low' }).painted(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 })) : (scaffold ? sampleScaffold() : garden ? sampleGarden() : yard ? sampleYard() : sampleSite()).toGroup(createSiteMaterials()))
 const camera = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 0.2, 400), controls = new OrbitControls(camera, renderer.domElement); camera.position.set(-9, 9, 27); controls.target.set(11, 5, 0); if (garden) { camera.position.set(1.5, 2.6, 10); controls.target.set(6.4, 1.1, 0) }
 if (yard) { camera.position.set(-10, 10, 24); controls.target.set(13, 1, -1); sun.target.position.set(15, 0, 0) }
-if (scaffold) { camera.position.set(13, 7, 11); controls.target.set(4.5, 3.6, -1.6); sun.target.position.set(4, 3, 0); sun.position.set(18, 19, 20); Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9 }); sun.shadow.mapSize.set(1536, 1536) }
+if (scaffold) { camera.position.set(14, 7, 12.5); controls.target.set(4.5, 3.9, -1.6); sun.target.position.set(4, 3, 0); sun.position.set(18, 19, 20); Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9 }); sun.shadow.mapSize.set(1536, 1536) }
 controls.maxPolarAngle = 1.55; controls.update()
 const render = () => renderer.render(scene, camera); controls.addEventListener('change', render)
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); render() })
