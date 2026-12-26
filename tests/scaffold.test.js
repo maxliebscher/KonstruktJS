@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { DoubleSide, Line3, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from 'three'
+import { Box3, Ray, DoubleSide, Line3, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from 'three'
 import { Sitework, timberLadder, timberScaffold } from '../src/site/index.js'
 
 const V = p => new Vector3(...p)
@@ -114,5 +114,61 @@ test('socket openings go through the wall and accept putlogs', () => {
     assert.ok(ray.intersectObject(poles).length)
     ray.ray.origin.y += 0.12
     assert.ok(ray.intersectObject(wall).length)
+  }
+})
+
+// Collect top-level primitives before merging. Flood from ground contact
+// through actual triangle intersections, including cord turns and the hoist.
+function piecesOf(s) {
+  const pieces = []
+  let nested = false
+  for (const method of ['skin', 'slab', 'pole', 'beam']) {
+    const draw = s[method].bind(s)
+    s[method] = (name, ...args) => {
+      if (nested) return draw(name, ...args)
+      const buffer = s.set(name), first = buffer.i.length
+      nested = true
+      draw(name, ...args)
+      nested = false
+      const points = buffer.i.slice(first).map(i => new Vector3().fromArray(buffer.p, i * 3))
+      const box = new Box3().setFromPoints(points).expandByScalar(1e-6)
+      pieces.push({ name, points, box })
+      return s
+    }
+  }
+  return pieces
+}
+
+function crosses(a, b) {
+  const ray = new Ray(), hit = new Vector3()
+  for (let i = 0; i < a.length; i++) {
+    const end = a[i % 3 === 2 ? i - 2 : i + 1]
+    ray.origin.copy(a[i])
+    ray.direction.subVectors(end, a[i])
+    const length = ray.direction.length()
+    if (!length) continue
+    ray.direction.normalize()
+    ray.origin.addScaledVector(ray.direction, -1e-6)
+    for (let j = 0; j < b.length; j += 3) {
+      if (ray.intersectTriangle(b[j], b[j + 1], b[j + 2], false, hit) && hit.distanceTo(ray.origin) < length + 2e-6) return true
+    }
+  }
+  return false
+}
+
+test('every mesh piece has a contact path to the ground', () => {
+  for (const detail of ['full', 'low']) {
+    const s = new Sitework(), pieces = piecesOf(s)
+    timberScaffold(s, { form: 'corner', bays: 2, lifts: 2, detail, hoist: true, toeBoards: true, putlogHoles: true })
+    const free = new Set(pieces.filter(p => p.box.min.y > 0))
+    const queue = pieces.filter(p => !free.has(p))
+    for (const a of queue) for (const b of free) {
+      if (!a.box.intersectsBox(b.box)) continue
+      if (crosses(a.points, b.points) || crosses(b.points, a.points)) {
+        queue.push(b)
+        free.delete(b)
+      }
+    }
+    assert.deepEqual([...free].map(p => [p.name, p.box.getCenter(new Vector3()).toArray()]), [])
   }
 })
