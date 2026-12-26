@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
-import { Sitework, billboard, boardStack, brickStack, concreteFrame, createSiteMaterials, derrick, gardenHut, heap, hoarding, lumberStack, openShed, poleScaffold, wireFence } from 'konstruktjs/site'
+import { Sitework, timberScaffold, billboard, boardStack, brickStack, concreteFrame, createSiteMaterials, derrick, gardenHut, heap, hoarding, lumberStack, openShed, poleScaffold, wireFence } from 'konstruktjs/site'
 
 /** A frame of three storeys with its scaffold, a derrick on the slab, stores in the yard and a fence along the street. */
 export function sampleSite() {
@@ -27,14 +27,22 @@ export function sampleGarden({ detail = 'full' } = {}) {
   gardenHut(s, { x: 10.2, z: 0.3, length: 4.4, depth: 3.2, roof: 'boards', tint: [0.9, 0.62, 0.45], trim: [1.7, 1.9, 2.1], detail }); wireFence(s, { from: -2, to: 16, z: 3.2, gate: [6, 7.2], detail }); return s
 }
 
+const scaffold = new URLSearchParams(location.search).get('view') === 'scaffold'
+function sampleScaffold({ detail = 'full' } = {}) {
+  const s = new Sitework({ seed: 11 })
+  timberScaffold(s, { detail, form: 'corner', bays: 6, hoist: true, putlogHoles: true, toeBoards: true, ladderBays: [1, 4] })
+  return s
+}
+
 const garden = new URLSearchParams(location.search).get('view') === 'garden', yard = new URLSearchParams(location.search).get('view') === 'yard', simple = new URLSearchParams(location.search).get('detail') === 'low'
 const scene = new THREE.Scene(), renderer = new THREE.WebGLRenderer({ antialias: true })
 scene.background = new THREE.Color(0xc3cdd4); renderer.setSize(innerWidth, innerHeight); renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); document.body.append(renderer.domElement); renderer.shadowMap.enabled = true; renderer.toneMapping = THREE.ACESFilmicToneMapping
 const sun = new THREE.DirectionalLight(0xffe6c4, 3.6); sun.position.set(-14, 30, 34); sun.target.position.set(12, 3, 0); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); sun.shadow.normalBias = 0.03; sun.shadow.bias = -0.0003; Object.assign(sun.shadow.camera, { left: -24, right: 24, top: 22, bottom: -20, far: 90 })
 const land = new THREE.Mesh(new THREE.PlaneGeometry(300, 300).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x9b8c74, roughness: 1 })); land.receiveShadow = true
-scene.add(sun, sun.target, new THREE.HemisphereLight(0xcfe0f0, 0x8a7a60, 1.5), land, simple ? new THREE.Mesh((garden ? sampleGarden : sampleYard)({ detail: 'low' }).painted(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 })) : (garden ? sampleGarden() : yard ? sampleYard() : sampleSite()).toGroup(createSiteMaterials()))
+scene.add(sun, sun.target, new THREE.HemisphereLight(0xcfe0f0, 0x8a7a60, 1.5), land, simple ? new THREE.Mesh((scaffold ? sampleScaffold : garden ? sampleGarden : sampleYard)({ detail: 'low' }).painted(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 })) : (scaffold ? sampleScaffold() : garden ? sampleGarden() : yard ? sampleYard() : sampleSite()).toGroup(createSiteMaterials()))
 const camera = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 0.2, 400), controls = new OrbitControls(camera, renderer.domElement); camera.position.set(-9, 9, 27); controls.target.set(11, 5, 0); if (garden) { camera.position.set(1.5, 2.6, 10); controls.target.set(6.4, 1.1, 0) }
 if (yard) { camera.position.set(-10, 10, 24); controls.target.set(13, 1, -1); sun.target.position.set(15, 0, 0) }
+if (scaffold) { camera.position.set(13, 7, 11); controls.target.set(4.5, 3.6, -1.6); sun.target.position.set(4, 3, 0); sun.position.set(18, 19, 20); Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9 }); sun.shadow.mapSize.set(1536, 1536) }
 controls.maxPolarAngle = 1.55; controls.update()
 const render = () => renderer.render(scene, camera); controls.addEventListener('change', render)
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); render() })

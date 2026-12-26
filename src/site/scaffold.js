@@ -63,14 +63,36 @@ export function timberScaffold(s, {
   }
   function tie(p, a, b, radius = 0.055) {
     if (low || !s.lashings) return
-    s.lash(p, a, b, radius)
-    const n = new Vector3(...a).cross(new Vector3(...b)).normalize()
-    if (n.z < 0) n.negate()
-    const knot = new Vector3(...p).addScaledVector(n, radius * 2)
+    const A = new Vector3(...a), B = new Vector3(...b), centre = new Vector3(...p)
+    const n = A.clone().cross(B).normalize()
+    if (n.z < 0 || n.y > 0) n.negate()
+    // Round cord in crossed turns. Each section follows the tangent of
+    // the ellipse, with the second winding riding over the first.
+    for (const sign of [-1, 1]) {
+      const axis = A.clone().addScaledVector(B, sign).normalize(), side = n.clone().cross(axis)
+      const depth = radius * 2 + (sign > 0 ? 0.021 : 0.006), width = radius * 1.65
+      for (const turn of [-1, 0, 1]) {
+        const rows = Array.from({ length: 13 }, (_, i) => {
+          const t = i * Math.PI / 6, c = Math.cos(t), d = Math.sin(t)
+          const at = centre.clone().addScaledVector(side, width * c).addScaledVector(n, depth * d).addScaledVector(axis, turn * 0.017)
+          const radial = side.clone().multiplyScalar(depth * c).addScaledVector(n, width * d).normalize()
+          return Array.from({ length: 6 }, (_, j) => {
+            const q = -j * Math.PI * 0.4
+            const normal = radial.clone().multiplyScalar(Math.cos(q)).addScaledVector(axis, Math.sin(q))
+            return [at.clone().addScaledVector(normal, 0.009), normal, j * 0.011, t * depth]
+          })
+        })
+        s.skin('rope', rows, 0.85 + turn * 0.12)
+      }
+    }
+    const knot = centre.addScaledVector(n, radius * 2 + 0.033)
     const tail = knot.clone().addScaledVector(n, 0.025)
-    tail.y -= 0.095 + vary(0.04)
+    tail.y -= 0.105 + vary(0.055)
     s.pole('rope', knot.toArray(), tail.toArray(), 0.011, 0.009)
-    s.pole('rope', knot.clone().addScaledVector(n, -0.02).toArray(), knot.clone().addScaledVector(n, 0.02).toArray(), 0.026, 0.023)
+    for (const sign of [-1, 1]) {
+      const axis = A.clone().addScaledVector(B, sign).normalize()
+      s.pole('rope', knot.clone().addScaledVector(axis, -0.024).toArray(), knot.clone().addScaledVector(axis, 0.024).toArray(), 0.018, 0.015)
+    }
   }
 
   for (let i = 0; i < bays; i++) {
