@@ -52,7 +52,7 @@ export function timberScaffold(s, {
   const access = new Set(decks ? ladderBays : [])
   for (const ladderBay of access) counts({ ladderBay }, 0, bays - 1)
   const run = lift * 0.29
-  if (access.size && bay < 1.52 + run) throw new RangeError('Increase bay to clear the preceding hatch.')
+  if (access.size && bay < 1.58 + run) throw new RangeError('Increase bay to clear the preceding hatch.')
   const low = detail === 'low', top = lifts * lift, outer = gap + 1.42
   const result = { decks: [], ladders: [], holes: [] }
   const vary = amount => s.r.range(-amount, amount) * irregularity
@@ -153,9 +153,9 @@ export function timberScaffold(s, {
       if (!decks) continue
       if (hatch) {
         putlog(() => X(1.19), false)
-        if (edge(+reverse, gap) !== X(0)) putlog(() => X(0.19), false)
+        putlog(() => X(0.31), false)
         const route = timberLadder(s, {
-          x: P(X(0.325 + run), 0, gap + 0.995)[0], z: P(X(0.325 + run), 0, gap + 0.995)[2],
+          x: P(X(0.417 + run), 0, gap + 0.995)[0], z: P(X(0.417 + run), 0, gap + 0.995)[2],
           y: y - lift, heading: (reverse ? 0 : Math.PI) - angle, height: lift, run, age, detail, rungs
         })
         result.ladders.push({ bay: i, lift: j, ...route })
@@ -166,7 +166,7 @@ export function timberScaffold(s, {
         result.decks.push({ bay: i, lift: j, corners: corners(start, start + count * 0.19, y, 0, 0) })
         for (let k = 0; k < count; k += low ? count : 1) {
           const z = start + k * 0.19, w = z + (low ? count * 0.19 : 0.181 + vary(0.007))
-          const thickness = 0.045 + vary(0.006)
+          const thickness = 0.045 + (hatch && start > gap + 0.7 ? 0 : vary(0.006))
           const l = a === left && !i && form !== 'tower' ? -0.12 + vary(0.09) : 0.005
           const r = b === right && last ? -0.12 + vary(0.09) : 0.005
           s.slab('plank', corners(z, w, y - 0.045 + thickness, l, r).reverse(), [0, -thickness, 0], { tint: tone(), grain: along })
@@ -174,8 +174,8 @@ export function timberScaffold(s, {
       }
       boards(left, right, gap + 0.14, hatch ? 3 : 6)
       if (hatch) {
-        boards(left, () => X(reverse ? 1.1 : 0.29), gap + 0.71, 3)
-        boards(() => X(reverse ? 0.29 : 1.1), right, gap + 0.71, 3)
+        boards(left, () => X(reverse ? 1.1 : 0.39), gap + 0.71, 3)
+        boards(() => X(reverse ? 0.39 : 1.1), right, gap + 0.71, 3)
       }
       if (toeBoards) {
         const z = outer - 0.15
