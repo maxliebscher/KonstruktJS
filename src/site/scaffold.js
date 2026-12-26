@@ -110,14 +110,18 @@ export function timberScaffold(s, {
       const hatch = access.has(i), reverse = j % 2 === 0
       const X = x => reverse ? bay - x : x
       function rail(z, h, radius) {
-        const offset = (z === gap ? -1 : 1) * (radius + 0.056)
-        const endPoint = end => P(edge(end, z + offset) + (end ? 1 : -1) * 0.16, h, z + offset)
+        const offset = (z === gap || h > y ? -1 : 1) * (radius + 0.056)
+        const endPoint = end => {
+          const free = end ? last : !i && form !== 'tower'
+          const extension = free ? 0.23 + vary(0.13) : edge(end, z) === end * bay ? 0 : 0.14
+          return P(edge(end, z + offset) + (end ? 1 : -1) * extension, h, z + offset)
+        }
         pole(endPoint(0), endPoint(1), radius)
-        for (const end of [0, 1]) tie(post(end, h, z, offset / 2), along, up, radius)
+        for (const end of last || edge(1, z) !== bay ? [0, 1] : [0]) tie(post(end, h, z, offset / 2), along, up, radius)
       }
       for (const z of rows) rail(z, ledger, 0.055)
       if (guards) rail(outer, y + 0.91, 0.045)
-      if (braces && (i + j) % 2 === 0 || braces && bays === 1) {
+      if (braces && ((i + j) % 2 === 0 || bays === 1 || lifts === 1)) {
         const a = post(0, y - lift + 0.16, outer, 0.102), b = post(1, ledger - 0.19, outer, 0.102)
         pole(a, b, 0.046)
         for (const [end, h] of [[0, a[1]], [1, b[1]]]) tie(post(end, h, outer, 0.051), direction(a, b), up)
@@ -135,7 +139,7 @@ export function timberScaffold(s, {
         // Leave two open sockets through the masonry, including the mitred returns.
         const wall = (a, b, left, right) => {
           const row = z => [P(edge(0, z) + left, b, z), P(edge(1, z) - right, b, z)]
-          s.slab('brickwork', [...row(0), ...row(-0.3).reverse()], [0, a - b, 0], { shift: 0 })
+          s.slab('brickwork', [...row(0), ...row(-0.3).reverse()], [0, a - b, 0], { shift: 0, grain: up })
         }
         wall(j === 1 ? 0 : bearing - lift + 0.105, bearing - 0.045, 0, 0)
         if (j === lifts) wall(bearing + 0.105, top + 0.6, 0, 0)
@@ -143,7 +147,7 @@ export function timberScaffold(s, {
         for (const end of [0, 1]) {
           const strip = z => [0, end ? -0.08 : 0.08].map(x => P(edge(end, z) + x, bearing + 0.105, z))
           const points = [...strip(0), ...strip(-0.3).reverse()]
-          s.slab('brickwork', end ? points.reverse() : points, [0, -0.15, 0], { shift: 0 })
+          s.slab('brickwork', end ? points.reverse() : points, [0, -0.15, 0], { shift: 0, grain: up })
         }
       }
       if (!decks) continue
