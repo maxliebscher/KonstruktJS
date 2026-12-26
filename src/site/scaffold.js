@@ -14,7 +14,16 @@ export function timberLadder(s, { x = 0, y = 0, z = 0, heading = 0, height = 2.2
   for (const e of [-0.21, 0.21]) s.pole('pole', point(0, e), point(height + 0.55, e), 0.039, 0.032, { sides: low ? 4 : 9, tint })
   for (let i = 1; i < n; i++) {
     const h = height * i / n, a = point(h, -0.23), b = point(h, 0.23)
-    if (rungs === 'split' || low) s.beam('timber', a, b, 0.045, 0.033, { tint })
+    if (low) s.beam('timber', a, b, 0.045, 0.033, { tint })
+    else if (rungs === 'split') {
+      // Split face up, bark side down. Extrude the half circle across both mortises.
+      const grain = [-d, 0, c]
+      const section = Array.from({ length: 7 }, (_, k) => {
+        const t = k * Math.PI / 6, u = 0.031 * Math.cos(t)
+        return [a[0] + c * u, a[1] + 0.012 - 0.031 * Math.sin(t), a[2] + d * u]
+      })
+      s.slab('timber', section, grain.map(v => v * 0.46), { grain, tint })
+    }
     else s.pole('timber', a, b, 0.021, 0.019, { tint })
   }
   return { start: point(0), end: point(height) }
@@ -38,7 +47,7 @@ function front(i, bays, bay, form) {
 }
 
 export function timberScaffold(s, {
-  bays = 4, lifts = 3, bay = 2.5, lift = 2.2, gap = 0.35, form = 'straight',
+  form = 'straight', bays = form === 'tower' ? 10 : 4, lifts = 3, bay = 2.5, lift = 2.2, gap = 0.35,
   age = 0.5, irregularity = 0.6, ladderBays = [0], rungs = 'round', detail = 'full',
   decks = true, braces = true, guards = true, toeBoards = false, putlogHoles = false, hoist = false
 } = {}) {
@@ -49,6 +58,7 @@ export function timberScaffold(s, {
   measures({ lift }, 1.9, 2.8)
   measures({ gap }, 0.25, 1)
   measures({ age, irregularity }, 0, 1)
+  if (bays * lifts > 192 && detail !== 'low') throw new RangeError('Choose low detail above 192 scaffold sections.')
   const access = new Set(decks ? ladderBays : [])
   for (const ladderBay of access) counts({ ladderBay }, 0, bays - 1)
   const run = lift * 0.29
@@ -154,8 +164,9 @@ export function timberScaffold(s, {
       if (hatch) {
         putlog(() => X(1.19), false)
         putlog(() => X(0.31), false)
+        const [x, , z] = P(X(0.417 + run), 0, gap + 0.995)
         const route = timberLadder(s, {
-          x: P(X(0.417 + run), 0, gap + 0.995)[0], z: P(X(0.417 + run), 0, gap + 0.995)[2],
+          x, z,
           y: y - lift, heading: (reverse ? 0 : Math.PI) - angle, height: lift, run, age, detail, rungs
         })
         result.ladders.push({ bay: i, lift: j, ...route })
