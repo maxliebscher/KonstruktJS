@@ -58,3 +58,16 @@ export interface TimberLadderOptions {
   rungs?: 'round' | 'split'; age?: number; detail?: 'full' | 'low'
 }
 export function timberLadder(s: Sitework, options?: TimberLadderOptions): LadderRoute
+export interface TimberScaffoldOptions {
+  bays?: number; lifts?: number; bay?: number; lift?: number; gap?: number
+  form?: 'straight' | 'corner' | 'tower'; age?: number; irregularity?: number
+  ladderBays?: readonly number[]; rungs?: 'round' | 'split'; detail?: 'full' | 'low'
+  decks?: boolean; braces?: boolean; guards?: boolean; toeBoards?: boolean; putlogHoles?: boolean; hoist?: boolean
+}
+interface ScaffoldLocation { bay: number; lift: number }
+export interface TimberScaffoldData {
+  decks: (ScaffoldLocation & { corners: SitePoint[] })[]
+  ladders: (ScaffoldLocation & LadderRoute)[]
+  holes: (ScaffoldLocation & { centre: SitePoint; back: SitePoint })[]
+}
+export function timberScaffold(s: Sitework, options?: TimberScaffoldOptions): TimberScaffoldData

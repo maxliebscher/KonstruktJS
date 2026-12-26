@@ -19,3 +19,152 @@ export function timberLadder(s, { x = 0, y = 0, z = 0, heading = 0, height = 2.2
   }
   return { start: point(0), end: point(height) }
 }
+
+const up = [0, 1, 0]
+const direction = (a, b) => new Vector3(...b).sub(new Vector3(...a)).normalize().toArray()
+
+// Each bay owns two putlogs. Its board ends follow the bisectors at the
+// standards, so adjoining runs share a post even at the return.
+function front(i, bays, bay, form) {
+  const corner = Math.floor(bays / 2), tower = form === 'tower'
+  const angle = tower ? i * 2 * Math.PI / bays : form === 'corner' && i >= corner ? Math.PI / 2 : 0
+  const c = Math.cos(angle), d = Math.sin(angle), slope = Math.tan(Math.PI / bays)
+  const radius = bay / (2 * slope)
+  const x0 = tower ? radius * d - bay * c / 2 : angle ? corner * bay : i * bay
+  const z0 = tower ? radius * c + bay * d / 2 : angle ? (corner - i) * bay : 0
+  const point = (x, y, z) => [x0 + c * x + d * z, y, z0 - d * x + c * z]
+  const edge = (end, z) => end * bay + (end ? 1 : -1) * z * (tower ? slope : form === 'corner' && i + end === corner ? 1 : 0)
+  return { point, edge, angle }
+}
+
+export function timberScaffold(s, {
+  bays = 4, lifts = 3, bay = 2.5, lift = 2.2, gap = 0.35, form = 'straight',
+  age = 0.5, irregularity = 0.6, ladderBays = [0], rungs = 'round', detail = 'full',
+  decks = true, braces = true, guards = true, toeBoards = false, putlogHoles = false, hoist = false
+} = {}) {
+  if (!['straight', 'corner', 'tower'].includes(form)) throw new RangeError('Choose straight, corner or tower.')
+  counts({ bays }, form === 'tower' ? 6 : form === 'corner' ? 2 : 1, 96)
+  counts({ lifts }, 1, 10)
+  measures({ bay }, 1.5, 3.5)
+  measures({ lift }, 1.9, 2.8)
+  measures({ gap }, 0.25, 1)
+  measures({ age, irregularity }, 0, 1)
+  const access = new Set(decks ? ladderBays : [])
+  for (const ladderBay of access) counts({ ladderBay }, 0, bays - 1)
+  const run = lift * 0.29
+  if (access.size && bay < 1.52 + run) throw new RangeError('Increase bay to clear the preceding hatch.')
+  const low = detail === 'low', top = lifts * lift, outer = gap + 1.42
+  const result = { decks: [], ladders: [], holes: [] }
+  const vary = amount => s.r.range(-amount, amount) * irregularity
+  const tone = () => 1.18 - age * 0.48 + vary(0.25)
+  function pole(a, b, radius) {
+    if (low) s.beam('pole', a, b, radius * 2, radius * 2, { tint: tone() })
+    else s.pole('pole', a, b, radius, radius, { tint: tone(), sides: 8 })
+  }
+  function tie(p, a, b, radius = 0.055) {
+    if (low || !s.lashings) return
+    s.lash(p, a, b, radius)
+    const n = new Vector3(...a).cross(new Vector3(...b)).normalize()
+    if (n.z < 0) n.negate()
+    const knot = new Vector3(...p).addScaledVector(n, radius * 2)
+    const tail = knot.clone().addScaledVector(n, 0.025)
+    tail.y -= 0.095 + vary(0.04)
+    s.pole('rope', knot.toArray(), tail.toArray(), 0.011, 0.009)
+    s.pole('rope', knot.clone().addScaledVector(n, -0.02).toArray(), knot.clone().addScaledVector(n, 0.02).toArray(), 0.026, 0.023)
+  }
+
+  for (let i = 0; i < bays; i++) {
+    const { point: P, edge, angle } = front(i, bays, bay, form)
+    const post = (end, y, z, offset = 0) => P(edge(end, z), y, z + offset)
+    const along = direction(P(0, 0, 0), P(1, 0, 0))
+    const last = i === bays - 1 && form !== 'tower'
+    const rows = [gap, outer]
+    for (const end of last ? [0, 1] : [0]) for (const z of rows) {
+      const high = hoist && !i && !end && z === outer
+      pole(post(end, 0, z), post(end, top + (high ? 2.1 : guards ? 1.22 : 0.35) + vary(0.19), z), 0.065 + vary(0.006))
+    }
+    for (let j = 1; j <= lifts; j++) {
+      const y = j * lift, ledger = y - 0.19, bearing = y - 0.09
+      const hatch = access.has(i), reverse = j % 2 === 0
+      const X = x => reverse ? bay - x : x
+      function rail(z, h, radius) {
+        const offset = (z === gap ? -1 : 1) * (radius + 0.056)
+        const endPoint = end => P(edge(end, z + offset) + (end ? 1 : -1) * 0.16, h, z + offset)
+        pole(endPoint(0), endPoint(1), radius)
+        for (const end of [0, 1]) tie(post(end, h, z, offset / 2), along, up, radius)
+      }
+      for (const z of rows) rail(z, ledger, 0.055)
+      if (guards) rail(outer, y + 0.91, 0.045)
+      if (braces && (i + j) % 2 === 0 || braces && bays === 1) {
+        const a = post(0, y - lift + 0.16, outer, 0.102), b = post(1, ledger - 0.19, outer, 0.102)
+        pole(a, b, 0.046)
+        for (const [end, h] of [[0, a[1]], [1, b[1]]]) tie(post(end, h, outer, 0.051), direction(a, b), up)
+      }
+
+      function putlog(line, socket) {
+        const at = z => P(line(z), bearing, z)
+        const a = at(socket ? -0.19 : gap - 0.21), b = at(outer + 0.24 + vary(0.07))
+        pole(a, b, 0.045)
+        for (const z of [gap - 0.111, outer + 0.111]) tie(P(line(z), bearing - 0.045, z), along, direction(a, b), 0.049)
+        if (socket) result.holes.push({ bay: i, lift: j, centre: at(0), back: a })
+      }
+      for (const end of [0, 1]) putlog(z => edge(end, z) + (end ? -0.18 : 0.18), putlogHoles)
+      if (putlogHoles) {
+        // Leave two open sockets through the masonry, including the mitred returns.
+        const wall = (a, b, left, right) => {
+          const row = z => [P(edge(0, z) + left, b, z), P(edge(1, z) - right, b, z)]
+          s.slab('brickwork', [...row(0), ...row(-0.3).reverse()], [0, a - b, 0], { shift: 0 })
+        }
+        wall(j === 1 ? 0 : bearing - lift + 0.105, bearing - 0.045, 0, 0)
+        if (j === lifts) wall(bearing + 0.105, top + 0.6, 0, 0)
+        wall(bearing - 0.045, bearing + 0.105, 0.28, 0.28)
+        for (const end of [0, 1]) {
+          const strip = z => [0, end ? -0.08 : 0.08].map(x => P(edge(end, z) + x, bearing + 0.105, z))
+          const points = [...strip(0), ...strip(-0.3).reverse()]
+          s.slab('brickwork', end ? points.reverse() : points, [0, -0.15, 0], { shift: 0 })
+        }
+      }
+      if (!decks) continue
+      if (hatch) {
+        putlog(() => X(1.19), false)
+        if (edge(+reverse, gap) !== X(0)) putlog(() => X(0.19), false)
+        const route = timberLadder(s, {
+          x: P(X(0.325 + run), 0, gap + 0.995)[0], z: P(X(0.325 + run), 0, gap + 0.995)[2],
+          y: y - lift, heading: (reverse ? 0 : Math.PI) - angle, height: lift, run, age, detail, rungs
+        })
+        result.ladders.push({ bay: i, lift: j, ...route })
+      }
+      const left = z => edge(0, z), right = z => edge(1, z)
+      function boards(a, b, start, count) {
+        const corners = (z, w, h, l, r) => [P(a(z) + l, h, z), P(b(z) - r, h, z), P(b(w) - r, h, w), P(a(w) + l, h, w)]
+        result.decks.push({ bay: i, lift: j, corners: corners(start, start + count * 0.19, y, 0, 0) })
+        for (let k = 0; k < count; k += low ? count : 1) {
+          const z = start + k * 0.19, w = z + (low ? count * 0.19 : 0.181 + vary(0.007))
+          const thickness = 0.045 + vary(0.006)
+          const l = a === left && !i && form !== 'tower' ? -0.12 + vary(0.09) : 0.005
+          const r = b === right && last ? -0.12 + vary(0.09) : 0.005
+          s.slab('plank', corners(z, w, y - 0.045 + thickness, l, r).reverse(), [0, -thickness, 0], { tint: tone(), grain: along })
+        }
+      }
+      boards(left, right, gap + 0.14, hatch ? 3 : 6)
+      if (hatch) {
+        boards(left, () => X(reverse ? 1.1 : 0.29), gap + 0.71, 3)
+        boards(() => X(reverse ? 0.29 : 1.1), right, gap + 0.71, 3)
+      }
+      if (toeBoards) {
+        const z = outer - 0.15
+        s.beam('plank', P(left(z), y + 0.08, z), P(right(z), y + 0.08, z), 0.03, 0.175, { tint: tone() })
+      }
+    }
+    if (hoist && !i) {
+      const at = (z, h, x = 0.104) => P(edge(0, outer) + x, top + h, outer + z)
+      pole(at(-0.32, 1.75), at(0.98, 1.75), 0.055)
+      tie(at(0, 1.75, 0.052), direction(at(0, 0), at(1, 0)), up)
+      pole(at(0.06, 1.09), at(0.69, 1.71), 0.042)
+      s.pole('iron', at(0.8, 1.57, 0.06), at(0.8, 1.57, 0.15), 0.1, 0.1, { sides: low ? 6 : 16 })
+      for (const x of [0.05, 0.16]) s.beam('timber', at(0.8, 1.51, x), at(0.8, 1.78, x), 0.033, 0.1)
+      for (const z of [0.7, 0.9]) s.pole('rope', at(z, 1.59), at(z, z === 0.7 ? -0.4 : 0.4 - top), 0.015, 0.015)
+    }
+  }
+  return result
+}
