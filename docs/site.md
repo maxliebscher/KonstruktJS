@@ -31,3 +31,28 @@ scene.add(s.toGroup(createSiteMaterials()))
 - **Cost** · One mesh per material and `Sitework`. A scaffold 14 m long and 11 m high has about 50,000 triangles. `lashings: false` and `sides: 5` make it a third of that for views from afar. A shed of 40 by 16 m has about 24,000 triangles without stock (260 in low detail), a stack of 22 layers 3,500 (132). A hut has 3,500 to 7,500 (40), ten metres of wire fence with a mesh of 7 cm 2,500 (150).
 
 The shapes follow common practice of the first half of the 20th century. They are scenery, not instructions for a safe scaffold. There are no collision surfaces and nothing moves.
+
+## Historic timber scaffolding
+
+Open [the scaffold view](../building-site.html?view=scaffold) with the development server. Add `&detail=low` for the distant model.
+
+```js
+import { Sitework, createSiteMaterials, timberScaffold, timberLadder } from 'konstruktjs/site'
+
+const s = new Sitework({ seed: 11 })
+const { decks, ladders, holes } = timberScaffold(s, {
+  form: 'corner', bays: 6, lifts: 3, bay: 2.5, lift: 2.2, gap: 0.35,
+  ladderBays: [1, 4], putlogHoles: true, hoist: true, toeBoards: true
+})
+scene.add(s.toGroup(createSiteMaterials()))
+
+const loose = new Sitework()
+const route = timberLadder(loose, { height: 3, run: 0.9, heading: Math.PI / 2, rungs: 'split' })
+```
+
+- **Layout** · Dimensions are metres. A straight front starts at the origin and runs along +X. A corner turns toward −Z after half the bays, rounded down. A tower is a closed polygon centred at the origin with its first face toward +Z. Its wall apothem is `bay / (2 * Math.tan(Math.PI / bays))`. The two standard rows stand `gap` and `gap + 1.42` from the wall. The ground is level at Y = 0.
+- **Dimensions** · Choose 1–96 bays (at least 2 for a corner and 6 for a tower), 1–10 lifts, bay width 1.5–3.5, lift height 1.9–2.8 and gap 0.25–1. Full detail supports up to 192 bay/lift pairs. Defaults are 4 bays (10 for a tower), 3 lifts and the dimensions above.
+- **Parts** · `braces`, `guards` and `decks` default on. Leaving out the decks also removes toe boards and ladders. `toeBoards`, `hoist` and `putlogHoles` default off. The last adds a 30 cm brick wall with open sockets and extends the end putlogs into them. It does not cut a host mesh. Each hole gives the centre on the wall face and the back of the inserted pole.
+- **Access** · `ladderBays` defaults to `[0]`. Use `[]` for uninterrupted decking. Each chosen bay serves every lift through alternating openings. Allow at least `1.58 + 0.29 * lift` metres of bay width for the next pair of feet. A separate ladder starts at `x, y, z` (defaults to the origin) and climbs along +X at zero heading, turning toward +Z in radians. Horizontal run is 25–50% of height, default 30%. The stiles project 55 cm above the landing. Both generators accept round or split rungs.
+- **Figures** · All returned points are plain XYZ triples local to the current site frame. Apply the same placement matrix to them as to the geometry. Bays start at zero and lifts at one. Each deck gives four perimeter corners at nominal walking height, ignoring board seams and millimetre changes in thickness. Use all three patches around a hatch to keep the opening clear. Ladder start and end are centreline points at foot and deck height. Step sideways onto the adjacent full strip after climbing. No character controller or physics is included.
+- **Finish and cost** · `age` (0.5) darkens the wood. `irregularity` (0.6) varies pole cuts, tints, board widths and thicknesses. Both take 0–1. Full detail batches by material, including the rope windings. Low detail uses square sections, broad deck pieces and no lashings. Use `s.painted()` with a vertex-colour material for one draw call.

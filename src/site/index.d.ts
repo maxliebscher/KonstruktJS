@@ -50,3 +50,24 @@ export function heap(s: Sitework, options?: { x?: number; z?: number; radius?: n
 export function derrick(s: Sitework, options?: { x?: number; y?: number; z?: number; height?: number; jib?: number; turn?: number; hook?: number; guy?: number; load?: boolean }): { hook: number[] }
 /** Needs a browser canvas. */
 export function createSiteMaterials(): Record<string, MeshStandardMaterial>
+
+export type SitePoint = [number, number, number]
+export interface LadderRoute { start: SitePoint; end: SitePoint }
+export interface TimberLadderOptions {
+  x?: number; y?: number; z?: number; heading?: number; height?: number; run?: number
+  rungs?: 'round' | 'split'; age?: number; detail?: 'full' | 'low'
+}
+export function timberLadder(s: Sitework, options?: TimberLadderOptions): LadderRoute
+export interface TimberScaffoldOptions {
+  bays?: number; lifts?: number; bay?: number; lift?: number; gap?: number
+  form?: 'straight' | 'corner' | 'tower'; age?: number; irregularity?: number
+  ladderBays?: readonly number[]; rungs?: 'round' | 'split'; detail?: 'full' | 'low'
+  decks?: boolean; braces?: boolean; guards?: boolean; toeBoards?: boolean; putlogHoles?: boolean; hoist?: boolean
+}
+interface ScaffoldLocation { bay: number; lift: number }
+export interface TimberScaffoldData {
+  decks: (ScaffoldLocation & { corners: SitePoint[] })[]
+  ladders: (ScaffoldLocation & LadderRoute)[]
+  holes: (ScaffoldLocation & { centre: SitePoint; back: SitePoint })[]
+}
+export function timberScaffold(s: Sitework, options?: TimberScaffoldOptions): TimberScaffoldData

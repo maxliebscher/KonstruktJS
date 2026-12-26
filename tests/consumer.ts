@@ -443,3 +443,7 @@ startRunOffs(createWeatheredStone({ runs: true }), { places: [[1, 4]] })
 createWeatheredStone({ stone: '#b9ab8c', ledges: [[4, .5, .8]], damp: [.4, 1], bedding: 0, undersides: 1.5, vertexColors: true }).userData.weathering
 // @ts-expect-error A ledge has three numbers.
 createWeatheredStone({ ledges: [[4, .5]] })
+
+import { timberLadder, timberScaffold, type TimberScaffoldData } from 'konstruktjs/site'
+const accessDecks: TimberScaffoldData = timberScaffold(siteYard, { form: 'tower', bays: 8, ladderBays: [2], putlogHoles: true })
+const ladderFoot: [number, number, number] = timberLadder(siteYard, { rungs: 'split' }).start

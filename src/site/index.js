@@ -3,3 +3,4 @@ export { poleScaffold, concreteFrame, hoarding, brickStack, boardStack, heap, de
 export { openShed, lumberStack, billboard } from './yard.js'
 export { gardenHut, wireFence } from './garden.js'
 export { createSiteMaterials } from './materials.js'
+export { timberLadder, timberScaffold } from './scaffold.js'

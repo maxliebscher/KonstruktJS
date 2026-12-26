@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Box3, DoubleSide, Matrix4, MeshBasicMaterial, Raycaster, Vector3 } from 'three'
-import { Sitework, billboard, boardStack, brickStack, concreteFrame, derrick, gardenHut, heap, hoarding, lumberStack, openShed, poleScaffold, siteTones, wireFence } from '../src/site/index.js'
+import { Sitework, timberScaffold, billboard, boardStack, brickStack, concreteFrame, derrick, gardenHut, heap, hoarding, lumberStack, openShed, poleScaffold, siteTones, wireFence } from '../src/site/index.js'
 
 const finish = new Proxy({}, { get: () => new MeshBasicMaterial({ side: DoubleSide }) }), front = new Proxy({}, { get: () => new MeshBasicMaterial() })
 const hits = (g, from, to) => { g.updateMatrixWorld(true); return new Raycaster(new Vector3(...from), new Vector3(...to).normalize()).intersectObject(g, true) }
@@ -110,4 +110,22 @@ test('a hut stands on sloping ground, its openings never meet and wrong measures
 test('a wire fence is open at its gate, and its mesh stops at both edges', () => {
   const s = new Sitework({ seed: 4 }); wireFence(s, { to: 10, gate: [4, 5.2], height: 1.2 }); const p = s.geometries().get('iron').attributes.position; let wires = 0
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i); wires++; assert.ok(x < 4.01 || x > 5.19, `wire at ${x}`); assert.ok(y > 0.03 && y < 1.2 && x > -0.01 && x < 10.01) } assert.ok(wires > 1000)
+})
+
+test('historic scaffold is repeatable and far geometry keeps access with fewer triangles', () => {
+  function build(seed, detail) {
+    const s = new Sitework({ seed })
+    const data = timberScaffold(s, { bays: 2, lifts: 1, form: 'corner', detail, putlogHoles: true, hoist: true, toeBoards: true })
+    return { s, data }
+  }
+  const a = build(9, 'full'), b = build(9, 'full'), c = build(3, 'low')
+  for (const { s } of [a, c]) { sound(s); wound(s) }
+  assert.deepEqual(a.s.painted().attributes.position.array, b.s.painted().attributes.position.array)
+  assert.deepEqual(a.data, c.data)
+  assert.ok(count(c.s) < count(a.s) / 8)
+  const frame = new Sitework()
+  assert.deepEqual(timberScaffold(frame, { decks: false, guards: false, braces: false, lifts: 1 }), { decks: [], ladders: [], holes: [] })
+  assert.ok(!frame.sets.has('plank') && frame.sets.has('rope'))
+  assert.throws(() => timberScaffold(frame, { bays: 1, ladderBays: [1] }), RangeError)
+  assert.throws(() => timberScaffold(frame, { bay: 1.8 }), RangeError)
 })
