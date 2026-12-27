@@ -1,3 +1,4 @@
+import { moat } from './fort-water.js'
 import { fields } from './fort-fields.js'
 import { daylight, contactPass } from './fort-light.js'
 import * as THREE from 'three'
@@ -14,9 +15,9 @@ const sun = daylight(scene), draw = contactPass(renderer, scene, camera)
 renderer.shadowMap.enabled = true
 renderer.shadowMap.type = THREE.PCFShadowMap
 const materials = createCastleMaterials()
-let terrain, boundary
+let terrain, boundary, releaseWater
 const select = document.querySelector('select'), buttons = document.querySelectorAll('button')
-let group, gate, span, salient, view = 0
+let group, gate, span, parade, salient, view = 0
 
 function render() {
   const pos = (u, y, d) => gate(gate.length / 2 + u, y, d)
@@ -25,7 +26,8 @@ function render() {
     [pos(-36, 3.5, -span - 15), pos(15, 4, 0)],
     [pos(0, 1.7, -25), pos(0, 2.6, 0)],
     [pos(-32, 7.7, 7), pos(-9, 3, 37)],
-    [salient(12, 3, -13), salient(0, 5, 0)]
+    [salient(12, 3, -13), salient(0, 5, 0)],
+    [parade(-25, 1.77, -26), parade(13, 6, 48)]
   ][view]
   camera.zoom = 1
   scene.fog.density = view ? .0023 : .00021
@@ -55,6 +57,7 @@ function render() {
 }
 function build() {
   if (group) {
+    releaseWater?.()
     scene.remove(group, terrain)
     for (const mesh of terrain.children) {
       mesh.dispose?.()
@@ -67,10 +70,12 @@ function build() {
   salient = planeMap(plan.trace[0], plan.trace[1])
   span = plan.fronts[0].ditch
   gate = planeMap(...plan.fronts[0].curtain)
+  parade = planeMap(plan.court.centre, plan.fronts[0].curtain[1].map((v, i) => plan.court.centre[i] + v - plan.fronts[0].curtain[0][i]))
   boundary = offset(plan.counter, 46)
   terrain = fields(gate, span)
   scene.add(terrain)
   group = s.toGroup(materials)
+  releaseWater = moat(group, plan)
   scene.add(group)
   render()
 }

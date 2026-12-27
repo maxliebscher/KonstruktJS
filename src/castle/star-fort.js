@@ -1,3 +1,6 @@
+import { garrison } from './garrison.js'
+import { revetment } from './revetment.js'
+import { rng } from './textures.js'
 import { counts } from '../limits.js'
 import { offset, planeMap, roundMap } from './stonework.js'
 import { ridgedHouse, ring, stairs } from './parts.js'
@@ -53,11 +56,24 @@ function turret(s, c, full) {
   s.extrude('slate', m, 0, m.length, [[-.21, 9.65], [-.21, 9.8], [.25, 10.55], [1.15, 11.1]], { caps: false })
 }
 
-function outworks(s, { counter, islands }, wet, full, far) {
+function reeds(s, m, random, gate) {
+  for (let u = 5; u < m.length - 4; u += 9 + random() * 24) {
+    if (gate && Math.abs(u + 3 - m.length / 2) < 9) continue
+    for (let k = 0; k < 64; k++) {
+      const x = u + random() * 6, z = .15 + random() ** 2 * 1.8, h = .35 + random() * 1.12
+      const w = .045 + random() * .048
+      s.tri('leaf', [m(x - w, -2.12, z), m(x + w, -2.12, z), m(x + .42 * random(), h - 2, z + .3)],
+        [[0, 0], [1, 0], [.5, 1]], [[0, 0], [0, 0], [1, 1]])
+    }
+  }
+}
+
+function outworks(s, { counter, islands }, wet, full, far, random) {
   s.cap(wet ? 'water' : 'earth', counter, wet ? -2 : -4)
   const way = offset(counter, 7), crest = offset(counter, 10), toe = offset(counter, 46)
   for (let i = 0; i < counter.length; i++) {
     const j = (i + 1) % counter.length, a = counter[i], b = counter[j], m = planeMap(a, b)
+    if (wet && full) reeds(s, m, random, i === 1)
     s.panel('rubble', planeMap(b, a), 0, m.length, -4, 0, { foot: wet ? -2 : -4 })
     strip(s, 'earth', a, b, way[j], way[i], 0, 0)
     // Widen the covered way into a triangular assembly ground.
@@ -145,8 +161,7 @@ function gatehouse(s, m, full, routes, span) {
     }
     for (const x of [-1.9, 1.9]) s.box('iron', m, u + x - .09, u + x + .09, 0, .023, -9, -2)
   }
-  s.box('cobbles', m, u - 3, u + 3, -.15, .02, 12, 49)
-  s.box('cobbles', m, u - 37, u + 35, -.15, .02, 49, 55)
+
   for (const x of [-2.15, 2.15]) {
     for (let d = 9; d < span; d += 4) s.box('timber', m, u + x - .16, u + x + .16, -4, 1, -d - .16, -d + .16)
     s.box('timber', m, u + x - .1, u + x + .1, .9, 1.06, -span, -9)
@@ -182,8 +197,9 @@ export function starFort(s, options = {}) {
   const full = detail === 'full', far = detail === 'far', foot = offset(trace, 1.65)
   const shift = s.shift
   let state = seed
-  outworks(s, plan, wet, full, far)
-  s.cap('earth', inner, 0)
+  outworks(s, plan, wet, full, far, rng(seed))
+  s.cap('grass', inner, 0)
+  const court = garrison(s, plan, options, full, far)
   for (let i = 0; i < trace.length; i++) {
     state = (Math.imul(state, 1664525) + 1013904223) >>> 0
     s.shift = shift + state / 4294967296 * 15
@@ -191,7 +207,7 @@ export function starFort(s, options = {}) {
     const rear = planeMap(inner[j], inner[i]), mid = m.length / 2
     const gate = i === 2, curtain = i % 5 === 2
     strip(s, 'grass', a, b, inner[j], inner[i], 6, 6)
-    const scarp = (A, B, C, D) => strip(s, 'stone', A, B, C, D, -4, 6, m.normal(), wet ? -2 : -4)
+    const scarp = (A, B, C, D) => revetment(s, m, A, B, C, D, wet ? -2 : -6, full)
     if (full) {
       // Alternate headers and stretchers on the actual batter at each arris.
       for (let k = 0; k < 19; k++) {
@@ -208,11 +224,25 @@ export function starFort(s, options = {}) {
         }
       }
     }
+    if (full) {
+      const random = rng(state)
+      for (let u = 8; u < m.length - 4; u += 14 + random() * 14) {
+        if (gate && Math.abs(mid - u) < 9) continue
+        s.box('dressed', m, u - .41, u + .41, 4.65, 5.19, -.74, -.12)
+        s.box('void', m, u - .25, u + .25, 4.83, 5.14, -.755, -.74)
+        for (let k = 0; k < 18; k++) {
+          const x = u + random() * 1.4 - .7, y = 4.5 - Math.floor(random() * 7) * .5
+          const d = (y - 6) * .165 - .034
+          s.tri('leaf', [m(x, y, d), m(x + .13, y, d), m(x + random() * .32, y - .12 - .3 * random(), d - .19)],
+            [[0, 0], [1, 0], [.5, 1]])
+        }
+      }
+    }
     if (gate) {
       scarp(foot[i], point(m, mid - 7, -1.65), point(m, mid - 7, 0), a)
       scarp(point(m, mid + 7, -1.65), foot[j], b, point(m, mid + 7, 0))
       gatehouse(s, m, full, routes, plan.fronts[0].ditch)
-      quarters(s, m, full, far)
+      if (!court.plots.length) quarters(s, m, full, far)
     } else scarp(foot[i], foot[j], b, a)
     const openings = []
     if (!gate && curtain && !far) {
@@ -239,5 +269,5 @@ export function starFort(s, options = {}) {
     }
   }
   s.shift = shift
-  return { ...plan, routes }
+  return { ...plan, routes, court }
 }
