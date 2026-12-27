@@ -1,3 +1,4 @@
+import { tree } from './avenue.js'
 import { battery } from './battery.js'
 import { garrison } from './garrison.js'
 import { revetment } from './revetment.js'
@@ -304,6 +305,12 @@ export function starFort(s, options = {}) {
     strip(s, 'grass', a, b, inner[j], inner[i], 6, 6)
     if (!far) {
       const path = [verge[i], verge[j], road[j], road[i]].map(p => xyz(p, 6.023))
+      const plants = rng(state ^ 173)
+      for (let t = 10; t < rear.length - 9; t += 11) {
+        const d = Math.abs(t - rear.length / 2)
+        if (d < 7 || curtain && (d < 10 || Math.abs(d - 20) < 6 || gate && Math.abs(d - mid / 2) < 6)) continue
+        tree(s, point(rear, t, 1.65), plants, false, .82 + plants() * .28, 6)
+      }
       s.quad('track', path, [[0, 0], [m.length, 0], [m.length, 7], [0, 7]], null, [up])
     }
     if (!curtain) strip(s, 'grass', inner[i], inner[j], bank[j], bank[i], 5.99, 0)

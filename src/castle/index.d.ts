@@ -134,7 +134,7 @@ export interface StarFortOptions {
   /** Degrees from the exterior side, once or per front. */
   defenceAngle?: number | readonly number[]
   ravelins?: boolean
-  town?: boolean
+  town?: boolean | 'dense'
   orillons?: boolean
   wet?: boolean
   detail?: 'full' | 'low' | 'far'

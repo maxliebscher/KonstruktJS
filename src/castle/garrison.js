@@ -1,3 +1,4 @@
+import { districts, garden } from './districts.js'
 import { tree } from './avenue.js'
 import { planeMap, roundMap } from './stonework.js'
 import { ridgedHouse, ring } from './parts.js'
@@ -145,7 +146,10 @@ export function garrison(s, plan, options, full, far) {
       }
       fence(p(x, z + 8), p(x, z + 16), true)
       fence(p(x + 27, z + 8), p(x + 27, z + 16))
-      if (!far) tree(s, p(x + 18, z + 12), plants, false, .65)
+      if (!far) {
+        tree(s, p(x + 18, z + 12), plants, false, .65)
+        garden(s, rect(x + 2, z + 8, 12, 8))
+      }
     }
     for (const x of [-94, 67]) {
       for (const z of [-62, -32, 8, 38]) if (x > 0 || z < 0) block(x, z)
@@ -175,5 +179,12 @@ export function garrison(s, plan, options, full, far) {
       if (!far) for (let x = l + 3; x < r; x += 10) tree(s, at(x, 40), plants, full, .79)
     }
   }
-  return { centre, plots, scale }
+  const court = { centre, plots, scale }
+  if (options.town === 'dense' && scale >= .72) {
+    districts(s, plan, court, options.seed ?? 1, far, (quad, type) => {
+      building(s, quad, type, random, false, far)
+      plots.push({ type, quad })
+    })
+  }
+  return court
 }

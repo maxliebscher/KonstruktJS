@@ -35,14 +35,14 @@ function branch(s, a, b, r, tip) {
   }
 }
 
-export function tree(s, [x, z], random, full, size = 1) {
+export function tree(s, [x, z], random, full, size = 1, base = 0) {
   const h = size * (6 + random() * 2.4), shade = random()
-  const fork = [x, h * .42, z]
-  branch(s, [x, 0, z], [x, h, z], .32 * size, .12)
+  const fork = [x, base + h * .42, z]
+  branch(s, [x, base, z], [x, base + h, z], .32 * size, .12)
   const count = full ? 13 : 1
   for (let k = 0; k < count; k++) {
     const a = k * 2.4, r = k ? size * (1.38 + random()*1.25) : 0
-    const c = [x + Math.cos(a) * r, h + size * (k ? random() * 3.65 - 2.2 : 1.5), z + Math.sin(a) * r]
+    const c = [x + Math.cos(a) * r, base + h + size * (k ? random() * 3.65 - 2.2 : 1.5), z + Math.sin(a) * r]
     if (k) branch(s, fork, c, .13 * size, .042)
     const radius = size * (full ? 1.05 + random() * .9 : 3.42)
     if (full) for (let t = 0; t < 16; t++) {

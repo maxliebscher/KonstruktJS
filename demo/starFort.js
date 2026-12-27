@@ -3,8 +3,8 @@ import { daylight, contactPass } from './fort-light.js'
 import * as THREE from 'three'
 import { Stonework, starFort, reflectFortWater, offset, createCastleMaterials, planeMap } from 'konstruktjs/castle'
 
-const sites = [{}, { sides: 6, ravelins: true, orillons: true },
-  { outline: [[-150, -260], [178, -244], [331, -20], [182, 232], [-106, 291], [-305, 61]], wet: false, ravelins: true, town: true }]
+const sites = [{ town: 'dense' }, { town: 'dense', sides: 6, ravelins: true, orillons: true },
+  { outline: [[-150, -260], [178, -244], [331, -20], [182, 232], [-106, 291], [-305, 61]], wet: false, ravelins: true, town: 'dense' }]
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(54, 1, .1, 3500)
 const renderer = new THREE.WebGLRenderer({ antialias: true })
 document.body.append(renderer.domElement)
