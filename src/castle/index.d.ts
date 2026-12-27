@@ -125,3 +125,33 @@ export function cobbles(options?: Record<string, unknown>): BakedTexture
 /** Face of one cut stone, no joints. For blocks that are laid one by one. */
 export function tooled(options?: { size?: number; metres?: number; strokes?: number; relief?: number; tone?: number[]; seed?: number }): BakedTexture
 export function weathered(texture: BakedTexture, options?: { color?: number; stain?: number; moss?: number; patch?: number; bump?: number; side?: number; metalness?: number; roughness?: number }): MeshStandardMaterial
+
+export interface StarFortOptions {
+  sides?: number
+  sideLength?: number
+  /** Salients in perimeter order. Replaces sides and sideLength. */
+  outline?: readonly PlanPoint[]
+  /** Degrees from the exterior side, once or per front. */
+  defenceAngle?: number | readonly number[]
+  ravelins?: boolean
+  orillons?: boolean
+  wet?: boolean
+  detail?: 'full' | 'low' | 'far'
+  seed?: number
+}
+export interface StarFortPlan {
+  tips: number[][]
+  fronts: { curtain: [number[], number[]]; angle: number; length: number }[]
+  trace: number[][]
+  inner: number[][]
+  counter: number[][]
+  islands: number[][][]
+}
+export interface FortRoute {
+  kind: 'gate' | 'stairs' | 'ramp'
+  /** World coordinates [x, y, z]. */
+  from: number[]
+  to: number[]
+}
+export function starFortPlan(options?: StarFortOptions): StarFortPlan
+export function starFort(s: Stonework, options?: StarFortOptions): StarFortPlan & { routes: FortRoute[] }

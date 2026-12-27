@@ -371,7 +371,9 @@ import { TileRoof, roofPalettes, tileKinds } from 'konstruktjs/roof'
 const tileRoof = new TileRoof({ detail: 'low' })
 tileRoof.plane([[0, 0, 0], [4, 0, 0], [4, 3, -3], [0, 3, -3]], { kind: 'diamond', palette: roofPalettes.slate, skip: (along, up) => up > tileKinds.diamond.gauge * 4, size: .65, cut: true })
 tileRoof.ridge([0, 3, -3], [4, 3, -3], { mortar: null }).turned([[2, 0], [0, 3]], { centre: [8, 0, 0], sides: 8, ribs: true })
-import { Stonework, brokenCrown, createCastleMaterials, curtainWall, halfTower, polygonTower, ring, roundMap, townWall } from 'konstruktjs/castle'
+import { starFort, starFortPlan, Stonework, brokenCrown, createCastleMaterials, curtainWall, halfTower, polygonTower, ring, roundMap, townWall } from 'konstruktjs/castle'
+const fort = starFort(new Stonework(), { outline: starFortPlan({ sides: 6 }).tips, detail: 'low', wet: true, orillons: true })
+const gateHeight: number = fort.routes[0].from[1]
 const castleWork = new Stonework()
 polygonTower(castleWork, { outline: ring([0, 0], 4, 8), base: -1, top: 12, sides: [[{ u: 1.5, v: 2, w: .2, h: 1.2, back: 'void' }]] })
 castleWork.cut = (x, z) => 4 + Math.sin(x + z)
