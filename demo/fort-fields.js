@@ -120,7 +120,6 @@ export function fields(gate, span, plan, materials) {
   for (const [w, c] of [[60, '#74794272'], [38, '#74834480'], [19, '#737d4185']])
     stroke(ctx, [...edge, edge[0]], w, c)
   const orchard = village(ctx, group, materials)
-  const fork = junction(-25, -420)
   const lanes = roads(ctx, gate, span, plan)
   if (plan.inlet) {
     const channel = feeder(plan, curve, lanes, group, materials)
