@@ -181,7 +181,7 @@ export function garrison(s, plan, options, full, far) {
       const type = sign === 1 ? 'barracks' : 'arsenal'
       building(s, quad, type, random, full, far)
       plots.push({ type, quad })
-      if (full && sign < 0) {
+      if (full && (sign < 0 || curtain === plan.fronts[0].curtain)) {
         wagon(s, m, u + (l + r) / 2, 45, .017)
         woodpile(s, m, u + l + 1, 21)
       }

@@ -23,7 +23,7 @@ function clearance([x, z], outline) {
 export function districts(s, plan, court, seed, far, build) {
   const { centre, scale } = court, random = rng(seed ^ 410)
   const grid = planeMap(centre, [centre[0] + plan.tips[1][0] - plan.tips[0][0], centre[1] + plan.tips[1][1] - plan.tips[0][1]])
-  const reserved = [], streets = [], magazines = []
+  const reserved = [], magazines = []
   for (const { curtain } of plan.fronts) {
     const m = planeMap(...curtain), L = m.length
     const a = point(m, L / 2, 30)
@@ -63,7 +63,6 @@ export function districts(s, plan, court, seed, far, build) {
     const block = rect(grid, x - 10, z - 11, 20, 22)
     s.cap('earth', block, .012)
     const yard = rect(grid, x - 9, z - 3, 18, 6)
-    streets.push({ block, yard })
     if (!far) garden(s, yard)
     s.cap('cobbles', rect(grid, x - 12, z - 13, 24, 26), .009)
     for (const d of [-11, 3]) {
@@ -71,7 +70,6 @@ export function districts(s, plan, court, seed, far, build) {
       build(rect(grid, x - w / 2, z + d, w, 8), 'house')
     }
   }
-  return streets
 }
 
 export function garden(s, quad) {

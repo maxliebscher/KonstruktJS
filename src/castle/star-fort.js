@@ -1,7 +1,7 @@
 import { tree } from './avenue.js'
 import { battery } from './battery.js'
 import { garrison } from './garrison.js'
-import { revetment } from './revetment.js'
+import { beds, revetment } from './revetment.js'
 import { rng } from './textures.js'
 import { counts } from '../limits.js'
 import { offset, planeMap, roundMap } from './stonework.js'
@@ -325,8 +325,8 @@ export function starFort(s, options = {}) {
     const scarp = (A, B, C, D) => revetment(s, m, A, B, C, D, wet ? -2 : -6, full)
     if (full) {
       // Alternate headers and stretchers on the actual batter at each arris.
-      for (let k = 0; k < 19; k++) {
-        const y = -4 + k * .5
+      for (let k = 0; k < beds.length - 2; k++) {
+        const y = beds[k], top = beds[k + 1] - .02
         for (const end of [0, 1]) {
           const corner = end ? j : i, sign = end ? -1 : 1
           const length = (k + end) % 2 ? .58 : 1.04
@@ -335,7 +335,7 @@ export function starFort(s, options = {}) {
             const [tx, , tz] = m.tangent()
             return [q[0] + tx * u * sign + tz * .035, q[1] + tz * u * sign - tx * .035]
           }
-          strip(s, 'dressed', at(y, 0), at(y, length), at(y + .48, length), at(y + .48, 0), y, y + .48, m.normal())
+          strip(s, 'dressed', at(y, 0), at(y, length), at(top, length), at(top, 0), y, top, m.normal())
         }
       }
     }

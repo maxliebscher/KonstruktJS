@@ -35,9 +35,9 @@ export function battery(s, m, x, h, full) {
   }
   box('iron', -.6, .6, 1.26, 1.43, 4.84, 5.02)
   if (full) {
-    box('timber', .97, 1.63, .14, .23, 6, 6.66)
+    box('timber', -1.63, -.97, .14, .23, 6, 6.66)
     for (let k = 0; k < 3; k++) for (let i = 0; i < 3 - k; i++) for (let j = 0; j < 3 - k; j++) {
-      const sphere = (d, u, v) => m(x + 1.1 + (i + k / 2) * .2 + u, h + .33 + k * .141 + v, 6.13 + (j + k / 2) * .2 + d)
+      const sphere = (d, u, v) => m(x - 1.5 + (i + k / 2) * .2 + u, h + .33 + k * .141 + v, 6.13 + (j + k / 2) * .2 + d)
       turn(s, 'iron', sphere, [[-.1, 0], [-.07, .07], [0, .1], [.07, .07], [.1, 0]], 7)
     }
   }
