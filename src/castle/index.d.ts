@@ -141,7 +141,7 @@ export interface StarFortOptions {
 }
 export interface StarFortPlan {
   tips: number[][]
-  fronts: { curtain: [number[], number[]]; angle: number; length: number }[]
+  fronts: { curtain: [number[], number[]]; angle: number; length: number; ditch: number }[]
   trace: number[][]
   inner: number[][]
   counter: number[][]

@@ -48,14 +48,15 @@ export function starFortPlan({ sides = 5, sideLength = 350, outline, defenceAngl
     const p = (v, w) => point(map, v, w)
     const curtain = [p(u, d), p(L - u, d)]
     trace.push(a, p(x, y), ...curtain, p(L - x, y))
-    const island = i && ravelins
-    counter.push(outer[i], p(.32 * L, d - 35))
+    // Keep the counterscarp outside the extended face even on long fronts.
+    const island = i && ravelins, bank = .32 * L * s / c - 23
+    counter.push(outer[i], p(.32 * L, bank))
     if (island) {
       islands.push([p(.38 * L, d - 16), p(.5 * L, d - .19 * L), p(.62 * L, d - 16)])
       counter.push(p(.5 * L, d - .19 * L - 24))
     }
-    counter.push(p(.68 * L, d - 35))
-    return { curtain, angle, length: L }
+    counter.push(p(.68 * L, bank))
+    return { curtain, angle, length: L, ditch: d - bank }
   })
   // Keep the first curtain available for the bridge.
   const inner = offset(trace, -12)

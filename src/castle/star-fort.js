@@ -52,10 +52,14 @@ function outworks(s, { counter, islands }, wet, full, far) {
     const rim = [way[i], edge(.35, 0), edge(.5, bay), edge(.65, 0), way[j]]
     if (bay) s.cap('earth', rim.slice(1, 4), 0)
     const lip = [crest[i], edge(.35, 3), edge(.5, bay + 3), edge(.65, 3), crest[j]]
+    const heights = [i === 2 ? 0 : 1.6, 1.6, 1.6, 1.6, j === 1 ? 0 : 1.6]
+    if (gate) heights.fill(0)
     for (let k = 0; k < 4; k++) {
       const t = [0, .35, .5, .65, 1], at = v => between(toe[i], toe[j], t[v])
-      strip(s, 'grass', rim[k], rim[k + 1], lip[k + 1], lip[k], 0, gate ? 0 : 1.6)
-      strip(s, 'grass', lip[k], lip[k + 1], at(k + 1), at(k), gate ? 0 : 1.6, -1)
+      const ridge = v => xyz(lip[v], heights[v])
+      const turf = P => s.quad('grass', P, P.map(([x, , z]) => [x, z]), null, [up])
+      turf([xyz(rim[k], 0), xyz(rim[k + 1], 0), ridge(k + 1), ridge(k)])
+      turf([ridge(k), ridge(k + 1), xyz(at(k + 1), -4), xyz(at(k), -4)])
     }
     if (!far && bay) for (const u of [.27, .73]) {
       s.box('earth', w, L * u - 1, L * u + 1, -.1, 1.45, 0, 5)
@@ -91,7 +95,7 @@ function access(s, map, routes) {
 
 // The round-headed opening carries its intrados, jambs and floor through the
 // full thickness. The two half vaults meet at the centre of the passage.
-function gatehouse(s, m, full, routes) {
+function gatehouse(s, m, full, routes, span) {
   const u = m.length / 2, p = (x, d) => point(m, u + x, d)
   const front = planeMap(p(-7, -2), p(7, -2)), rear = planeMap(p(7, 12), p(-7, 12))
   for (const map of [front, rear]) {
@@ -109,23 +113,26 @@ function gatehouse(s, m, full, routes) {
   const windows = [2, 5, 9, 12].map(x => ({ u: x, v: 7, h: 1.9, w: 1, back: 'glass', lights: 2, trim: true }))
   ridgedHouse(s, { quad: [p(-7, -2), p(7, -2), p(7, 5), p(-7, 5)], base: 6, eaves: 4, wall: 'plaster',
     quoin: full, openings: { 0: windows, 2: windows } })
-  s.box('timber', m, u - 2.35, u + 2.35, -.4, full ? -.12 : 0, -35, -2)
+  s.box('timber', m, u - 2.35, u + 2.35, -.4, full ? -.12 : 0, -span, -2)
   if (full) {
-    for (let k = 0; k < 99; k++) {
-      const d = -35 + k / 3
-      s.box(k < 78 ? 'timber' : 'door', m, u - 2.35, u + 2.35, -.12, 0, d, d + .329)
+    const deck = planeMap(p(0, -span), p(0, -2))
+    const fixed = span - 9
+    for (const [a, b, mat] of [[0, fixed, 'timber'], [fixed, span - 2, 'door']]) {
+      const count = Math.ceil((b - a) * 3), step = (b - a) / count
+      for (let k = 0; k < count; k++) s.box(mat, deck, a + k * step, a + (k + 1) * step, -.12, 0, -2.35, 2.35)
     }
     for (const x of [-1.9, 1.9]) s.box('iron', m, u + x - .09, u + x + .09, 0, .023, -9, -2)
   }
   s.box('cobbles', m, u - 3, u + 3, -.15, .02, 12, 49)
   s.box('cobbles', m, u - 37, u + 35, -.15, .02, 49, 55)
   for (const x of [-2.15, 2.15]) {
-    for (let d = 9; d < 35; d += 4) s.box('timber', m, u + x - .16, u + x + .16, -4, 1, -d - .16, -d + .16)
-    s.box('timber', m, u + x - .1, u + x + .1, .9, 1.06, -35, -9)
+    for (let d = 9; d < span; d += 4) s.box('timber', m, u + x - .16, u + x + .16, -4, 1, -d - .16, -d + .16)
+    s.box('timber', m, u + x - .1, u + x + .1, .9, 1.06, -span, -9)
     const chain = planeMap(p(x, -9), p(x, -2), { slope: 4.5 / 7 })
+    s.box('iron', m, u + x - .16, u + x + .16, 4.25, 4.85, -2.12, -1.97)
     s.box('iron', chain, 0, 7, 0, .11, -.05, .05)
   }
-  routes.push({ kind: 'gate', from: xyz(p(0, -42), 0), to: xyz(p(0, 18), 0) })
+  routes.push({ kind: 'gate', from: xyz(p(0, -span - 7), 0), to: xyz(p(0, 18), 0) })
 }
 
 function quarters(s, m, full, far) {
@@ -163,10 +170,26 @@ export function starFort(s, options = {}) {
     const gate = i === 2, curtain = i % 5 === 2
     strip(s, 'grass', a, b, inner[j], inner[i], 6, 6)
     const scarp = (A, B, C, D) => strip(s, 'stone', A, B, C, D, -4, 6, m.normal(), wet ? -2 : -4)
+    if (full) {
+      // Alternate headers and stretchers on the actual batter at each arris.
+      for (let k = 0; k < 19; k++) {
+        const y = -4 + k * .5
+        for (const end of [0, 1]) {
+          const corner = end ? j : i, sign = end ? -1 : 1
+          const length = (k + end) % 2 ? .58 : 1.04
+          const at = (v, u) => {
+            const q = between(foot[corner], trace[corner], (v + 4) / 10)
+            const [tx, , tz] = m.tangent()
+            return [q[0] + tx * u * sign + tz * .035, q[1] + tz * u * sign - tx * .035]
+          }
+          strip(s, 'dressed', at(y, 0), at(y, length), at(y + .48, length), at(y + .48, 0), y, y + .48, m.normal())
+        }
+      }
+    }
     if (gate) {
       scarp(foot[i], point(m, mid - 7, -1.65), point(m, mid - 7, 0), a)
       scarp(point(m, mid + 7, -1.65), foot[j], b, point(m, mid + 7, 0))
-      gatehouse(s, m, full, routes)
+      gatehouse(s, m, full, routes, plan.fronts[0].ditch)
       quarters(s, m, full, far)
     } else scarp(foot[i], foot[j], b, a)
     const openings = []

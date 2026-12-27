@@ -7,7 +7,7 @@ const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(54, 1, .1,
 const renderer = new THREE.WebGLRenderer({ antialias: true })
 document.body.append(renderer.domElement)
 scene.background = new THREE.Color(0xcddde2)
-scene.fog = new THREE.FogExp2(0xcddde2, .00052)
+scene.fog = new THREE.FogExp2(0xcddde2, .00032)
 const sun = new THREE.DirectionalLight(0xffeed6, 2.4)
 sun.position.set(-350, 480, -330)
 renderer.shadowMap.enabled = true
@@ -21,15 +21,15 @@ ground.rotation.x = -Math.PI / 2
 ground.position.y = -4.02
 scene.add(ground)
 const materials = createCastleMaterials(), select = document.querySelector('select'), buttons = document.querySelectorAll('button')
-let group, gate, view = 0
+let group, gate, span, view = 0
 
 function render() {
   const pos = (u, y, d) => gate(gate.length / 2 + u, y, d)
   const [eye, target] = [
     [[135, 940, -460], [0, 0, 0]],
-    [pos(-35, 3.5, -53), pos(15, 4, 0)],
+    [pos(-36, 3.5, -span - 15), pos(15, 4, 0)],
     [pos(0, 1.7, -25), pos(0, 2.6, 0)],
-    [pos(-14, 7.7, 6), pos(-62, 7, 4)]
+    [pos(-32, 7.7, 7), pos(-9, 3, 37)]
   ][view]
   const radius = view ? 85 : 480
   sun.target.position.set(...target)
@@ -38,6 +38,7 @@ function render() {
   sun.shadow.camera.updateProjectionMatrix()
   camera.position.set(...eye)
   camera.lookAt(...target)
+  camera.near = view ? .1 : 50
   camera.aspect = innerWidth / innerHeight
   if (!view && camera.aspect < 1.15) camera.position.multiplyScalar(1.15 / camera.aspect)
   camera.updateProjectionMatrix()
@@ -51,6 +52,7 @@ function build() {
     group.children.forEach(m => m.geometry.dispose())
   }
   const s = new Stonework(), plan = starFort(s, sites[select.selectedIndex])
+  span = plan.fronts[0].ditch
   gate = planeMap(...plan.fronts[0].curtain)
   group = s.toGroup(materials)
   scene.add(group)
