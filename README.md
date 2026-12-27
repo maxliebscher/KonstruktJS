@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  <a href="https://maxliebscher.github.io/KonstruktJS/?kind=archBridge"><img src="docs/media/structure-loop.gif" width="100%" alt="A garden bridge taking shape, a pergola, woven branches, a stone arch, a double gate and a rolling pool cover"></a>
+  <a href="https://maxliebscher.github.io/KonstruktJS/?kind=archBridge"><img src="docs/media/structure-loop.webp" width="100%" alt="A garden bridge taking shape, a pergola, woven branches, a stone arch, a double gate and a rolling pool cover"></a>
 </p>
 
 <p align="center">
