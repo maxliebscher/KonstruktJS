@@ -61,10 +61,12 @@ function turf(track = false) {
       float shade=.56*fb(p*.053)+.44*fb(p*.168+11.), thatch=fb(p*2.7);
       vec2 grain=mat2(.825,.565,-.565,.825)*p;
       float detail=1.-smoothstep(.009,.17,length(fwidth(p)));
-      float fleck=turfNoise(grain*vec2(84.,18.)+thatch*4.)+.7*turfNoise(p*vec2(13.,72.)+shade*3.);
+      float tuft=fb(grain*3.1+thatch*1.6);
+      float fleck=turfNoise(grain*42.+vec2(tuft,thatch)*8.)+.7*turfNoise(p*31.+vec2(thatch,tuft)*7.);
       float blade=mix(.5,fleck*.59,detail);
       vec3 sod=mix(vec3(.054,.103,.025),vec3(.255,.244,.079),smoothstep(.26,.79,shade));
       sod*=.28+.58*thatch+.8*blade;
+      sod*=1.+detail*(.62*(tuft-.5)+.34*(blade-.5));
       ${track ? `
         float edge=min(verge,7.-verge)+shade*.7+thatch*.56;
         vec3 mud=mix(vec3(.135,.084,.047),vec3(.39,.293,.177),thatch*.63+shade*.37);
