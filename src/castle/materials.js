@@ -72,7 +72,7 @@ function turf(track = false) {
         mud*=.75+.25*smoothstep(.0,.44,abs(abs(verge-3.5)-.8));
         sod=mix(sod,mud,smoothstep(1.05,2.1,edge));` : ''}
       float toe=1.-smoothstep(-4.,-3.1,world.y);
-      sod=mix(sod,vec3(.183,.205,.059)*(.64+.76*shade+.13*thatch),toe);
+      ${track ? 'sod*=1.+toe*.43;' : 'sod=mix(sod,vec3(.183,.205,.059)*(.64+.76*shade+.13*thatch),toe);'}
       diffuseColor.rgb=sod;`)
   }
   return mat

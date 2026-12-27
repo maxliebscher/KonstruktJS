@@ -34,7 +34,7 @@ export function daylight(scene) {
   sun.shadow.normalBias = .045
   sun.shadow.radius = 2.4
   scene.add(sky, sun.target, sun, new THREE.HemisphereLight(0xc8e1ff, 0xb99d86, 1.12))
-  return sun
+  return { sun, sky }
 }
 
 // Sample the depth buffer in opposing pairs. A plane contributes no occlusion
@@ -79,6 +79,7 @@ export function contactPass(renderer, scene, camera) {
           float shadow=smoothstep(.57,.84,cloud);
           col*=mix(vec3(1.11,1.05,.99),vec3(.39,.48,.62),shadow);
           col=mix(col,vec3(.59,.68,.77),.32*smoothstep(860.,1940.,d));
+          col=mix(col,vec3(.61,.72,.76),smoothstep(1570.,2320.,d));
         }
         col=col*(1.+col*.14)/(1.+col*.36);
         gl_FragColor=vec4(col,1.);

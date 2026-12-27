@@ -155,7 +155,9 @@ function outworks(s, plan, wet, full, far, random) {
       const road = planeMap(a, b), u = road.length / 2
       const p = (x, d) => point(road, u + x, -d)
       for (const [start, end, h] of [[0, 10, 0], [10, 46, -4]]) {
-        strip(s, 'cobbles', p(-3, start), p(3, start), p(3, end), p(-3, end), .035, h + .035)
+        const P = [xyz(p(-3.5, start), .035), xyz(p(3.5, start), .035),
+          xyz(p(3.5, end), h + .035), xyz(p(-3.5, end), h + .035)]
+        s.quad('track', P, [[start, 0], [start, 7], [end, 7], [end, 0]], null, [up])
       }
     }
     if (!far && bay) for (const u of [.27, .73]) {

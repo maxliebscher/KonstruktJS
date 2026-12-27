@@ -84,11 +84,12 @@ function roads(ctx, gate, span, plan) {
   }), true)
   const junction = (x, z) => belt.reduce((best, q) =>
     Math.hypot(q[0] - x, q[1] - z) < Math.hypot(best[0] - x, best[1] - z) ? q : best)
+  const fork = junction(-25, -420)
   const lanes = [belt,
-    curve([[x, z + 10], [x, z - 25], [-19, -387], [-62, -496], [-41, -710], [-240, -1000], [-490,-1510]]),
-    curve([[-32, -427], [60, -424], [278, -457], [425, -361], [522, -139], [550, 93], [650, 276], [928, 396], [1430, 548]]),
+    curve([[x, z + 10], [x, z - 25], fork, [-62, -580], [-41, -710], [-240, -1000], [-490,-1510]]),
+    curve([fork, [88, -493], [278, -513], [425, -361], [522, -139], [550, 93], [650, 276], [928, 396], [1430, 548]]),
     curve([[550, 93], [720, 30], [824, -54], [1290, -126], [1540, -511]]),
-    curve([[-48, -443], [-310, -460], [-522, -380], [-620, -259], [-830, -269], [-1370, -585]]),
+    curve([fork, [-310, -498], [-522, -380], [-620, -259], [-830, -269], [-1370, -585]]),
     curve([junction(343, 142), [529, 161], [592, 198], [660, 540], [785, 900], [1090, 1490]]),
     curve([junction(-318, 156), [-508, 218], [-648, 357], [-1054, 521]]),
     curve([[-508, 218], [-534, 150], [-536, 62], [-536, -24], [-583, -159], [-620, -259]]),
@@ -119,6 +120,7 @@ export function fields(gate, span, plan, materials) {
   for (const [w, c] of [[60, '#74794272'], [38, '#74834480'], [19, '#737d4185']])
     stroke(ctx, [...edge, edge[0]], w, c)
   const orchard = village(ctx, group, materials)
+  const fork = junction(-25, -420)
   const lanes = roads(ctx, gate, span, plan)
   if (plan.inlet) {
     const channel = feeder(plan, curve, lanes, group, materials)

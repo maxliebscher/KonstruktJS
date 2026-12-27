@@ -10,7 +10,7 @@ const renderer = new THREE.WebGLRenderer({ antialias: true })
 document.body.append(renderer.domElement)
 scene.background = new THREE.Color(0xcddde2)
 scene.fog = new THREE.FogExp2(0xcddde2, .00032)
-const sun = daylight(scene), draw = contactPass(renderer, scene, camera)
+const { sun, sky } = daylight(scene), draw = contactPass(renderer, scene, camera)
 renderer.shadowMap.enabled = true
 renderer.shadowMap.type = THREE.PCFShadowMap
 const materials = createCastleMaterials()
@@ -25,7 +25,7 @@ function render() {
   const pos = (u, y, d) => gate(gate.length / 2 + u, y, d)
   const n = Math.round(salient.length / 13), gun = (Math.floor(n / 2) + .5) * salient.length / n
   const [eye, target] = [
-    [[162, 540, -635], [0, 0, 0]],
+    [[162, 565, -635], [20, 0, -76]],
     [pos(-36, 3.5, -span - 15), pos(15, 4, 0)],
     [pos(0, 1.7, -25), pos(0, 2.6, 0)],
     [pos(-32, 7.7, 7), pos(-9, 3, 37)],
@@ -35,6 +35,7 @@ function render() {
     [salient(gun - 3.5, 7.7, 9.2), salient(gun, 7.22, 4.25)],
     [covered(5, 1.7, -3.4), covered(42, 1.6, -1.5)]
   ][view]
+  sky.visible = view !== 0
   camera.zoom = 1
   scene.fog.density = view ? .00175 : .00025
   const radius = view ? 80 : 490
@@ -54,7 +55,7 @@ function render() {
       const p = new THREE.Vector3(x, -4, z).project(camera)
       extent = Math.max(extent, Math.abs(p.x), Math.abs(p.y))
     }
-    camera.zoom = .88 / extent
+    camera.zoom = .85 / extent
   }
   camera.updateProjectionMatrix()
   renderer.setSize(innerWidth, innerHeight)
