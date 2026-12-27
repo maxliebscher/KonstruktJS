@@ -22,7 +22,7 @@ function render() {
   const pos = (u, y, d) => gate(gate.length / 2 + u, y, d)
   const n = Math.round(salient.length / 13), gun = (Math.floor(n / 2) + .5) * salient.length / n
   const [eye, target] = [
-    [[158, 700, -465], [0, 0, 0]],
+    [[162, 540, -635], [0, 0, 0]],
     [pos(-36, 3.5, -span - 15), pos(15, 4, 0)],
     [pos(0, 1.7, -25), pos(0, 2.6, 0)],
     [pos(-32, 7.7, 7), pos(-9, 3, 37)],
@@ -33,11 +33,11 @@ function render() {
     [covered(5, 1.7, -3.4), covered(42, 1.6, -1.5)]
   ][view]
   camera.zoom = 1
-  scene.fog.density = view ? .0023 : .00021
+  scene.fog.density = view ? .00175 : .00025
   const radius = view ? 80 : 490
   sun.target.position.set(...target)
-  sun.position.copy(sun.target.position).add(new THREE.Vector3(-620, 300, -320))
-  Object.assign(sun.shadow.camera, { left: -radius, right: radius, top: radius, bottom: -radius, far: 1450 })
+  sun.position.copy(sun.target.position).add(new THREE.Vector3(-700, 247, -120))
+  Object.assign(sun.shadow.camera, { left: -radius, right: radius, top: radius, bottom: -radius, far: 1660 })
   sun.shadow.camera.updateProjectionMatrix()
   camera.position.set(...eye)
   camera.lookAt(...target)
@@ -65,6 +65,7 @@ function build() {
     for (const mesh of terrain.children) {
       mesh.dispose?.()
       mesh.geometry.dispose()
+      mesh.material.map?.dispose()
       mesh.material.dispose()
     }
     group.children.forEach(m => m.geometry.dispose())
@@ -76,7 +77,7 @@ function build() {
   parade = planeMap(plan.court.centre, plan.fronts[0].curtain[1].map((v, i) => plan.court.centre[i] + v - plan.fronts[0].curtain[0][i]))
   covered = planeMap(plan.counter[0], plan.counter[1])
   boundary = offset(plan.counter, 46)
-  terrain = fields(gate, span)
+  terrain = fields(gate, span, plan)
   scene.add(terrain)
   group = s.toGroup(materials)
   releaseWater = reflectFortWater(group, plan)

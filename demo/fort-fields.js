@@ -1,60 +1,130 @@
 import * as THREE from 'three'
 import { NOISE, rng } from '../src/castle/textures.js'
+import { offset } from 'konstruktjs/castle'
 
-// Recut strips of pasture and arable land at different intervals along each lane.
-export function fields(gate, span) {
+// Cut a furlong out of the land nearer this farm than any of its neighbours.
+function holding([x, z], sites) {
+  let poly = [[-330, -330], [330, -330], [330, 330], [-330, 330]]
+  for (const [u, v] of sites) {
+    const dx = u - x, dz = v - z, d = (dx * dx + dz * dz) / 2
+    if (!d || d > 380000) continue
+    const signed = p => p[0] * dx + p[1] * dz - d, next = []
+    for (let i = 0; i < poly.length; i++) {
+      const a = poly[i], b = poly[(i + 1) % poly.length], l = signed(a), r = signed(b)
+      if (l <= 0) next.push(a)
+      if ((l < 0) !== (r < 0)) next.push(a.map((q, k) => q + (b[k] - q) * l / (l - r)))
+    }
+    poly = next
+  }
+  return poly
+}
+
+function path(ctx, points) {
+  ctx.beginPath()
+  for (const p of points) ctx.lineTo(...p)
+  ctx.closePath()
+}
+
+function strips(ctx, random) {
+  const sites = [], crops = ['#968547', '#645339', '#928d53', '#79803c', '#c4a456', '#b4905d', '#a59765', '#737c49', '#a57c43']
+  for (let j = -7; j <= 7; j++) for (let i = -7; i <= 7; i++)
+    sites.push([(i + random() * .94) * 247, (j + random() * .94) * 236])
+  for (const c of sites) {
+    ctx.save()
+    ctx.translate(...c)
+    path(ctx, holding(c, sites))
+    ctx.clip()
+    ctx.rotate(Math.floor(random() * 7) * .49 + random() * .17)
+    if (random() < .26) {
+      ctx.fillStyle = random() < .5 ? '#87934d' : '#718247'
+      ctx.fillRect(-470, -470, 940, 940)
+    } else {
+      const width = 8 + random() * 13
+      let grain = 0
+      for (let x = -470; x < 470;) {
+        const step = width * (.72 + random() ** 2 * 1.36)
+        if (random() > .33) grain = Math.floor(random() * crops.length)
+        ctx.fillStyle = crops[grain]
+        ctx.fillRect(x, -470, step + .5, 940)
+        ctx.fillStyle = '#30371f8a'
+        ctx.fillRect(x, -470, .9, 940)
+        ctx.fillStyle = '#f9e3a321'
+        for (let u = 2; u < step; u += 2.4) ctx.fillRect(x + u, -470, .75, 940)
+        x += step
+      }
+    }
+    ctx.lineWidth = 3.4
+    ctx.strokeStyle = '#666838'
+    ctx.stroke()
+    ctx.restore()
+  }
+}
+
+function curve(points, closed = false) {
+  const spline = new THREE.CatmullRomCurve3(points.map(([x, z]) => new THREE.Vector3(x, 0, z)), closed)
+  return spline.getPoints(points.length * 12).map(v => [v.x, v.z])
+}
+
+function stroke(ctx, points, width, color) {
+  ctx.beginPath()
+  ctx.lineJoin = ctx.lineCap = 'round'
+  for (const p of points) ctx.lineTo(...p)
+  ctx.strokeStyle = color
+  ctx.lineWidth = width
+  ctx.stroke()
+}
+
+function roads(ctx, gate, span, plan) {
+  const [x, , z] = gate(gate.length / 2, 0, -span - 46)
+  const belt = curve(offset(plan.tips, 113), true)
+  const junction = (x, z) => belt.reduce((best, q) =>
+    Math.hypot(q[0] - x, q[1] - z) < Math.hypot(best[0] - x, best[1] - z) ? q : best)
+  const lanes = [belt,
+    curve([[x, z + 10], [x, z - 25], [-19, -387], [-62, -496], [-41, -710], [-240, -1000]]),
+    curve([[-32, -427], [60, -424], [278, -457], [425, -361], [522, -139], [550, 93], [650, 276], [928, 396]]),
+    curve([[550, 93], [720, 30], [824, -54], [1220, -90]]),
+    curve([[-48, -443], [-310, -460], [-522, -380], [-620, -259], [-830, -269], [-1370, -585]]),
+    curve([junction(343, 142), [529, 161], [592, 198], [660, 540], [785, 900]]),
+    curve([junction(-318, 156), [-508, 218], [-648, 357], [-1054, 521]]),
+    curve([[-510, 218], [-424, 495], [-287, 670], [-326, 1150]])]
+  for (const [w, color] of [[13, '#83824999'], [7, '#88704f'], [5, '#c3a778'], [1.4, '#a99865']])
+    for (const lane of lanes) stroke(ctx, lane, w, color)
+  return lanes
+}
+
+export function fields(gate, span, plan) {
   const group = new THREE.Group(), random = rng(414)
-  const origin = gate(gate.length / 2, 0, -span - 46), tangent = gate.tangent()
-  const lane = new THREE.Vector4(origin[0], origin[2], tangent[0], tangent[2])
-  const material = new THREE.MeshStandardMaterial({ roughness: 1 })
+  const canvas = document.createElement('canvas'), ctx = canvas.getContext('2d', { willReadFrequently: true })
+  canvas.width = canvas.height = 3072
+  ctx.translate(1536, 1536)
+  ctx.fillStyle = '#81844c'
+  ctx.fillRect(-1536, -1536, 3072, 3072)
+  strips(ctx, random)
+  const verge = curve(offset(plan.tips, 150), true)
+  path(ctx, verge)
+  ctx.fillStyle = '#858e51'
+  ctx.fill()
+  stroke(ctx, verge, 22, '#89935466')
+  const lanes = roads(ctx, gate, span, plan)
+  const map = new THREE.CanvasTexture(canvas)
+  map.colorSpace = THREE.SRGBColorSpace
+  map.anisotropy = 4
+  const material = new THREE.MeshStandardMaterial({ roughness: 1, map })
   material.onBeforeCompile = shader => {
-    shader.uniforms.lane = { value: lane }
     shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `
       #include <common>
-      ${NOISE}
-      uniform vec4 lane;`).replace('#include <color_fragment>', `
+      ${NOISE}`).replace('#include <map_fragment>', `
       vec2 p=(cameraPosition-(vec4(vViewPosition,0.)*viewMatrix).xyz).xz;
-      vec2 v=p-lane.xy;
-      float along=dot(v,vec2(lane.w,-lane.z));
-      float road=abs(dot(v,lane.zw)+sin(along*.018)*min(max(along,0.)*.095,19.));
-      vec2 q=mat2(.96,-.28,.28,.96)*p;
-      q+=vec2(42.*sin(q.y*.006)+23.*fb(q*.008),34.*fb(q*.004)+21.*sin(q.x*.008));
-      q.y+=q.x*.065;
-      float row=floor(q.y/108.), width=42.+128.*h21(vec2(row,3.));
-      vec2 st=vec2(q.x/width+row*.43,q.y/108.);
-      float crop=h21(floor(st)+.41), broad=fb(q*.032), fine=fb(p*.41);
-      float edge=min(abs(fract(st.x+.5)-.5)*width,abs(fract(st.y+.5)-.5)*108.);
-      float stripe=sin(q.x*1.83+3.*broad)*(1.-smoothstep(.0,2.,fwidth(q.x)));
-      vec3 land=mix(vec3(.095,.144,.045),vec3(.39,.285,.108),smoothstep(.15,.95,crop));
-      land*=.5+.72*broad+.29*fine+stripe*.068;
-      land=mix(vec3(.045,.072,.022),land,smoothstep(.15,2.4+3.*fine,edge));
-      land=mix(land,vec3(.40,.31,.19)*(.65+.64*fine),(1.-smoothstep(1.,2.,edge))*step(.78,crop));
-      if(along> -1.)land=mix(vec3(.42,.32,.21)*(.72+.62*fine),land,smoothstep(2.5,4.8,road+fine));
-      diffuseColor.rgb=land;`)
+      float broad=fb(p*.019), fine=fb(p*.37);
+      vec2 warp=vec2(fb(p*.006),fb(p*.007+47.))-.5;
+      vec2 uv=vec2(1.,-1.)*(p+warp*9.+(fine-.5)*1.3)/3072.+.5;
+      vec3 land=texture2D(map,uv).rgb;
+      diffuseColor.rgb=land*(.46+.64*broad+.41*fine+.21*vn(p*.14));`)
   }
   const soil = new THREE.Mesh(new THREE.PlaneGeometry(5100, 5100), material)
   soil.rotation.x = -Math.PI / 2
   soil.position.y = -4.05
   soil.receiveShadow = true
   group.add(soil)
-  const hedge = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1),
-    new THREE.MeshStandardMaterial({ roughness: 1, flatShading: true }), 12000)
-  const shrub = new THREE.Object3D(), color = new THREE.Color()
-  let count = 0
-  for (let j = -7; j <= 7; j++) for (let i = -208; i < 208; i++) {
-    const u = 4 * i, v = 108 * j - 16 - u * .065 - 21 * Math.sin(u * .008) + Math.sin(i * .063 + j) * 4
-    const x = .96 * u - .28 * v, z = .28 * u + .96 * v
-    if (Math.hypot(x, z) < 420 || Math.abs((x - lane.x) * lane.z + (z - lane.y) * lane.w) < 28 || random() < .055 || Math.sin(u*.017+j*7) > .67) continue
-    const h = random() < .09 ? 2.7 + random() * 3.8 : 1 + random() * 1.8
-    shrub.position.set(x, -4 + h * .31, z)
-    shrub.scale.set(4.5 + random(), h, 2.1 + h * .52)
-    shrub.rotation.y = random() * .55 - .5
-    shrub.updateMatrix()
-    hedge.setMatrixAt(count, shrub.matrix)
-    hedge.setColorAt(count++, color.setHSL(.19 + random() * .064, .38, .16 + random() * .12))
-  }
-  hedge.count = count
-  hedge.castShadow = hedge.receiveShadow = true
-  group.add(hedge)
   return group
 }

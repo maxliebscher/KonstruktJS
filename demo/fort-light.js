@@ -15,7 +15,7 @@ export function daylight(scene) {
       varying vec3 ray;
       void main(){
         vec3 d=normalize(ray);
-        float h=max(.0,d.y), sun=max(0.,dot(d,normalize(vec3(-620.,300.,-320.))));
+        float h=max(.0,d.y), sun=max(0.,dot(d,normalize(vec3(-700.,247.,-120.))));
         vec3 col=mix(vec3(.84,.80,.69),vec3(.11,.34,.62),1.-exp(-h*4.4));
         vec2 p=d.xz/(h+.09)*1.6;
         float cloud=fb(p+fb(p*.78)*1.9)+fb(p*3.1)*.21+fb(p*11.)*.075;
@@ -28,12 +28,12 @@ export function daylight(scene) {
   }))
   sky.frustumCulled = false
   sky.renderOrder = 20
-  const sun = new THREE.DirectionalLight(0xffdfac, 4.1)
+  const sun = new THREE.DirectionalLight(0xffe6c6, 4.9)
   sun.castShadow = true
   sun.shadow.mapSize.set(2048, 2048)
   sun.shadow.normalBias = .045
   sun.shadow.radius = 2.4
-  scene.add(sky, sun.target, sun, new THREE.HemisphereLight(0xd9eaff, 0xb99d86, 1.28))
+  scene.add(sky, sun.target, sun, new THREE.HemisphereLight(0xc8e1ff, 0xb99d86, 1.12))
   return sun
 }
 
@@ -44,6 +44,7 @@ export function contactPass(renderer, scene, camera) {
     type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(1, 1)
   })
   const uniforms = {
+    ray: { value: new THREE.Matrix4() },
     image: { value: buffer.texture }, depthMap: { value: buffer.depthTexture },
     screen: { value: new THREE.Vector2() }, clip: { value: new THREE.Vector2() }
   }
@@ -51,6 +52,8 @@ export function contactPass(renderer, scene, camera) {
     uniforms, depthTest: false, depthWrite: false,
     vertexShader: `varying vec2 v; void main(){v=uv; gl_Position=vec4(position.xy,0.,1.);}`,
     fragmentShader: `
+      ${NOISE}
+      uniform mat4 ray;
       uniform sampler2D image, depthMap;
       uniform vec2 screen, clip;
       varying vec2 v;
@@ -70,6 +73,13 @@ export function contactPass(renderer, scene, camera) {
           dir=mat2(.362,.932,-.932,.362)*dir;
         }
         vec3 col=texture2D(image,v).rgb*exp(-occ*.13);
+        if(clip.x>1.){
+          vec3 pos=(ray*vec4(v*2.-1.,0.,1.)).xyz*d;
+          float cloud=fb(pos.xz*.0033+2.7)+.21*fb(pos.xz*.009);
+          float shadow=smoothstep(.57,.84,cloud);
+          col*=mix(vec3(1.11,1.05,.99),vec3(.39,.48,.62),shadow);
+          col=mix(col,vec3(.59,.68,.77),.44*smoothstep(830.,1840.,d));
+        }
         col=col*(1.+col*.14)/(1.+col*.36);
         gl_FragColor=vec4(col,1.);
         #include <colorspace_fragment>
@@ -78,6 +88,8 @@ export function contactPass(renderer, scene, camera) {
   quad.frustumCulled = false
   const screenCamera = new THREE.Camera()
   return (width, height) => {
+    camera.updateMatrixWorld()
+    uniforms.ray.value.copy(camera.matrixWorld).setPosition(0, 0, 0).multiply(camera.projectionMatrixInverse)
     uniforms.screen.value.set(width, height)
     uniforms.clip.value.set(camera.near, camera.far)
     buffer.setSize(width, height)
