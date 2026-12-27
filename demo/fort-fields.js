@@ -78,7 +78,10 @@ function stroke(ctx, points, width, color) {
 
 function roads(ctx, gate, span, plan) {
   const [x, , z] = gate(gate.length / 2, 0, -span - 46)
-  const belt = curve(offset(plan.tips, 113), true)
+  const belt = curve(offset(plan.tips, 113).flatMap(([x, z], i, tips) => {
+    const [u, v] = tips[(i + 1) % tips.length], bend = i % 2 ? .54 : .51
+    return [[x, z], [(x + u) * bend, (z + v) * bend]]
+  }), true)
   const junction = (x, z) => belt.reduce((best, q) =>
     Math.hypot(q[0] - x, q[1] - z) < Math.hypot(best[0] - x, best[1] - z) ? q : best)
   const lanes = [belt,
@@ -104,10 +107,17 @@ export function fields(gate, span, plan, materials) {
   ctx.fillRect(-1536, -1536, 3072, 3072)
   strips(ctx, random)
   const verge = curve(offset(plan.tips, 150), true)
+  // The clearing ends along field boundaries with a few grazed headlands.
   path(ctx, verge)
   ctx.fillStyle = '#858e51'
   ctx.fill()
-  stroke(ctx, verge, 22, '#89935466')
+  for (const [i, q] of verge.entries()) {
+    const a = verge[(i + 1) % verge.length]
+    stroke(ctx, [q, a], 14 + random() * 47, '#83914f7a')
+  }
+  const edge = offset(plan.counter, 43)
+  for (const [w, c] of [[60, '#74794272'], [38, '#74834480'], [19, '#737d4185']])
+    stroke(ctx, [...edge, edge[0]], w, c)
   const orchard = village(ctx, group, materials)
   const lanes = roads(ctx, gate, span, plan)
   if (plan.inlet) {

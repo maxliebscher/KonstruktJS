@@ -14,6 +14,9 @@ const sun = daylight(scene), draw = contactPass(renderer, scene, camera)
 renderer.shadowMap.enabled = true
 renderer.shadowMap.type = THREE.PCFShadowMap
 const materials = createCastleMaterials()
+// Oxidised iron needs some diffuse response without an environment map.
+materials.iron.color.set(0x515254)
+materials.iron.metalness = .38
 let terrain, boundary, releaseWater
 const select = document.querySelector('select'), buttons = document.querySelectorAll('button')
 let group, gate, span, covered, parade, salient, view = 0

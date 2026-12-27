@@ -29,7 +29,7 @@ export function woodland(ctx, lanes, group, orchard) {
   }
   for (const [x, z] of orchard) crown(x, z, 2.5 + random(), 5 + random() * 2)
   const crowns = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0),
-    new THREE.MeshStandardMaterial({ roughness: 1 }), trees.length)
+    new THREE.MeshStandardMaterial({ roughness: 1 }), trees.length * 2)
   const trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(.28, .5, 1, 4, 1, true),
     new THREE.MeshStandardMaterial({ color: 0x574431 }), trees.length)
   const obj = new THREE.Object3D(), color = new THREE.Color()
@@ -44,6 +44,12 @@ export function woodland(ctx, lanes, group, orchard) {
     obj.updateMatrix()
     crowns.setMatrixAt(i, obj.matrix)
     crowns.setColorAt(i, color.setHSL(.18 + random() * .096, .26 + random() * .21, .081 + random() * .132))
+    const angle = random() * Math.PI * 2
+    obj.position.set(x + Math.sin(angle) * r * .57, -4 + h * .38, z + Math.cos(angle) * r * .57)
+    obj.scale.set(r * .83, h * .39, r * .73)
+    obj.updateMatrix()
+    crowns.setMatrixAt(i + trees.length, obj.matrix)
+    crowns.setColorAt(i + trees.length, color.multiplyScalar(.62))
   })
   group.add(crowns, trunks)
 }
