@@ -10,7 +10,12 @@ scene.background = new THREE.Color(0xcddde2)
 scene.fog = new THREE.FogExp2(0xcddde2, .00052)
 const sun = new THREE.DirectionalLight(0xffeed6, 2.4)
 sun.position.set(-350, 480, -330)
-scene.add(sun, new THREE.HemisphereLight(0xdceeff, 0xf3dbbb, 1.65))
+renderer.shadowMap.enabled = true
+renderer.shadowMap.type = THREE.PCFShadowMap
+sun.castShadow = true
+sun.shadow.mapSize.set(1536, 1536)
+sun.shadow.normalBias = .055
+scene.add(sun.target, sun, new THREE.HemisphereLight(0xdceeff, 0xf3dbbb, 1.65))
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(5000, 5000), new THREE.MeshStandardMaterial({ color: 0x929354 }))
 ground.rotation.x = -Math.PI / 2
 ground.position.y = -4.02
@@ -21,14 +26,20 @@ let group, gate, view = 0
 function render() {
   const pos = (u, y, d) => gate(gate.length / 2 + u, y, d)
   const [eye, target] = [
-    [[135, 780, -475], [0, 0, 0]],
-    [pos(-42, 2, -69), pos(15, 4, 0)],
+    [[135, 940, -460], [0, 0, 0]],
+    [pos(-35, 3.5, -53), pos(15, 4, 0)],
     [pos(0, 1.7, -25), pos(0, 2.6, 0)],
     [pos(-14, 7.7, 6), pos(-62, 7, 4)]
   ][view]
+  const radius = view ? 85 : 480
+  sun.target.position.set(...target)
+  sun.position.copy(sun.target.position).add(new THREE.Vector3(-420, 540, -280))
+  Object.assign(sun.shadow.camera, { left: -radius, right: radius, top: radius, bottom: -radius, far: 1450 })
+  sun.shadow.camera.updateProjectionMatrix()
   camera.position.set(...eye)
   camera.lookAt(...target)
   camera.aspect = innerWidth / innerHeight
+  if (!view && camera.aspect < 1.15) camera.position.multiplyScalar(1.15 / camera.aspect)
   camera.updateProjectionMatrix()
   renderer.setSize(innerWidth, innerHeight)
   renderer.render(scene, camera)

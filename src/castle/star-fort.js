@@ -109,7 +109,16 @@ function gatehouse(s, m, full, routes) {
   const windows = [2, 5, 9, 12].map(x => ({ u: x, v: 7, h: 1.9, w: 1, back: 'glass', lights: 2, trim: true }))
   ridgedHouse(s, { quad: [p(-7, -2), p(7, -2), p(7, 5), p(-7, 5)], base: 6, eaves: 4, wall: 'plaster',
     quoin: full, openings: { 0: windows, 2: windows } })
-  s.box('timber', m, u - 2.35, u + 2.35, -.4, 0, -35, -2)
+  s.box('timber', m, u - 2.35, u + 2.35, -.4, full ? -.12 : 0, -35, -2)
+  if (full) {
+    for (let k = 0; k < 99; k++) {
+      const d = -35 + k / 3
+      s.box(k < 78 ? 'timber' : 'door', m, u - 2.35, u + 2.35, -.12, 0, d, d + .329)
+    }
+    for (const x of [-1.9, 1.9]) s.box('iron', m, u + x - .09, u + x + .09, 0, .023, -9, -2)
+  }
+  s.box('cobbles', m, u - 3, u + 3, -.15, .02, 12, 49)
+  s.box('cobbles', m, u - 37, u + 35, -.15, .02, 49, 55)
   for (const x of [-2.15, 2.15]) {
     for (let d = 9; d < 35; d += 4) s.box('timber', m, u + x - .16, u + x + .16, -4, 1, -d - .16, -d + .16)
     s.box('timber', m, u + x - .1, u + x + .1, .9, 1.06, -35, -9)
