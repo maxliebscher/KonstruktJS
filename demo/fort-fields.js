@@ -1,3 +1,4 @@
+import { woodland, village } from './fort-country.js'
 import * as THREE from 'three'
 import { NOISE, rng } from '../src/castle/textures.js'
 import { offset } from 'konstruktjs/castle'
@@ -80,19 +81,20 @@ function roads(ctx, gate, span, plan) {
   const junction = (x, z) => belt.reduce((best, q) =>
     Math.hypot(q[0] - x, q[1] - z) < Math.hypot(best[0] - x, best[1] - z) ? q : best)
   const lanes = [belt,
-    curve([[x, z + 10], [x, z - 25], [-19, -387], [-62, -496], [-41, -710], [-240, -1000]]),
-    curve([[-32, -427], [60, -424], [278, -457], [425, -361], [522, -139], [550, 93], [650, 276], [928, 396]]),
-    curve([[550, 93], [720, 30], [824, -54], [1220, -90]]),
+    curve([[x, z + 10], [x, z - 25], [-19, -387], [-62, -496], [-41, -710], [-240, -1000], [-490,-1510]]),
+    curve([[-32, -427], [60, -424], [278, -457], [425, -361], [522, -139], [550, 93], [650, 276], [928, 396], [1430, 548]]),
+    curve([[550, 93], [720, 30], [824, -54], [1290, -126], [1540, -511]]),
     curve([[-48, -443], [-310, -460], [-522, -380], [-620, -259], [-830, -269], [-1370, -585]]),
-    curve([junction(343, 142), [529, 161], [592, 198], [660, 540], [785, 900]]),
+    curve([junction(343, 142), [529, 161], [592, 198], [660, 540], [785, 900], [1090, 1490]]),
     curve([junction(-318, 156), [-508, 218], [-648, 357], [-1054, 521]]),
-    curve([[-510, 218], [-424, 495], [-287, 670], [-326, 1150]])]
+    curve([[-508, 218], [-534, 150], [-536, 62], [-536, -24], [-583, -159], [-620, -259]]),
+    curve([[-508, 218], [-424, 495], [-287, 670], [-326, 1150]])]
   for (const [w, color] of [[13, '#83824999'], [7, '#88704f'], [5, '#c3a778'], [1.4, '#a99865']])
     for (const lane of lanes) stroke(ctx, lane, w, color)
   return lanes
 }
 
-export function fields(gate, span, plan) {
+export function fields(gate, span, plan, materials) {
   const group = new THREE.Group(), random = rng(414)
   const canvas = document.createElement('canvas'), ctx = canvas.getContext('2d', { willReadFrequently: true })
   canvas.width = canvas.height = 3072
@@ -105,7 +107,9 @@ export function fields(gate, span, plan) {
   ctx.fillStyle = '#858e51'
   ctx.fill()
   stroke(ctx, verge, 22, '#89935466')
+  const orchard = village(ctx, group, materials)
   const lanes = roads(ctx, gate, span, plan)
+  woodland(ctx, lanes, group, orchard)
   const map = new THREE.CanvasTexture(canvas)
   map.colorSpace = THREE.SRGBColorSpace
   map.anisotropy = 4

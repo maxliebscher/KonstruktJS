@@ -23,7 +23,7 @@ function survey({ tips, inner, fronts }) {
   return { p, scale, depth, centre }
 }
 
-function building(s, quad, type, random, full, far) {
+export function building(s, quad, type, random, full, far) {
   const church = type === 'chapel', store = type === 'magazine', home = type === 'house'
   const hall = type === 'command', shed = type === 'arsenal'
   const m = planeMap(quad[0], quad[1]), L = m.length

@@ -63,6 +63,10 @@ function build() {
     releaseWater?.()
     scene.remove(group, terrain)
     for (const mesh of terrain.children) {
+      if (mesh.isGroup) {
+        mesh.children.forEach(m => m.geometry.dispose())
+        continue
+      }
       mesh.dispose?.()
       mesh.geometry.dispose()
       mesh.material.map?.dispose()
@@ -77,7 +81,7 @@ function build() {
   parade = planeMap(plan.court.centre, plan.fronts[0].curtain[1].map((v, i) => plan.court.centre[i] + v - plan.fronts[0].curtain[0][i]))
   covered = planeMap(plan.counter[0], plan.counter[1])
   boundary = offset(plan.counter, 46)
-  terrain = fields(gate, span, plan)
+  terrain = fields(gate, span, plan, materials)
   scene.add(terrain)
   group = s.toGroup(materials)
   releaseWater = reflectFortWater(group, plan)

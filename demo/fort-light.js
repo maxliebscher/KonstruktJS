@@ -78,7 +78,7 @@ export function contactPass(renderer, scene, camera) {
           float cloud=fb(pos.xz*.0033+2.7)+.21*fb(pos.xz*.009);
           float shadow=smoothstep(.57,.84,cloud);
           col*=mix(vec3(1.11,1.05,.99),vec3(.39,.48,.62),shadow);
-          col=mix(col,vec3(.59,.68,.77),.44*smoothstep(830.,1840.,d));
+          col=mix(col,vec3(.59,.68,.77),.32*smoothstep(860.,1940.,d));
         }
         col=col*(1.+col*.14)/(1.+col*.36);
         gl_FragColor=vec4(col,1.);
