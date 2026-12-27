@@ -62,12 +62,20 @@ export function districts(s, plan, court, seed, far, build) {
     })) continue
     const block = rect(grid, x - 10, z - 11, 20, 22)
     s.cap('earth', block, .012)
-    const yard = rect(grid, x - 9, z - 3, 18, 6)
-    if (!far) garden(s, yard)
+    const turn = random() < .39
+    const lot = planeMap(c, point(grid, x + (turn ? 0 : 1), z + (turn ? 1 : 0)))
+    const half = turn ? 10 : 11
+    if (!far) garden(s, rect(lot, -9, -3, 18, 6))
     s.cap('cobbles', rect(grid, x - 12, z - 13, 24, 26), .009)
-    for (const d of [-11, 3]) {
-      const w = 14 + random() * 5
-      build(rect(grid, x - w / 2, z + d, w, 8), 'house')
+    // Extend the lanes on the innermost row to the nearest core street.
+    const dx = Math.abs(x) - 98 * scale, dz = Math.abs(z) - 108 * scale
+    if (dx >= 12 && dx < 37 && Math.abs(z) < 68 * scale)
+      s.cap('cobbles', rect(grid, i < 0 ? x : x - dx, z - 13, dx, 2), .010)
+    if (dz >= 13 && dz < 40 && Math.abs(x) < 78 * scale)
+      s.cap('cobbles', rect(grid, x - 12, j < 0 ? z : z - dz, 2, dz), .011)
+    for (const d of [-half, 3]) {
+      const w = 13 + random() * (turn ? 8 : 6)
+      build(rect(lot, -w / 2, d, w, half - 3), 'house')
     }
   }
 }
