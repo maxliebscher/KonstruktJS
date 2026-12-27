@@ -16,6 +16,14 @@ const release = reflectFortWater(group, fort) // optional WebGL reflection
 
 As with [castle walls](castle.md), dimensions are in metres. The plan and geometry work in Node. The optional reflection helper needs a browser canvas. Reuse the castle material dictionary between sites. Each wet site needs its own reflection helper. The fort is static. Changing detail means rebuilding, with no update loop.
 
+### Views from the visual review
+
+| Bridge at 1.7 m | Salient and wet ditch |
+| --- | --- |
+| ![Gate from the timber bridge](media/star-fort-gate.webp) | ![Masonry and sentry turret reflected in the ditch](media/star-fort-salient.webp) |
+| ![Parade ground and commandant’s house](media/star-fort-parade.webp) | ![Irregular town, dry moat and surrounding fields](media/star-fort-town.webp) |
+| Parade ground | Irregular town |
+
 ## Setting out the fronts
 
 The reference is the conventional construction of Vauban’s first system taught in the permanent fortification section of Charles Hutton’s *A Course of Mathematics*. Historical variations exist. The comparison here uses ratios, independent of the local length of a toise. No historical survey or plate is bundled.
@@ -68,3 +76,15 @@ Full detail includes bevelled masonry beds, drain plants, reeds, palisades and w
 Water has a procedural fallback. For reflections call `reflectFortWater(group, fort)` once on a dedicated wet fort group after `toGroup`. It swaps the water mesh for a Three.js planar reflector, rendering an extra 768 × 512 view and using a shoreline mask from the plan to suggest depth. Ripples are static. Call `release?.()` before disposing the original geometry. A dry fort returns undefined. The fields, distant hedges, sky and depth-based contact shading belong to the example. It renders on selection or resize.
 
 Run `node --test tests/star-fort.test.js` and `node tools/measure-star-fort.mjs`. The latter times planning through Three.js group construction with materials already supplied and counts indexed triangles and one main-pass draw per material mesh. Texture baking, shader compilation, shadows and the example landscape are separate costs.
+
+### Measured cost
+
+Wet hexagon, 350 m side, ravelins and orillons, seed 1. Measured on a Linux x64 cloud machine with an Intel Xeon Platinum 8573C, Node 24.22.3 and Three.js r185. Times are medians of 11 builds per level after one warm-up. The WebGL figures are from the isolated fort in the air camera without shadows or the optional reflector.
+
+| Detail | Indexed triangles | Draw calls | Build |
+| --- | ---: | ---: | ---: |
+| Full | 366,406 | 21 | 928.5 ms |
+| Low | 68,844 | 20 | 119.7 ms |
+| Far | 5,326 | 17 | 14.8 ms |
+
+Chromium with SwiftShader reported 1,909,700 submitted triangles and 69 calls for a complete 540 × 330 aerial frame of the full example. This includes the landscape, shadow map, reflection and contact pass. Repeated passes count the same geometry again. These measurements do not predict frame rate on a GPU. Build once and reuse the group.
