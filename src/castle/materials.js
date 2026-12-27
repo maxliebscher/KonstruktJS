@@ -17,6 +17,7 @@ export function createCastleMaterials() {
 }
 function glass() {
   const m = new MeshStandardMaterial({ color: 0x2a3230, roughness: .22, metalness: .1 })
+  m.customProgramCacheKey = () => 'konstruktjs-castle-glass-v1'
   m.onBeforeCompile = s => {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vQ;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvQ=uv;')
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vQ;').replace('#include <map_fragment>', 'vec2 q=vec2(vQ.x+vQ.y*.62,vQ.x-vQ.y*.62)/.13;vec2 e=abs(fract(q)-.5);float c=fract(sin(dot(floor(q),vec2(12.99,78.2)))*4375.5);diffuseColor.rgb*=.6+.9*c;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.06),smoothstep(.43,.47,max(e.x,e.y)));')
