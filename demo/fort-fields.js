@@ -18,8 +18,9 @@ export function fields(gate, span) {
       float along=dot(v,vec2(lane.w,-lane.z));
       float road=abs(dot(v,lane.zw)+sin(along*.018)*min(max(along,0.)*.095,19.));
       vec2 q=mat2(.96,-.28,.28,.96)*p;
-      q+=vec2(28.,36.)*fb(q*.005);
-      float row=floor(q.y/108.), width=70.+125.*h21(vec2(row,3.));
+      q+=vec2(42.*sin(q.y*.006)+23.*fb(q*.008),34.*fb(q*.004)+21.*sin(q.x*.008));
+      q.y+=q.x*.065;
+      float row=floor(q.y/108.), width=42.+128.*h21(vec2(row,3.));
       vec2 st=vec2(q.x/width+row*.43,q.y/108.);
       float crop=h21(floor(st)+.41), broad=fb(q*.032), fine=fb(p*.41);
       float edge=min(abs(fract(st.x+.5)-.5)*width,abs(fract(st.y+.5)-.5)*108.);
@@ -41,7 +42,7 @@ export function fields(gate, span) {
   const shrub = new THREE.Object3D(), color = new THREE.Color()
   let count = 0
   for (let j = -7; j <= 7; j++) for (let i = -208; i < 208; i++) {
-    const u = 4 * i, v = 108 * j - 8 + Math.sin(i * .063 + j) * 4
+    const u = 4 * i, v = 108 * j - 16 - u * .065 - 21 * Math.sin(u * .008) + Math.sin(i * .063 + j) * 4
     const x = .96 * u - .28 * v, z = .28 * u + .96 * v
     if (Math.hypot(x, z) < 420 || Math.abs((x - lane.x) * lane.z + (z - lane.y) * lane.w) < 28 || random() < .055 || Math.sin(u*.017+j*7) > .67) continue
     const h = random() < .09 ? 2.7 + random() * 3.8 : 1 + random() * 1.8

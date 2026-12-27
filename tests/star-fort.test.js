@@ -39,15 +39,32 @@ test('custom fronts, deterministic geometry and cheaper distance models', () => 
   assert.throws(() => starFortPlan({ defenceAngle: NaN }), RangeError)
 })
 
+// Keep every triangle whose x/z bounds touch the run, including both landings.
+// Reuse the original vertices and winding for the ray test.
+function routeIndices(g, indices, from, to) {
+  const pos = g.attributes.position.array, keep = []
+  const x = Math.min(from[0], to[0]) - 1, X = Math.max(from[0], to[0]) + 1
+  const z = Math.min(from[2], to[2]) - 1, Z = Math.max(from[2], to[2]) + 1
+  for (let k = 0; k < indices.length; k += 3) {
+    const a = indices[k] * 3, b = indices[k + 1] * 3, c = indices[k + 2] * 3
+    if (Math.min(pos[a], pos[b], pos[c]) > X || Math.max(pos[a], pos[b], pos[c]) < x) continue
+    if (Math.min(pos[a + 2], pos[b + 2], pos[c + 2]) > Z || Math.max(pos[a + 2], pos[b + 2], pos[c + 2]) < z) continue
+    keep.push(indices[k], indices[k + 1], indices[k + 2])
+  }
+  g.setIndex(keep)
+}
+
 test('walk from the covered way through the gate and climb every ramp and stair', () => {
   const material = new MeshBasicMaterial({ side: DoubleSide })
-  for (const options of [{}, { outline: town, wet: false, detail: 'low' }]) {
+  for (const options of [{}, { sides: 6, orillons: true, ravelins: true, detail: 'low' }, { outline: town, wet: false, town: true, ravelins: true }]) {
     const s = new Stonework(), { routes } = starFort(s, options)
     const group = s.toGroup(new Proxy({}, { get: () => material }))
+    const indices = group.children.map(m => m.geometry.index.array)
     const ray = new Raycaster(new Vector3(), new Vector3(0, -1, 0), 0, 2.2)
-    assert.equal(routes.length, 1 + (options.outline?.length ?? 5) * 2)
+    assert.equal(routes.length, 1 + (options.outline?.length ?? options.sides ?? 5) * 2)
     for (const { kind, from, to } of routes) {
       const start = new Vector3(...from), end = new Vector3(...to), length = start.distanceTo(end)
+      group.children.forEach((m, i) => routeIndices(m.geometry, indices[i], from, to))
       let previous = from[1]
       for (let d = -.45; d < length + .5; d += .21) {
         ray.ray.origin.lerpVectors(start, end, d / length)
@@ -75,4 +92,19 @@ test('the counterscarp clears the shoulders throughout the supported scale range
     }
   }
   assert.throws(() => starFortPlan({ outline: [town[0], town[2], town[1], town[3]] }), RangeError)
+})
+
+test('town blocks and service buildings retain their surveyed positions at distance', () => {
+  const options = { outline: town, town: true, wet: false, ravelins: true, seed: 33 }
+  const s = new Stonework(), { court, tips } = starFort(s, { ...options, detail: 'low' })
+  const distant = starFort(new Stonework(), { ...options, detail: 'far' })
+  assert.deepEqual(tips, town)
+  assert.deepEqual(court, distant.court)
+  for (const kind of ['barracks', 'magazine', 'arsenal', 'command', 'chapel']) {
+    assert.ok(court.plots.some(p => p.type === kind))
+  }
+  assert.equal(court.plots.filter(p => p.type === 'house').length, 56)
+  assert.ok(s.sets.has('canopy') && s.sets.has('scarp') && !s.sets.has('water'))
+  const plain = starFort(new Stonework(), { ...options, detail: 'far', town: false })
+  assert.ok(plain.court.plots.every(p => p.type !== 'house'))
 })

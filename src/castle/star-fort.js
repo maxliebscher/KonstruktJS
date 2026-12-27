@@ -90,11 +90,27 @@ function outworks(s, { counter, islands }, wet, full, far, random) {
   const way = offset(counter, 7), crest = offset(counter, 10), toe = offset(counter, 46)
   for (let i = 0; i < counter.length; i++) {
     const j = (i + 1) % counter.length, a = counter[i], b = counter[j], m = planeMap(a, b)
-    if (wet && full) reeds(s, m, random, i === 1)
-    s.panel('rubble', planeMap(b, a), 0, m.length, -4, 0, { foot: wet ? -2 : -4 })
-    strip(s, 'earth', a, b, way[j], way[i], 0, 0)
-    // Widen the covered way into a triangular assembly ground.
     const gate = i === 1, w = planeMap(way[i], way[j]), L = w.length
+    if (wet && full) reeds(s, m, random, gate)
+    s.panel('rubble', planeMap(b, a), 0, m.length, -4, 0, { foot: wet ? -2 : -4 })
+    const road = [a, b, way[j], way[i]].map(q => xyz(q, 0))
+    s.quad('track', road, [[0, 0], [m.length, 0], [m.length, 7], [0, 7]], null, [up])
+    if (full) {
+      const mid = m.length / 2
+      for (const [l, r] of gate ? [[0, mid - 3], [mid + 3, m.length]] : [[0, m.length]])
+        s.box('dressed', m, l, r, -.17, .11, -.38, .05)
+      for (let x = 1; x < m.length; x += 3 + random() * 5) {
+        if (gate && Math.abs(x - m.length / 2) < 6) continue
+        const d = random() < .64 ? -6.46 : -.63
+        for (let k = 0; k < 18; k++) {
+          const u = x + random() * 1.45, z = d + random() * .32
+          s.tri('leaf', [m(u, 0, z), m(u + .036, 0, z), m(u + random() * .13, .09 + random() * .26, z + .08)],
+            [[0, 0], [1, 0], [.5, 1]])
+        }
+      }
+    }
+    // Widen the covered way into a triangular assembly ground.
+
     const bay = !gate && L > 42 ? 6 : 0
     const edge = (u, depth) => point(w, u * L, -depth)
     const rim = [way[i], edge(.35, 0), edge(.5, bay), edge(.65, 0), way[j]]
@@ -161,6 +177,19 @@ function gatehouse(s, m, full, routes, span) {
     ] })
     for (const x of [1, 12]) s.box('stone', map, x, x + 1, -4, 6, -.35, 0)
     s.string('dressed', map, -.4, 14.4, 5.75, { project: .55 })
+    if (full) {
+      for (const x of [1.5, 12.5]) {
+        for (let y = .4; y < 5.35; y += .55)
+          s.box('dressed', map, x - .58, x + .58, y, y + .48, -.46, -.28)
+        s.box('dressed', map, x - .83, x + .83, 5.46, 5.76, -.58, -.27)
+      }
+      for (let i = 0; i < 17; i++) {
+        const a = i * Math.PI / 17, b = a + Math.PI / 17 - .008
+        const p = (t, r) => [7 + Math.cos(t) * r, 2.5 + Math.sin(t) * r]
+        const centre = i === 8
+        s.bar('dressed', map, p(a, 2.74), p(b, 2.74), centre ? .72 : .49, centre ? -.34 : -.18, -.01)
+      }
+    }
   }
   for (const x of [-7, 7]) {
     const side = x < 0 ? planeMap(p(x, 0), p(x, -2)) : planeMap(p(x, -2), p(x, 0))
@@ -169,7 +198,21 @@ function gatehouse(s, m, full, routes, span) {
   s.box('paving', m, u - 7, u + 7, 5.96, 6, -2, 0)
   const windows = [2, 5, 9, 12].map(x => ({ u: x, v: 7, h: 1.9, w: 1, back: 'glass', lights: 2, trim: true }))
   ridgedHouse(s, { quad: [p(-7, -2), p(7, -2), p(7, 5), p(-7, 5)], base: 6, eaves: 4, wall: 'plaster',
-    quoin: full, openings: { 0: windows, 2: windows } })
+    quoin: full, openings: { 0: windows, 2: windows },
+    chimneys: full ? [{ at: .13, mat: 'brick' }, { at: .87, mat: 'brick' }] : [] })
+  if (full) {
+    for (const o of windows) {
+      for (const sign of [-1, 1]) {
+        const x = o.u + sign * .82
+        s.box('door', front, x - .245, x + .245, 7, 8.9, -.11, .01)
+        for (const y of [7.28, 8.54]) s.box('iron', front, x - .21, x + .21, y, y + .06, -.135, -.11)
+      }
+    }
+    s.gablet('dressed', front, 7, 4.65, 5.98, 6.32, 1.37, .68)
+    s.box('brick', front, 6.5, 7.5, 5.94, 6.96, -.79, -.58)
+    s.box('iron', front, 6.85, 7.15, 6.22, 6.65, -.81, -.74)
+    s.string('dressed', front, -.18, 14.18, 9.55, { project: .36, height: .33 })
+  }
   s.box('timber', m, u - 2.35, u + 2.35, -.4, full ? -.12 : 0, -span, -2)
   if (full) {
     const deck = planeMap(p(0, -span), p(0, -2))
@@ -184,6 +227,13 @@ function gatehouse(s, m, full, routes, span) {
   for (const x of [-2.15, 2.15]) {
     for (let d = 9; d < span; d += 4) s.box('timber', m, u + x - .16, u + x + .16, -4, 1, -d - .16, -d + .16)
     s.box('timber', m, u + x - .1, u + x + .1, .9, 1.06, -span, -9)
+    if (full) {
+      const rail = planeMap(p(x, -span), p(x, -9))
+      for (let d = 9; d < span; d += 4) {
+        s.box('iron', m, u + x - .18, u + x + .18, .71, .82, -d - .18, -d + .18)
+        if (d + 4 < span) s.bar('timber', rail, [span - d - 4, .11], [span - d, .86], .12, -.065, .065)
+      }
+    }
     const chain = planeMap(p(x, -9), p(x, -2), { slope: 4.5 / 7 })
     s.box('iron', m, u + x - .16, u + x + .16, 4.25, 4.85, -2.12, -1.97)
     s.box('iron', chain, 0, 7, 0, .11, -.05, .05)

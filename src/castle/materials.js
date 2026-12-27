@@ -11,7 +11,7 @@ export function createCastleMaterials() {
     scarp: revetmentMaterial(),
     canopy: canopyMaterial(),
     leaf: new MeshStandardMaterial({ color: 0x667339, side: DoubleSide, roughness: 1 }),
-    grass: turf(),
+    grass: turf(), track: turf(true),
     water: w(T.plaster({ tone: [66, 103, 99], seed: 35 }), { stain: 0, moss: 0, patch: 0, roughness: .29, bump: .16 }),
     stone: w(ash, { color: 0xfff1da, stain: .46, moss: .5, patch: .4 }), rubble: w(rub, { stain: .35, moss: .7, patch: .2 }), dressed: w(dr, { color: 0xfff4e2, stain: .35, moss: .35, patch: .15 }),
     brick: w(T.brickwork(), { stain: .42, moss: .4, patch: .3 }), tiles: w(T.slates({ metres: 2.4, row: .16, width: [.16, .18], tones: [[158, 84, 58], [142, 72, 52], [170, 98, 68], [126, 68, 54]], moss: .35, seed: 33 }), { stain: 0, moss: .3, patch: .1 }),
@@ -32,10 +32,13 @@ function glass() {
   return m
 }
 
-function turf() {
+function turf(track = false) {
   const mat = new MeshStandardMaterial({ roughness: 1 })
+  mat.customProgramCacheKey = () => track ? 'fort-track' : 'fort-turf'
   mat.onBeforeCompile = shader => {
+    if (track) shader.vertexShader = 'varying float verge;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nverge=uv.y;')
     shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `
+      ${track ? 'varying float verge;' : ''}
       #include <common>
       ${T.NOISE}`).replace('#include <color_fragment>', `
       vec3 world=cameraPosition-(vec4(vViewPosition,0.)*viewMatrix).xyz;
@@ -43,6 +46,12 @@ function turf() {
       float shade=fb(p*.053), thatch=fb(p*1.6), blade=vn(p*vec2(36.,18.));
       vec3 sod=mix(vec3(.054,.103,.025),vec3(.255,.244,.079),smoothstep(.26,.79,shade));
       sod*=.5+.58*thatch+.44*blade;
+      ${track ? `
+        float edge=min(verge,7.-verge)+shade*.7+thatch*.56;
+        vec3 mud=mix(vec3(.135,.084,.047),vec3(.39,.293,.177),thatch*.63+shade*.37);
+        mud*=.64+.62*blade+.23*vn(p*9.);
+        mud*=.75+.25*smoothstep(.0,.44,abs(abs(verge-3.5)-.8));
+        sod=mix(sod,mud,smoothstep(.92,1.94,edge));` : ''}
       diffuseColor.rgb=sod;`)
   }
   return mat
