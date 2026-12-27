@@ -29,7 +29,7 @@ export function starFortPlan({ sides = 5, sideLength = 350, outline, defenceAngl
       ?? Math.atan(2 / (sides === 4 ? 8 : sides === 5 ? 7 : 6)) * 180 / Math.PI
     measures({ defenceAngle: angle }, 12, 21)
     const t = angle * Math.PI / 180, c = Math.cos(t), s = Math.sin(t)
-    const x = .3 * L * c, y = .3 * L * s, f = (L - x) * c - y * s
+    const x = .3 * L * c, y = .3 * L * s, f = (L - x) * c + y * s
     const u = L - f * c, d = f * s
     const p = (v, w) => point(map, v, w)
     const curtain = [p(u, d), p(L - u, d)]

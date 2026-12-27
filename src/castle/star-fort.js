@@ -1,0 +1,187 @@
+import { counts } from '../limits.js'
+import { offset, planeMap, roundMap } from './stonework.js'
+import { ridgedHouse, ring, stairs } from './parts.js'
+import { point, starFortPlan } from './star-plan.js'
+
+const up = [0, 1, 0]
+const xyz = ([x, z], h) => [x, h, z]
+const between = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t)
+
+// Join two mitred courses. The same corner is shared by both adjoining fronts.
+function strip(s, mat, a, b, c, d, low, high, normal = up, foot = -2) {
+  const P = [xyz(a, low), xyz(b, low), xyz(c, high), xyz(d, high)]
+  const L = Math.hypot(a[0] - b[0], a[1] - b[1])
+  const uv = normal === up ? P.map(([x, , z]) => [x, z]) : [[0, low], [L, low], [L, high], [0, high]]
+  const wear = P.map(([, y]) => [y - foot, 6 - y])
+  s.quad(mat, P, uv, wear, [normal])
+}
+
+function parapet(s, map, h, full, far) {
+  const L = map.length
+  s.box('earth', map, 0, L, h - .08, h + (far ? 1.8 : .85), 0, 3)
+  if (far) return
+  s.box('paving', map, 0, L, h - .03, h + .42, 3, 4.3)
+  const n = Math.max(1, Math.round(L / 13))
+  for (let k = 0; k <= n; k++) {
+    const a = k ? (k - .5) * L / n + .65 : 0, b = k < n ? (k + .5) * L / n - .65 : L
+    s.box('earth', map, a, b, h + .85, h + 1.78, 0, 3)
+    s.box('grass', map, a, b, h + 1.78, h + 1.93, 0, 3)
+    if (full) for (const u of [a, b - .22]) s.box('dressed', map, u, u + .22, h + .85, h + 1.8, -.04, 3.04)
+  }
+}
+
+function turret(s, c, full) {
+  const m = roundMap(c, 1.15, 0, 2 * Math.PI, { segment: full ? .32 : .65 })
+  const openings = Array.from({ length: 4 }, (_, i) => ({ u: (i + .5) * m.length / 4, w: .26, v: 8.3, h: .68 }))
+  s.extrude('dressed', m, 0, m.length, [[.95, 4.2], [-.15, 6.4], [-.15, 6.7], [1.15, 6.7]], { caps: false })
+  s.panel('dressed', m, 0, m.length, 6.7, 9.65, { openings })
+  s.extrude('slate', m, 0, m.length, [[-.21, 9.65], [-.21, 9.8], [.25, 10.55], [1.15, 11.1]], { caps: false })
+}
+
+function outworks(s, { counter, islands }, wet, full, far) {
+  s.cap(wet ? 'water' : 'earth', counter, wet ? -2 : -4)
+  const way = offset(counter, 7), crest = offset(counter, 10), toe = offset(counter, 46)
+  for (let i = 0; i < counter.length; i++) {
+    const j = (i + 1) % counter.length, a = counter[i], b = counter[j], m = planeMap(a, b)
+    s.panel('rubble', planeMap(b, a), 0, m.length, -4, 0, { foot: wet ? -2 : -4 })
+    strip(s, 'earth', a, b, way[j], way[i], 0, 0)
+    // Widen the covered way into a triangular assembly ground.
+    const gate = i === 1, w = planeMap(way[i], way[j]), L = w.length
+    const bay = !gate && L > 42 ? 6 : 0
+    const edge = (u, depth) => point(w, u * L, -depth)
+    const rim = [way[i], edge(.35, 0), edge(.5, bay), edge(.65, 0), way[j]]
+    if (bay) s.cap('earth', rim.slice(1, 4), 0)
+    const lip = [crest[i], edge(.35, 3), edge(.5, bay + 3), edge(.65, 3), crest[j]]
+    for (let k = 0; k < 4; k++) {
+      const t = [0, .35, .5, .65, 1], at = v => between(toe[i], toe[j], t[v])
+      strip(s, 'grass', rim[k], rim[k + 1], lip[k + 1], lip[k], 0, gate ? 0 : 1.6)
+      strip(s, 'grass', lip[k], lip[k + 1], at(k + 1), at(k), gate ? 0 : 1.6, -1)
+    }
+    if (!far && bay) for (const u of [.27, .73]) {
+      s.box('earth', w, L * u - 1, L * u + 1, -.1, 1.45, 0, 5)
+      s.box('grass', w, L * u - 1, L * u + 1, 1.45, 1.6, 0, 5)
+    }
+  }
+  for (const q of islands) {
+    s.cap('grass', q, 3)
+    for (let i = 0; i < 3; i++) {
+      const m = planeMap(q[i], q[(i + 1) % 3])
+      s.panel('stone', m, 0, m.length, -4, 3)
+      if (i < 2) parapet(s, m, 3, full, far)
+    }
+  }
+}
+
+function access(s, map, routes) {
+  const mid = map.length / 2
+  for (const sign of [-1, 1]) {
+    const u = mid + sign * Math.min(20, mid - 5)
+    const a = point(map, u, sign < 0 ? 48 : 25), b = point(map, u, 12)
+    if (sign < 0) {
+      const m = planeMap(a, b, { slope: 6 / 36 })
+      s.box('paving', m, 0, 36, -.22, 0, -2.5, 2.5)
+      for (const d of [-2.5, 2.5]) {
+        const p = point(m, 0, d), q = point(m, 36, d)
+        s.tri('rubble', [xyz(p, -.22), xyz(q, -.22), xyz(q, 5.8)], [[0, 0], [36, 0], [36, 6]], null, m.normal().map(v => d < 0 ? v : -v))
+      }
+    } else stairs(s, { a: [...a, 0], b: [...b, 6], width: 3 })
+    routes.push({ kind: sign < 0 ? 'ramp' : 'stairs', from: xyz(a, 0), to: xyz(b, 6) })
+  }
+}
+
+// The round-headed opening carries its intrados, jambs and floor through the
+// full thickness. The two half vaults meet at the centre of the passage.
+function gatehouse(s, m, full, routes) {
+  const u = m.length / 2, p = (x, d) => point(m, u + x, d)
+  const front = planeMap(p(-7, -2), p(7, -2)), rear = planeMap(p(7, 12), p(-7, 12))
+  for (const map of [front, rear]) {
+    s.panel('dressed', map, 0, 14, -4, 6, { openings: [
+      { u: 7, v: 0, w: 5, h: 5, head: 'round', back: null, depth: 7, trim: true, trimWidth: .45 }
+    ] })
+    for (const x of [1, 12]) s.box('stone', map, x, x + 1, -4, 6, -.35, 0)
+    s.string('dressed', map, -.4, 14.4, 5.75, { project: .55 })
+  }
+  for (const x of [-7, 7]) {
+    const side = x < 0 ? planeMap(p(x, 0), p(x, -2)) : planeMap(p(x, -2), p(x, 0))
+    s.panel('stone', side, 0, 2, -4, 6)
+  }
+  s.box('paving', m, u - 7, u + 7, 5.96, 6, -2, 0)
+  const windows = [2, 5, 9, 12].map(x => ({ u: x, v: 7, h: 1.9, w: 1, back: 'glass', lights: 2, trim: true }))
+  ridgedHouse(s, { quad: [p(-7, -2), p(7, -2), p(7, 5), p(-7, 5)], base: 6, eaves: 4, wall: 'plaster',
+    quoin: full, openings: { 0: windows, 2: windows } })
+  s.box('timber', m, u - 2.35, u + 2.35, -.4, 0, -35, -2)
+  for (const x of [-2.15, 2.15]) {
+    for (let d = 9; d < 35; d += 4) s.box('timber', m, u + x - .16, u + x + .16, -4, 1, -d - .16, -d + .16)
+    s.box('timber', m, u + x - .1, u + x + .1, .9, 1.06, -35, -9)
+    const chain = planeMap(p(x, -9), p(x, -2), { slope: 4.5 / 7 })
+    s.box('iron', chain, 0, 7, 0, .11, -.05, .05)
+  }
+  routes.push({ kind: 'gate', from: xyz(p(0, -42), 0), to: xyz(p(0, 18), 0) })
+}
+
+function quarters(s, m, full, far) {
+  for (const magazine of [false, true]) {
+    const x = m.length / 2 + (magazine ? 16 : -34), width = magazine ? 15 : 30
+    const p = (u, d) => point(m, x + u, 55 + d)
+    const openings = []
+    if (!far) for (let u = 1.5; u < width; u += 3) {
+      const door = Math.abs(u - width / 2) < 1.6
+      openings.push({ u, v: door ? 0 : magazine ? 2.4 : 1, w: door ? 1.55 : magazine ? .45 : 1,
+        h: door ? 2.6 : magazine ? .65 : 1.75, head: 'segment', trim: full, back: door ? 'door' : 'glass', bars: magazine ? 2 : 0 })
+      if (!magazine) openings.push({ u, v: 4.1, w: 1, h: 1.7, lights: 2, trim: full, back: 'glass' })
+    }
+    ridgedHouse(s, { quad: [p(0, 0), p(width, 0), p(width, 10), p(0, 10)], base: 0,
+      eaves: magazine ? 4 : 7, pitch: .6, wall: magazine ? 'stone' : 'plaster', roof: magazine ? 'slate' : 'tiles',
+      quoin: full, openings: { 0: openings, 2: openings } })
+  }
+}
+
+export function starFort(s, options = {}) {
+  const { seed = 1, detail = 'full', wet = true, orillons = false } = options
+  counts({ seed }, 0, Number.MAX_SAFE_INTEGER)
+  if (!['full', 'low', 'far'].includes(detail)) throw new RangeError('Choose full, low or far detail.')
+  const plan = starFortPlan(options), { trace, inner } = plan, routes = []
+  const full = detail === 'full', far = detail === 'far', foot = offset(trace, 1.65)
+  const shift = s.shift
+  let state = seed
+  outworks(s, plan, wet, full, far)
+  s.cap('earth', inner, 0)
+  for (let i = 0; i < trace.length; i++) {
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0
+    s.shift = shift + state / 4294967296 * 15
+    const j = (i + 1) % trace.length, a = trace[i], b = trace[j], m = planeMap(a, b)
+    const rear = planeMap(inner[j], inner[i]), mid = m.length / 2
+    const gate = i === 2, curtain = i % 5 === 2
+    strip(s, 'grass', a, b, inner[j], inner[i], 6, 6)
+    const scarp = (A, B, C, D) => strip(s, 'stone', A, B, C, D, -4, 6, m.normal(), wet ? -2 : -4)
+    if (gate) {
+      scarp(foot[i], point(m, mid - 7, -1.65), point(m, mid - 7, 0), a)
+      scarp(point(m, mid + 7, -1.65), foot[j], b, point(m, mid + 7, 0))
+      gatehouse(s, m, full, routes)
+      quarters(s, m, full, far)
+    } else scarp(foot[i], foot[j], b, a)
+    const openings = []
+    if (!gate && curtain && !far) {
+      for (let u = rear.length / 2 - 6; u <= rear.length / 2 + 6; u += 6)
+        openings.push({ u, v: 0, w: 4, h: 4.4, head: 'round', depth: 9, set: 9, back: 'brick', trim: full })
+    }
+    if (gate) {
+      s.panel('rubble', rear, 0, rear.length / 2 - 7, 0, 6)
+      s.panel('rubble', rear, rear.length / 2 + 7, rear.length, 0, 6)
+    } else s.panel('rubble', rear, 0, rear.length, 0, 6, { openings })
+    if (curtain && !far) access(s, m, routes)
+    for (const [l, r] of gate ? [[0, mid - 7], [mid + 7, m.length]] : [[0, m.length]]) {
+      const wall = planeMap(point(m, l, 0), point(m, r, 0))
+      if (!far) s.string('dressed', wall, 0, r - l, 5.7, { height: .35, project: .38 })
+      parapet(s, wall, 6, full, far)
+    }
+    if (!far && i % 5 === 0) turret(s, a, full)
+    if (orillons && (i % 5 === 1 || i % 5 === 4)) {
+      const round = roundMap(a, 5, 0, Math.PI * 2, { segment: full ? .6 : 1.5 })
+      s.panel('stone', round, 0, round.length, -4, 6.1)
+      s.cap('grass', ring(a, 5, full ? 53 : 21), 6.1)
+    }
+  }
+  s.shift = shift
+  return { ...plan, routes }
+}
