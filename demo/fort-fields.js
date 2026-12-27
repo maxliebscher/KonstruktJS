@@ -99,9 +99,9 @@ function roads(ctx, gate, span, plan) {
   return lanes
 }
 
-export function fields(gate, span, plan, materials) {
+export function fields(gate, span, plan, materials, canvas = document.createElement('canvas')) {
   const group = new THREE.Group(), random = rng(414)
-  const canvas = document.createElement('canvas'), ctx = canvas.getContext('2d', { willReadFrequently: true })
+  const ctx = canvas.getContext('2d')
   canvas.width = canvas.height = 3072
   ctx.translate(1536, 1536)
   ctx.fillStyle = '#81844c'

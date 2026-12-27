@@ -1,7 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { DoubleSide, MeshBasicMaterial, Raycaster, Vector3 } from 'three'
-import { Stonework, starFort, starFortPlan } from '../src/castle/index.js'
+import { fields } from '../demo/fort-fields.js'
+import { Stonework, offset, planeMap, starFort, starFortPlan } from '../src/castle/index.js'
 
 const town = [[-150, -260], [178, -244], [331, -20], [182, 232], [-106, 291], [-305, 61]]
 const delta = (a, b) => a.map((v, i) => v - b[i])
@@ -127,5 +128,31 @@ test('dense sites separate building footprints and connect wet sites to an inlet
     })
     for (const [i, { quad: a }] of court.plots.entries()) for (const { quad: b } of court.plots.slice(i + 1))
       assert.ok(separate(a, b) || separate(b, a), 'building footprints intersect')
+  }
+})
+
+test('the example keeps woodland and village outside the glacis on all three sites', () => {
+  // Exercise the survey and mesh assembly without rasterising the field map.
+  const ctx = new Proxy({}, { get: () => () => {} })
+  const canvas = { getContext: () => ctx }
+  const material = new MeshBasicMaterial(), materials = new Proxy({}, { get: () => material })
+  for (const site of [{}, { sides: 6, orillons: true, ravelins: true }, { outline: town, wet: false, ravelins: true }]) {
+    const plan = starFort(new Stonework(), { ...site, detail: 'far' })
+    const { curtain, ditch } = plan.fronts[0]
+    const terrain = fields(planeMap(...curtain), ditch, plan, materials, canvas)
+    const belt = Math.max(...offset(plan.counter, 46).map(([x, z]) => Math.hypot(x, z))) + 35
+    const trees = terrain.children.filter(m => m.isInstancedMesh)
+    assert.ok(trees.length && trees.every(m => m.count > 0))
+    for (const mesh of trees) {
+      const m = mesh.instanceMatrix.array
+      for (let i = 0; i < m.length; i += 16) assert.ok(Math.hypot(m[i + 12], m[i + 14]) > belt)
+    }
+    const village = terrain.children.find(m => m.isGroup && m.getObjectByName('tiles'))
+    assert.ok(village)
+    for (const mesh of village.children) {
+      const p = mesh.geometry.attributes.position
+      for (let i = 0; i < p.count; i++) assert.ok(Math.hypot(p.getX(i), p.getZ(i)) > belt)
+    }
+    assert.equal(!!terrain.getObjectByName('water'), site.wet !== false)
   }
 })
