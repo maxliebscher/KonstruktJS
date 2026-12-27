@@ -5,7 +5,7 @@ Open `/starFort.html` with `npm run dev`. Choose a regular pentagon, a hexagon w
 ```js
 import { Stonework, createCastleMaterials, reflectFortWater, starFort, starFortPlan } from 'konstruktjs/castle'
 
-const options = { sides: 6, sideLength: 350, seed: 7, orillons: true, ravelins: true }
+const options = { sides: 6, sideLength: 350, seed: 7, town: 'dense', orillons: true, ravelins: true }
 const plan = starFortPlan(options) // survey only, no mesh
 const s = new Stonework()
 const fort = starFort(s, options)
@@ -55,7 +55,7 @@ const town = starFortPlan({
 
 - `sides` defaults to 5. Use 4–24 fronts, each 180–800 m long. `outline` replaces the regular polygon with freely placed [x, z] salients. Closure is implicit or repeat the first point. Supply clockwise order with north at −z to keep the first side as the entrance. The builder reverses counterclockwise input before assigning angles and gate.
 - `defenceAngle` is the angle in degrees between exterior side and face, either one number or one per clockwise front, 12–21°. Omitting it uses the table above. Both faces on a front use the same angle.
-- Set `town: true` on `starFort` for 14 enclosed blocks of four plain houses. The example uses this on the irregular site. It defaults to false. The plot survey returned by `starFort` is separate from the exterior construction returned by `starFortPlan`.
+- Set `town: true` on `starFort` for 14 enclosed blocks of four plain houses. The default is false. All three examples use `town: 'dense'` to add housing along a grid aligned with the gate front, kitchen gardens and magazines in eligible bastions. The grid skips the central axis, court, service yards and a margin along the inner bank. The extension covers at most 21 by 21 lots around the centre. The plot survey returned by `starFort` is separate from the exterior construction returned by `starFortPlan`.
 - `wet` defaults to true. `orillons` and `ravelins` default to false. `seed` defaults to 1 and changes the planting, drain positions, house proportions and masonry registration while preserving the perimeter.
 - `detail` defaults to `'full'`. `'low'` retains the circulation layout and omits small fittings, individual planks and quoin courses. `'far'` simplifies parapets and omits access runs, casemates, traverses and sentry turrets. Use it for distant views.
 - `tips`, `trace`, `inner`, `counter` and `islands` give the plan outlines. Each front contributes five points to `trace` in order from salient through shoulder, curtain ends and opposite shoulder. Each entry in `fronts` gives the curtain endpoints, defence angle, exterior length and central ditch span.
@@ -71,15 +71,17 @@ The layout reserves 40 m inside the rampart and fits the core within a 125 m rad
 
 `routes` contains [x, y, z] endpoints for the open gate and, in full and low detail, one ramp and stair per curtain. The drawbridge is shown down. A ramp rises 6 m in 36 m. The stair has 32 risers. The mesh walk test samples past both landings at 21 cm intervals with a 22 cm step limit and 1.95 m of vertical clearance. These routes describe access lines, not a navigation mesh. Full-detail casemates have recessed doors. Low-detail casemates have closed backs. The guns are static props. The barracks, powder store and sentry boxes are exterior models.
 
-Full detail includes bevelled masonry beds, drain plants, reeds, palisades and wheel hardware. Low detail uses the same building plots, but simpler tree crowns and guns. Far skips the trees, guns and fittings. Custom material dictionaries need the new `canopy`, `leaf`, `track`, `scarp`, `grass` and `water` entries. The procedural colour and weathering shaders use Three.js WebGL material hooks.
+Full detail includes bevelled masonry beds with alternating corner stones, drain plants, reeds, palisades, wagons, woodpiles and stacks of shot. Individual joints within each course are shaded in the material. Low detail uses the same building plots, but simpler tree crowns and guns. Far skips the trees, guns and fittings. Custom material dictionaries need the new `canopy`, `leaf`, `track`, `scarp`, `grass` and `water` entries. The procedural colour and weathering shaders use Three.js WebGL material hooks.
 
-Water has a procedural fallback. For reflections call `reflectFortWater(group, fort)` once on a dedicated wet fort group after `toGroup`. It swaps the water mesh for a Three.js planar reflector, rendering an extra 768 × 512 view and using a shoreline mask from the plan to suggest depth. Ripples are static. Call `release?.()` before disposing the original geometry. A dry fort returns undefined. The fields, distant hedges, sky and depth-based contact shading belong to the example. It renders on selection or resize.
+Water has a procedural fallback. For reflections call `reflectFortWater(group, fort)` once on a dedicated wet fort group after `toGroup`. It swaps the water mesh for a Three.js planar reflector, rendering an extra 768 × 512 view and using a shoreline mask from the plan to suggest depth. Ripples are static. Call `release?.()` before disposing the original geometry. A dry fort returns undefined. On wet sites `fort.inlet` gives the endpoints of the counterscarp segment with the feeder opening at its midpoint. The example runs a stream from the west to that opening. The channel and its crossings are scenery, with no simulation or walk test.
+
+The example paints strip fields, meadows and the road network on a 3072² canvas. The village, orchards, instanced woodland, lighting, sky, cloud shadows and screen-space contact shading also belong to the example. This landscape fits the three demonstration sites. The outer road junctions, woodland clearings and farm plots are not a general terrain solver. It renders on selection or resize.
 
 Run `node --test tests/star-fort.test.js` and `node tools/measure-star-fort.mjs`. The latter times planning through Three.js group construction with materials already supplied and counts indexed triangles and one main-pass draw per material mesh. Texture baking, shader compilation, shadows and the example landscape are separate costs.
 
 ### Measured cost
 
-Wet hexagon, 350 m side, ravelins and orillons, seed 1. Measured on a Linux x64 cloud machine with an Intel Xeon Platinum 8573C, Node 24.22.3 and Three.js r185. Times are medians of 11 builds per level after one warm-up. The WebGL figures are from the isolated fort in the air camera without shadows or the optional reflector.
+Wet hexagon, 350 m side, dense town, ravelins and orillons, seed 1. Measured on a Linux x64 cloud machine with an Intel Xeon Platinum 8573C, Node 24.22.3 and Three.js r185. Times are medians of 11 builds per level after one warm-up. The WebGL figures are from the isolated fort in the air camera without shadows or the optional reflector.
 
 | Detail | Indexed triangles | Draw calls | Build |
 | --- | ---: | ---: | ---: |
