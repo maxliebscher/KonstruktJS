@@ -18,11 +18,17 @@ As with [castle walls](castle.md), dimensions are in metres. The plan and geomet
 
 ### Views from the visual review
 
+![Air view of a regular pentagon and the cleared belt](media/star-fort-air.webp)
+
 | Bridge at 1.7 m | Salient and wet ditch |
 | --- | --- |
 | ![Gate from the timber bridge](media/star-fort-gate.webp) | ![Masonry and sentry turret reflected in the ditch](media/star-fort-salient.webp) |
 | ![Parade ground and commandant’s house](media/star-fort-parade.webp) | ![Irregular town, dry moat and surrounding fields](media/star-fort-town.webp) |
 | Parade ground | Irregular town |
+| ![Battery and shot](media/star-fort-battery.webp) | ![Wet hexagon with ravelins](media/star-fort-hex.webp) |
+| Battery | Hexagon with ravelins |
+
+![Turf and wagon ramp at walking height](media/star-fort-rampart.webp)
 
 ## Setting out the fronts
 
@@ -85,8 +91,8 @@ Wet hexagon, 350 m side, dense town, ravelins and orillons, seed 1. Measured on 
 
 | Detail | Indexed triangles | Draw calls | Build |
 | --- | ---: | ---: | ---: |
-| Full | 366,406 | 21 | 928.5 ms |
-| Low | 68,844 | 20 | 119.7 ms |
-| Far | 5,326 | 17 | 14.8 ms |
+| Full | 671,642 | 21 | 1785.4 ms |
+| Low | 237,486 | 21 | 659.5 ms |
+| Far | 12,568 | 18 | 33.9 ms |
 
-Chromium with SwiftShader reported 1,909,700 submitted triangles and 69 calls for a complete 540 × 330 aerial frame of the full example. This includes the landscape, shadow map, reflection and contact pass. Repeated passes count the same geometry again. These measurements do not predict frame rate on a GPU. Build once and reuse the group.
+Chromium with SwiftShader reported 2,523,594 submitted triangles and 119 calls for a complete 540 × 330 aerial frame of the full example. This includes the landscape, shadow map, reflection and contact pass. Repeated passes count the same geometry again. These measurements do not predict frame rate on a GPU. Build once and reuse the group.
