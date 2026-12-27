@@ -18,9 +18,10 @@ export function canopyMaterial() {
       varying vec2 tint;`).replace('#include <color_fragment>', `
       vec2 p=crown.xz+vec2(.55,.91)*crown.y;
       float sprig=fb(p*3.1), leaves=vn(p*16.);
-      if(sprig+leaves*.29<.41)discard;
+      float cluster=fb(p*1.14);
+      if(cluster*.58+sprig*.45+leaves*.3<.45)discard;
       diffuseColor.rgb*=mix(vec3(.64,.82,.59),vec3(1.37,1.08,.88),tint.x)
-        *(.26+sprig*.93+leaves*.6)*(.39+.61*tint.y);`)
+        *(.14+cluster*.64+sprig*.72+leaves*.76)*(.39+.61*tint.y);`)
   }
   return mat
 }
@@ -38,17 +39,25 @@ export function tree(s, [x, z], random, full, size = 1) {
   const h = size * (6 + random() * 2.4), shade = random()
   const fork = [x, h * .42, z]
   branch(s, [x, 0, z], [x, h, z], .32 * size, .12)
-  const count = full ? 8 : 1
+  const count = full ? 13 : 1
   for (let k = 0; k < count; k++) {
-    const a = k * 2.4, r = k ? size * (1.3 + random()) : 0
-    const c = [x + Math.cos(a) * r, h + size * (k ? random() * 2 - 1.4 : 1.5), z + Math.sin(a) * r]
+    const a = k * 2.4, r = k ? size * (1.38 + random()*1.25) : 0
+    const c = [x + Math.cos(a) * r, h + size * (k ? random() * 3.65 - 2.2 : 1.5), z + Math.sin(a) * r]
     if (k) branch(s, fork, c, .13 * size, .042)
-    const radius = size * (full ? 1.5 + random() * .95 : 3.42)
-    const rows = [], n = full ? 7 : 6
+    const radius = size * (full ? 1.05 + random() * .9 : 3.42)
+    if (full) for (let t = 0; t < 16; t++) {
+      const az = t * 2.4, e = random() * 2 - 1
+      const w = radius * Math.sqrt(1 - e * e), u = .38 + random() * .46
+      const x = c[0] + w * Math.sin(az), y = c[1] + e * radius * 1.24, z = c[2] + w * Math.cos(az)
+      const dx = Math.cos(az) * u, dz = -Math.sin(az) * u
+      const P = [[x - dx, y, z - dz], [x, y + u, z], [x + dx, y, z + dz], [x, y - u, z]]
+      s.quad('canopy', P, [[0, 0], [1, 0], [1, 1], [0, 1]], P.map(() => [shade, .55 + e * .4]))
+    }
+    const rows = [], n = full ? 6 : 5
     for (let j = 0; j < 5; j++) {
       const row = [], phi = (j - 2) * Math.PI / 4
       for (let i = 0; i < n; i++) {
-        const angle = a + i * tau / n + j * .34, width = radius * Math.cos(phi) * (.8 + random() * .44)
+        const angle = a + i * tau / n + j * .34, width = radius * Math.cos(phi) * (.67 + random() * .65)
         row.push([c[0] + width * Math.cos(angle), c[1] + radius * 1.25 * Math.sin(phi), c[2] + width * Math.sin(angle)])
       }
       rows.push(row)

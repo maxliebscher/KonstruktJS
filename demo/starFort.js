@@ -5,7 +5,7 @@ import * as THREE from 'three'
 import { Stonework, starFort, offset, createCastleMaterials, planeMap } from 'konstruktjs/castle'
 
 const sites = [{}, { sides: 6, ravelins: true, orillons: true },
-  { outline: [[-150, -260], [178, -244], [331, -20], [182, 232], [-106, 291], [-305, 61]], wet: false, ravelins: true }]
+  { outline: [[-150, -260], [178, -244], [331, -20], [182, 232], [-106, 291], [-305, 61]], wet: false, ravelins: true, town: true }]
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(54, 1, .1, 3500)
 const renderer = new THREE.WebGLRenderer({ antialias: true })
 document.body.append(renderer.domElement)
@@ -21,13 +21,16 @@ let group, gate, span, parade, salient, view = 0
 
 function render() {
   const pos = (u, y, d) => gate(gate.length / 2 + u, y, d)
+  const n = Math.round(salient.length / 13), gun = (Math.floor(n / 2) + .5) * salient.length / n
   const [eye, target] = [
     [[158, 700, -465], [0, 0, 0]],
     [pos(-36, 3.5, -span - 15), pos(15, 4, 0)],
     [pos(0, 1.7, -25), pos(0, 2.6, 0)],
     [pos(-32, 7.7, 7), pos(-9, 3, 37)],
     [salient(12, 3, -13), salient(0, 5, 0)],
-    [parade(-25, 1.77, -26), parade(13, 6, 48)]
+    [parade(-25, 1.77, -26), parade(13, 6, 48)],
+    [parade(46, 1.74, -71), parade(102, 3.3, -69)],
+    [salient(gun - 3.5, 7.7, 9.2), salient(gun, 7.22, 4.25)]
   ][view]
   camera.zoom = 1
   scene.fog.density = view ? .0023 : .00021

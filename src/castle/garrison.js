@@ -46,6 +46,20 @@ function building(s, quad, type, random, full, far) {
   if (!far) for (const i of [0, 2]) {
     const side = planeMap(quad[i], quad[i + 1])
     s.string('dressed', side, -.12, L + .12, h - .35, { project: .24 })
+    if (home && full) {
+      for (const o of windows) if (o.back === 'door') {
+        s.box('stone', side, 0, o.u - o.w / 2, 0, .48, -.09, .05)
+        s.box('stone', side, o.u + o.w / 2, L, 0, .48, -.09, .05)
+      }
+      for (const o of windows) if (o.back === 'glass') {
+        s.box('dressed', side, o.u - .72, o.u + .72, o.v - .15, o.v, -.27, .02)
+        for (const k of [-1, 1]) {
+          const u = o.u + k * .87
+          s.box('door', side, u - .26, u + .26, o.v, o.v + o.h, -.1, .01)
+          for (const v of [o.v + .26, o.v + o.h - .26]) s.box('iron', side, u - .23, u + .23, v, v + .055, -.13, -.1)
+        }
+      }
+    }
     for (const o of windows) if (o.back === 'door' && full) {
       for (const y of [.5, 2.1]) s.box('iron', side, o.u - o.w * .48, o.u + o.w * .48, y, y + .09, .27, .33)
     }
@@ -74,6 +88,7 @@ function building(s, quad, type, random, full, far) {
 
 export function garrison(s, plan, options, full, far) {
   const { p, scale, depth, centre } = survey(plan), random = rng(options.seed ?? 1)
+  const plants = rng((options.seed ?? 1) ^ 113)
   const plots = []
   if (scale < .43) return { centre, plots, scale }
   const rect = (x, z, w, d) => [p(x, z), p(x + w, z), p(x + w, z + d), p(x, z + d)]
@@ -116,8 +131,34 @@ export function garrison(s, plan, options, full, far) {
     s.box('iron', m, -.03, .03, .14, 3.2, -.03, .03)
   }
   if (!far) for (const sign of [-1, 1]) {
-    for (let z = -40; z <= 40; z += 10) tree(s, p(sign * 38.5, z), random, full, Math.min(1.2, scale))
-    for (let x = -30; x <= 30; x += 10) if (x) tree(s, p(x, sign * 47.8), random, full, Math.min(1.1, scale))
+    for (let z = -40; z <= 40; z += 10) tree(s, p(sign * 38.5, z), plants, full, Math.min(1.2, scale))
+    for (let x = -30; x <= 30; x += 10) if (x) tree(s, p(x, sign * 47.8), plants, full, Math.min(1.1, scale))
+  }
+  if (options.town && scale >= .72) {
+    // Two pairs of narrow houses share the interior of each walled block.
+    const block = (x, z) => {
+      const a = 11 + random() * 4
+      s.cap('earth', rect(x, z, 27, 24), .018)
+      for (const d of [0, 16]) {
+        lot('house', x, z + d, a - .6, 8)
+        lot('house', x + a + .6, z + d, 26.4 - a, 8)
+      }
+      fence(p(x, z + 8), p(x, z + 16), true)
+      fence(p(x + 27, z + 8), p(x + 27, z + 16))
+      if (!far) tree(s, p(x + 18, z + 12), plants, false, .65)
+    }
+    for (const x of [-94, 67]) {
+      for (const z of [-62, -32, 8, 38]) if (x > 0 || z < 0) block(x, z)
+      street(x - 5, -68, 4, 136, .023)
+      street(x + 27, -68, 4, 136, .023)
+      for (const z of [-68, -38, -8, 2, 32, 62]) if (x > 0 || z !== 32) street(x, z, 27, 6, .03)
+    }
+    for (const z of [-104, 80]) {
+      for (const x of [-75, -36, 9, 48]) block(x, z)
+      street(-79, z - 5, 158, 5, .021)
+      street(-79, z + 24, 158, 5, .021)
+      for (const x of [-79, -40, 5, 44]) street(x, z, 4, 24, .021)
+    }
   }
   // Workshops and additional quarters line the service road, clear of the stairs.
   if (scale > .76) for (const { curtain } of plan.fronts) {
@@ -131,7 +172,7 @@ export function garrison(s, plan, options, full, far) {
       const type = sign === 1 ? 'barracks' : 'arsenal'
       building(s, quad, type, random, full, far)
       plots.push({ type, quad })
-      if (!far) for (let x = l + 3; x < r; x += 10) tree(s, at(x, 40), random, full, .79)
+      if (!far) for (let x = l + 3; x < r; x += 10) tree(s, at(x, 40), plants, full, .79)
     }
   }
   return { centre, plots, scale }

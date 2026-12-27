@@ -1,3 +1,4 @@
+import { battery } from './battery.js'
 import { garrison } from './garrison.js'
 import { revetment } from './revetment.js'
 import { rng } from './textures.js'
@@ -38,7 +39,8 @@ function parapet(s, map, h, full, far) {
     const a = k ? (k - .5) * L / n + .65 : 0, b = k < n ? (k + .5) * L / n - .65 : L
     s.box('earth', map, a, b, h + .85, h + 1.78, 0, 3)
     s.box('grass', map, a, b, h + 1.78, h + 1.93, 0, 3)
-    if (full) for (const u of [a, b - .22]) s.box('dressed', map, u, u + .22, h + .85, h + 1.8, -.04, 3.04)
+    if (full) for (const u of [a, b - .32]) s.box('brick', map, u, u + .32, h + .85, h + 1.81, -.07, 3.08)
+    if (k === Math.floor(n / 2) && L > 29 && h === 6) battery(s, map, (k + .5) * L / n, h, full)
   }
 }
 
@@ -123,6 +125,7 @@ function access(s, map, routes) {
       const m = planeMap(a, b, { slope: 6 / 36 })
       s.box('paving', m, 0, 36, -.22, 0, -2.5, 2.5)
       for (const d of [-2.5, 2.5]) {
+        s.box('dressed', m, 0, 36, -.23, .21, d - .15, d + .15)
         const p = point(m, 0, d), q = point(m, 36, d)
         s.tri('rubble', [xyz(p, -.22), xyz(q, -.22), xyz(q, 5.8)], [[0, 0], [36, 0], [36, 6]], null, m.normal().map(v => d < 0 ? v : -v))
       }
@@ -253,6 +256,12 @@ export function starFort(s, options = {}) {
       s.panel('rubble', rear, 0, rear.length / 2 - 7, 0, 6)
       s.panel('rubble', rear, rear.length / 2 + 7, rear.length, 0, 6)
     } else s.panel('rubble', rear, 0, rear.length, 0, 6, { openings })
+    if (full) for (const o of openings) {
+      s.panel('brick', rear, o.u - 2, o.u + 2, 0, 4.4, { d: 1.2, openings: [
+        { u: o.u, v: .02, h: 3.46, w: 2.65, head: 'round', back: 'door', trim: true }
+      ] })
+      for (const v of [.52, 2.1]) s.box('iron', rear, o.u - 1.27, o.u + 1.27, v, v + .1, 1.47, 1.54)
+    }
     if (curtain && !far) access(s, m, routes)
     const [tx, , tz] = m.tangent()
     const cut = k => ((inner[k][0] - trace[k][0]) * tx + (inner[k][1] - trace[k][1]) * tz) / 12
