@@ -76,6 +76,13 @@ function outworks(s, { counter, islands }, wet, full, far) {
       turf([xyz(rim[k], 0), xyz(rim[k + 1], 0), ridge(k + 1), ridge(k)])
       turf([ridge(k), ridge(k + 1), xyz(at(k + 1), -4), xyz(at(k), -4)])
     }
+    if (gate) {
+      const road = planeMap(a, b), u = road.length / 2
+      const p = (x, d) => point(road, u + x, -d)
+      for (const [start, end, h] of [[0, 10, 0], [10, 46, -4]]) {
+        strip(s, 'cobbles', p(-3, start), p(3, start), p(3, end), p(-3, end), .035, h + .035)
+      }
+    }
     if (!far && bay) for (const u of [.27, .73]) {
       s.box('earth', w, L * u - 1, L * u + 1, -.1, 1.45, 0, 5)
       s.box('grass', w, L * u - 1, L * u + 1, 1.45, 1.6, 0, 5)

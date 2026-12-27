@@ -1,5 +1,7 @@
+import { fields } from './fort-fields.js'
+import { daylight, contactPass } from './fort-light.js'
 import * as THREE from 'three'
-import { Stonework, starFort, createCastleMaterials, planeMap } from 'konstruktjs/castle'
+import { Stonework, starFort, offset, createCastleMaterials, planeMap } from 'konstruktjs/castle'
 
 const sites = [{}, { sides: 6, ravelins: true, orillons: true },
   { outline: [[-150, -260], [178, -244], [331, -20], [182, 232], [-106, 291], [-305, 61]], wet: false, ravelins: true }]
@@ -8,55 +10,66 @@ const renderer = new THREE.WebGLRenderer({ antialias: true })
 document.body.append(renderer.domElement)
 scene.background = new THREE.Color(0xcddde2)
 scene.fog = new THREE.FogExp2(0xcddde2, .00032)
-const sun = new THREE.DirectionalLight(0xffeed6, 2.4)
-sun.position.set(-350, 480, -330)
+const sun = daylight(scene), draw = contactPass(renderer, scene, camera)
 renderer.shadowMap.enabled = true
 renderer.shadowMap.type = THREE.PCFShadowMap
-sun.castShadow = true
-sun.shadow.mapSize.set(1536, 1536)
-sun.shadow.normalBias = .055
-scene.add(sun.target, sun, new THREE.HemisphereLight(0xdceeff, 0xf3dbbb, 1.65))
 const materials = createCastleMaterials()
-const ground = new THREE.Mesh(new THREE.PlaneGeometry(5000, 5000), new THREE.MeshStandardMaterial({ color: 0x929354 }))
-ground.rotation.x = -Math.PI / 2
-ground.position.y = -4.02
-scene.add(ground)
+let terrain, boundary
 const select = document.querySelector('select'), buttons = document.querySelectorAll('button')
 let group, gate, span, salient, view = 0
 
 function render() {
   const pos = (u, y, d) => gate(gate.length / 2 + u, y, d)
   const [eye, target] = [
-    [[135, 940, -460], [0, 0, 0]],
+    [[158, 700, -465], [0, 0, 0]],
     [pos(-36, 3.5, -span - 15), pos(15, 4, 0)],
     [pos(0, 1.7, -25), pos(0, 2.6, 0)],
     [pos(-32, 7.7, 7), pos(-9, 3, 37)],
     [salient(12, 3, -13), salient(0, 5, 0)]
   ][view]
-  const radius = view ? 85 : 480
+  camera.zoom = 1
+  scene.fog.density = view ? .0023 : .00021
+  const radius = view ? 80 : 490
   sun.target.position.set(...target)
-  sun.position.copy(sun.target.position).add(new THREE.Vector3(-420, 540, -280))
+  sun.position.copy(sun.target.position).add(new THREE.Vector3(-620, 300, -320))
   Object.assign(sun.shadow.camera, { left: -radius, right: radius, top: radius, bottom: -radius, far: 1450 })
   sun.shadow.camera.updateProjectionMatrix()
   camera.position.set(...eye)
   camera.lookAt(...target)
   camera.near = view ? .1 : 50
   camera.aspect = innerWidth / innerHeight
-  if (!view && camera.aspect < 1.15) camera.position.multiplyScalar(1.15 / camera.aspect)
+  if (!view) {
+    camera.updateProjectionMatrix()
+    camera.updateMatrixWorld()
+    let extent = 0
+    for (const [x, z] of boundary) {
+      const p = new THREE.Vector3(x, -4, z).project(camera)
+      extent = Math.max(extent, Math.abs(p.x), Math.abs(p.y))
+    }
+    camera.zoom = .88 / extent
+  }
   camera.updateProjectionMatrix()
   renderer.setSize(innerWidth, innerHeight)
-  renderer.render(scene, camera)
+  draw(innerWidth, innerHeight)
   buttons.forEach((b, i) => b.setAttribute('aria-pressed', i === view))
 }
 function build() {
   if (group) {
-    scene.remove(group)
+    scene.remove(group, terrain)
+    for (const mesh of terrain.children) {
+      mesh.dispose?.()
+      mesh.geometry.dispose()
+      mesh.material.dispose()
+    }
     group.children.forEach(m => m.geometry.dispose())
   }
   const s = new Stonework(), plan = starFort(s, sites[select.selectedIndex])
   salient = planeMap(plan.trace[0], plan.trace[1])
   span = plan.fronts[0].ditch
   gate = planeMap(...plan.fronts[0].curtain)
+  boundary = offset(plan.counter, 46)
+  terrain = fields(gate, span)
+  scene.add(terrain)
   group = s.toGroup(materials)
   scene.add(group)
   render()
