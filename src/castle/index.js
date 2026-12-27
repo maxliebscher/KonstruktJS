@@ -7,3 +7,4 @@ export { masonry, brickwork, slates, boards, lead, plaster, thatch, cobbles, too
 export { AshlarFacing, courseLevels, masonMarks } from './ashlar.js'
 export { starFortPlan } from './star-plan.js'
 export { starFort } from './star-fort.js'
+export { reflectFortWater } from './moat.js'

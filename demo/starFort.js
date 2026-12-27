@@ -1,8 +1,7 @@
-import { moat } from './fort-water.js'
 import { fields } from './fort-fields.js'
 import { daylight, contactPass } from './fort-light.js'
 import * as THREE from 'three'
-import { Stonework, starFort, offset, createCastleMaterials, planeMap } from 'konstruktjs/castle'
+import { Stonework, starFort, reflectFortWater, offset, createCastleMaterials, planeMap } from 'konstruktjs/castle'
 
 const sites = [{}, { sides: 6, ravelins: true, orillons: true },
   { outline: [[-150, -260], [178, -244], [331, -20], [182, 232], [-106, 291], [-305, 61]], wet: false, ravelins: true, town: true }]
@@ -80,7 +79,7 @@ function build() {
   terrain = fields(gate, span)
   scene.add(terrain)
   group = s.toGroup(materials)
-  releaseWater = moat(group, plan)
+  releaseWater = reflectFortWater(group, plan)
   scene.add(group)
   render()
 }

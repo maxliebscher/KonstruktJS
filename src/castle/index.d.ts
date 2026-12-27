@@ -161,3 +161,4 @@ export interface FortRoute {
 }
 export function starFortPlan(options?: StarFortOptions): StarFortPlan
 export function starFort(s: Stonework, options?: StarFortOptions): StarFortPlan & { routes: FortRoute[]; court: FortCourt }
+export function reflectFortWater(group: Group, plan: StarFortPlan): (() => void) | undefined

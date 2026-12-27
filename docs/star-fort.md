@@ -1,18 +1,20 @@
 # Bastioned forts
 
-Open `/starFort.html` with `npm run dev`. Choose a regular pentagon, a hexagon with ravelins or an irregular dry town enclosure. Air, Glacis, Eye level, Rampart and Salient are fixed cameras. Eye level is 1.7 m above the bridge. Rampart is 1.7 m above the terreplein.
+Open `/starFort.html` with `npm run dev`. Choose a regular pentagon, a hexagon with ravelins or an irregular dry town enclosure. Air, Glacis, Eye level, Rampart, Salient, Parade, Street, Battery and Covered way are fixed cameras. Eye level is 1.7 m above the bridge. Rampart is 1.7 m above the terreplein.
 
 ```js
-import { Stonework, createCastleMaterials, starFort, starFortPlan } from 'konstruktjs/castle'
+import { Stonework, createCastleMaterials, reflectFortWater, starFort, starFortPlan } from 'konstruktjs/castle'
 
 const options = { sides: 6, sideLength: 350, seed: 7, orillons: true, ravelins: true }
 const plan = starFortPlan(options) // survey only, no mesh
 const s = new Stonework()
-const { routes } = starFort(s, options)
-scene.add(s.toGroup(createCastleMaterials()))
+const fort = starFort(s, options)
+const group = s.toGroup(createCastleMaterials())
+scene.add(group)
+const release = reflectFortWater(group, fort) // optional WebGL reflection
 ```
 
-As with [castle walls](castle.md), dimensions are in metres. The plan and geometry work in Node. The procedural material factory needs a browser canvas. Reuse its result between sites. The fort is static. Changing detail means rebuilding, with no update loop.
+As with [castle walls](castle.md), dimensions are in metres. The plan and geometry work in Node. The optional reflection helper needs a browser canvas. Reuse the castle material dictionary between sites. Each wet site needs its own reflection helper. The fort is static. Changing detail means rebuilding, with no update loop.
 
 ## Setting out the fronts
 
@@ -45,13 +47,24 @@ const town = starFortPlan({
 
 - `sides` defaults to 5. Use 4–24 fronts, each 180–800 m long. `outline` replaces the regular polygon with freely placed [x, z] salients. Closure is implicit or repeat the first point. Supply clockwise order with north at −z to keep the first side as the entrance. The builder reverses counterclockwise input before assigning angles and gate.
 - `defenceAngle` is the angle in degrees between exterior side and face, either one number or one per clockwise front, 12–21°. Omitting it uses the table above. Both faces on a front use the same angle.
-- `wet` defaults to true. `orillons` and `ravelins` default to false. `seed` defaults to 1 and changes masonry texture registration while preserving the survey.
+- Set `town: true` on `starFort` for 14 enclosed blocks of four plain houses. The example uses this on the irregular site. It defaults to false. The plot survey returned by `starFort` is separate from the exterior construction returned by `starFortPlan`.
+- `wet` defaults to true. `orillons` and `ravelins` default to false. `seed` defaults to 1 and changes the planting, drain positions, house proportions and masonry registration while preserving the perimeter.
 - `detail` defaults to `'full'`. `'low'` retains the circulation layout and omits small fittings, individual planks and quoin courses. `'far'` simplifies parapets and omits access runs, casemates, traverses and sentry turrets. Use it for distant views.
 - `tips`, `trace`, `inner`, `counter` and `islands` give the plan outlines. Each front contributes five points to `trace` in order from salient through shoulder, curtain ends and opposite shoulder. Each entry in `fronts` gives the curtain endpoints, defence angle, exterior length and central ditch span.
 - Leave room for the earthworks and the court. Crossed traces and collapsed inner edges are rejected. Severe concavities, narrow necks and very acute corners can still crowd the outworks or buildings. Check these on the actual site. Keep surrounding terrain below the ditch bottom within the footprint.
 
+## The court
+
+The parade lies on the gate axis. Flanking barracks, the portico of the commandant’s house, the chapel and arsenal face the paved ground. The well stands to one side. The powder store has a separate brick enclosure. Service buildings follow curtains long enough to keep the access runs clear. `fort.court` reports the centre, scale and building footprints in perimeter order. Only buildings are listed in `plots`. The magazine wall, avenues, well and other fittings are separate.
+
+The layout reserves 40 m inside the rampart and fits the core within a 125 m radius at unit scale. Below 0.72 scale there is no space for town blocks. Below 0.43 the generator retains only compact gate-side quarters and returns an empty plot list. This fit assumes a usable central court. It cannot subdivide arbitrary concave town sites into streets automatically.
+
 ## Walking and rendering
 
-`routes` contains [x, y, z] endpoints for the open gate and, in full and low detail, one ramp and stair per curtain. The drawbridge is shown down. A ramp rises 6 m in 36 m. The stair has 32 risers. The mesh walk test samples past both landings at 21 cm intervals with a 22 cm step limit and 1.95 m of vertical clearance. These routes describe access lines, not a navigation mesh. The casemates have closed backs. The barracks, powder store and sentry boxes are exterior models.
+`routes` contains [x, y, z] endpoints for the open gate and, in full and low detail, one ramp and stair per curtain. The drawbridge is shown down. A ramp rises 6 m in 36 m. The stair has 32 risers. The mesh walk test samples past both landings at 21 cm intervals with a 22 cm step limit and 1.95 m of vertical clearance. These routes describe access lines, not a navigation mesh. Full-detail casemates have recessed doors. Low-detail casemates have closed backs. The guns are static props. The barracks, powder store and sentry boxes are exterior models.
+
+Full detail includes bevelled masonry beds, drain plants, reeds, palisades and wheel hardware. Low detail uses the same building plots, but simpler tree crowns and guns. Far skips the trees, guns and fittings. Custom material dictionaries need the new `canopy`, `leaf`, `track`, `scarp`, `grass` and `water` entries. The procedural colour and weathering shaders use Three.js WebGL material hooks.
+
+Water has a procedural fallback. For reflections call `reflectFortWater(group, fort)` once on a dedicated wet fort group after `toGroup`. It swaps the water mesh for a Three.js planar reflector, rendering an extra 768 × 512 view and using a shoreline mask from the plan to suggest depth. Ripples are static. Call `release?.()` before disposing the original geometry. A dry fort returns undefined. The fields, distant hedges, sky and depth-based contact shading belong to the example. It renders on selection or resize.
 
 Run `node --test tests/star-fort.test.js` and `node tools/measure-star-fort.mjs`. The latter times planning through Three.js group construction with materials already supplied and counts indexed triangles and one main-pass draw per material mesh. Texture baking, shader compilation, shadows and the example landscape are separate costs.

@@ -12,7 +12,7 @@ export function createCastleMaterials() {
     canopy: canopyMaterial(),
     leaf: new MeshStandardMaterial({ color: 0x667339, side: DoubleSide, roughness: 1 }),
     grass: turf(), track: turf(true),
-    water: w(T.plaster({ tone: [66, 103, 99], seed: 35 }), { stain: 0, moss: 0, patch: 0, roughness: .29, bump: .16 }),
+    water: ditchWater(),
     stone: w(ash, { color: 0xfff1da, stain: .46, moss: .5, patch: .4 }), rubble: w(rub, { stain: .35, moss: .7, patch: .2 }), dressed: w(dr, { color: 0xfff4e2, stain: .35, moss: .35, patch: .15 }),
     brick: w(T.brickwork(), { stain: .42, moss: .4, patch: .3 }), tiles: w(T.slates({ metres: 2.4, row: .16, width: [.16, .18], tones: [[158, 84, 58], [142, 72, 52], [170, 98, 68], [126, 68, 54]], moss: .35, seed: 33 }), { stain: 0, moss: .3, patch: .1 }),
     paving: w(T.masonry({ seed: 6, course: [.4, .6], block: [.45, .9], wobble: .12, tones: [[168, 150, 120], [152, 136, 110]] }), { stain: 0, moss: .5 }),
@@ -43,16 +43,33 @@ function turf(track = false) {
       ${T.NOISE}`).replace('#include <color_fragment>', `
       vec3 world=cameraPosition-(vec4(vViewPosition,0.)*viewMatrix).xyz;
       vec2 p=world.xz+world.y*.31;
-      float shade=fb(p*.053), thatch=fb(p*1.6), blade=vn(p*vec2(36.,18.));
+      float shade=.56*fb(p*.053)+.44*fb(p*.168+11.), thatch=fb(p*1.6);
+      vec2 grain=mat2(.825,.565,-.565,.825)*p*vec2(28.,24.);
+      float blade=mix(vn(mod(grain+thatch*3.,177.)),.5,smoothstep(.35,2.1,length(fwidth(grain))));
       vec3 sod=mix(vec3(.054,.103,.025),vec3(.255,.244,.079),smoothstep(.26,.79,shade));
       sod*=.5+.58*thatch+.44*blade;
       ${track ? `
         float edge=min(verge,7.-verge)+shade*.7+thatch*.56;
         vec3 mud=mix(vec3(.135,.084,.047),vec3(.39,.293,.177),thatch*.63+shade*.37);
-        mud*=.64+.62*blade+.23*vn(p*9.);
+        mud*=.61+.56*blade+.26*fb(p*6.+thatch);
         mud*=.75+.25*smoothstep(.0,.44,abs(abs(verge-3.5)-.8));
         sod=mix(sod,mud,smoothstep(.92,1.94,edge));` : ''}
       diffuseColor.rgb=sod;`)
+  }
+  return mat
+}
+
+// Non-reflecting fallback for scenes without a planar reflection pass.
+function ditchWater() {
+  const mat = new MeshStandardMaterial({ roughness: .35 })
+  mat.onBeforeCompile = shader => {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `
+      #include <common>
+      ${T.NOISE}`).replace('#include <color_fragment>', `
+      vec2 shore=(cameraPosition-(vec4(vViewPosition,0.)*viewMatrix).xyz).xz;
+      float wave=fb(shore*vec2(.5,2.5)+fb(shore*.47));
+      float fresnel=pow(1.-abs(dot(normalize(vViewPosition),normalize(vNormal))),3.);
+      diffuseColor.rgb=mix(vec3(.021,.071,.074),vec3(.265,.356,.385),fresnel)*(.6+wave*.88);`)
   }
   return mat
 }

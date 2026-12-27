@@ -299,11 +299,19 @@ export function starFort(s, options = {}) {
         if (gate && Math.abs(mid - u) < 9) continue
         s.box('dressed', m, u - .41, u + .41, 4.65, 5.19, -.74, -.12)
         s.box('void', m, u - .25, u + .25, 4.83, 5.14, -.755, -.74)
-        for (let k = 0; k < 18; k++) {
-          const x = u + random() * 1.4 - .7, y = 4.5 - Math.floor(random() * 7) * .5
-          const d = (y - 6) * .165 - .034
-          s.tri('leaf', [m(x, y, d), m(x + .13, y, d), m(x + random() * .32, y - .12 - .3 * random(), d - .19)],
-            [[0, 0], [1, 0], [.5, 1]])
+        for (let v = 0; v < 3; v++) {
+          const length = 6 + Math.floor(random() * 14)
+          let x = u - .25 + v * .25
+          const at = (u, y, d = 0) => m(u, y, (y - 6) * .165 - .039 - d)
+          for (let k = 0; k < length; k++) {
+            const y = 4.7 - .14 * k, next = x + random() * .14 - .07
+            const dir = k % 2 ? 1 : -1, w = .06 + random() * .14
+            s.quad('leaf', [at(x, y), at(x + .018, y), at(next + .018, y - .14), at(next, y - .14)],
+              [[0, 0], [1, 0], [1, 1], [0, 1]])
+            s.quad('leaf', [at(x, y), at(x + dir * w, y - .032, .04), at(x + dir * w, y - w, .107), at(x, y - w * .6, .05)],
+              [[0, 0], [1, 0], [1, 1], [0, 1]])
+            x = next
+          }
         }
       }
     }
