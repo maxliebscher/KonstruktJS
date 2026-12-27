@@ -18,7 +18,7 @@ export function fields(gate, span) {
       float along=dot(v,vec2(lane.w,-lane.z));
       float road=abs(dot(v,lane.zw)+sin(along*.018)*min(max(along,0.)*.095,19.));
       vec2 q=mat2(.96,-.28,.28,.96)*p;
-      q+=vec2(12.,17.)*fb(q*.007);
+      q+=vec2(28.,36.)*fb(q*.005);
       float row=floor(q.y/108.), width=70.+125.*h21(vec2(row,3.));
       vec2 st=vec2(q.x/width+row*.43,q.y/108.);
       float crop=h21(floor(st)+.41), broad=fb(q*.032), fine=fb(p*.41);
@@ -36,17 +36,17 @@ export function fields(gate, span) {
   soil.position.y = -4.05
   soil.receiveShadow = true
   group.add(soil)
-  const hedge = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0),
+  const hedge = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1),
     new THREE.MeshStandardMaterial({ roughness: 1, flatShading: true }), 12000)
   const shrub = new THREE.Object3D(), color = new THREE.Color()
   let count = 0
-  for (let j = -10; j <= 10; j++) for (let i = -290; i < 290; i++) {
+  for (let j = -7; j <= 7; j++) for (let i = -208; i < 208; i++) {
     const u = 4 * i, v = 108 * j - 8 + Math.sin(i * .063 + j) * 4
     const x = .96 * u - .28 * v, z = .28 * u + .96 * v
-    if (Math.hypot(x, z) < 420 || Math.abs((x - lane.x) * lane.z + (z - lane.y) * lane.w) < 28 || random() < .08) continue
-    const h = random() < .09 ? 4 + random() * 6 : 1 + random() * 1.8
+    if (Math.hypot(x, z) < 420 || Math.abs((x - lane.x) * lane.z + (z - lane.y) * lane.w) < 28 || random() < .055 || Math.sin(u*.017+j*7) > .67) continue
+    const h = random() < .09 ? 2.7 + random() * 3.8 : 1 + random() * 1.8
     shrub.position.set(x, -4 + h * .31, z)
-    shrub.scale.set(3.3 + random(), h, 1.4 + h * .28)
+    shrub.scale.set(4.5 + random(), h, 2.1 + h * .52)
     shrub.rotation.y = random() * .55 - .5
     shrub.updateMatrix()
     hedge.setMatrixAt(count, shrub.matrix)

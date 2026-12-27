@@ -1,3 +1,4 @@
+import { revetmentMaterial } from './revetment.js'
 import { DoubleSide, MeshStandardMaterial } from 'three'
 import * as T from './textures.js'
 
@@ -6,6 +7,8 @@ export function createCastleMaterials() {
   const w = T.weathered, ash = T.masonry({ seed: 1 }), rub = T.masonry({ seed: 2, course: [.13, .27], block: [.18, .5], wobble: .5, joint: .014, relief: .014, tones: [[176, 152, 114], [160, 136, 102], [188, 166, 128], [146, 128, 100]] })
   const dr = T.masonry({ seed: 4, course: [.3, .36], block: [.5, .9], wobble: .03, joint: .006, relief: .004, tones: [[206, 184, 146], [196, 172, 134]] }), rough = 1
   return {
+    scarp: revetmentMaterial(),
+    leaf: new MeshStandardMaterial({ color: 0x667339, side: DoubleSide, roughness: 1 }),
     grass: w(T.plaster({ tone: [111, 126, 67], seed: 54 }), { stain: 0, moss: .3, patch: .3 }),
     water: w(T.plaster({ tone: [66, 103, 99], seed: 35 }), { stain: 0, moss: 0, patch: 0, roughness: .29, bump: .16 }),
     stone: w(ash, { color: 0xfff1da, stain: .46, moss: .5, patch: .4 }), rubble: w(rub, { stain: .35, moss: .7, patch: .2 }), dressed: w(dr, { color: 0xfff4e2, stain: .35, moss: .35, patch: .15 }),
