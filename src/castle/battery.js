@@ -6,8 +6,9 @@ function turn(s, mat, at, profile, segments) {
     const a = profile[k - 1], b = profile[k]
     for (let i = 0; i < segments; i++) {
       const t = i / segments, u = (i + 1) / segments
-      s.quad(mat, [p(a, i), p(a, i + 1), p(b, i + 1), p(b, i)],
-        [[t, a[0]], [u, a[0]], [u, b[0]], [t, b[0]]])
+      const P = [p(a, i), p(a, i + 1), p(b, i + 1), p(b, i)]
+      const uv = mat === 'door' ? P.map(([x, y, z]) => [x + z, y]) : [[t, a[0]], [u, a[0]], [u, b[0]], [t, b[0]]]
+      s.quad(mat, P, uv)
     }
   }
 }
@@ -19,12 +20,17 @@ export function battery(s, m, x, h, full) {
     const u = sign * .43
     box('timber', u - .12, u + .12, .48, .98, 4.52, 7.24)
     box('timber', u - .12, u + .12, .98, 1.32, 4.56, 6.05)
+    if (full) for (const z of [4.92, 5.85, 6.78]) {
+      box('iron', u - .136, u + .136, .46, z < 6 ? 1.33 : 1, z, z + .083)
+      box('iron', u - .157, u + .157, .76, .84, z, z + .083)
+    }
     if (!full) box('iron', u - .18, u + .18, .14, .48, 4.72, 7)
     if (full) for (const d of [4.85, 6.85]) {
       box('iron', -.84, .84, .45, .59, d - .07, d + .07)
       const wheel = (a, y, z) => m(x + u * 1.68 + a, h + .52 + y, d + z)
       turn(s, 'door', wheel, [[-.1, 0], [-.1, .37], [.1, .37], [.1, 0]], 12)
-      turn(s, 'iron', wheel, [[-.1, .38], [.1, .38]], 12)
+      turn(s, 'iron', wheel, [[-.11, .33], [-.11, .38], [.11, .38], [.11, .33]], 12)
+      turn(s, 'iron', wheel, [[-.16, 0], [-.16, .131], [.16, .131], [.16, 0]], 8)
     }
   }
   box('iron', -.6, .6, 1.26, 1.43, 4.84, 5.02)

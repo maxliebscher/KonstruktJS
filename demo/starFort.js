@@ -17,7 +17,7 @@ renderer.shadowMap.type = THREE.PCFShadowMap
 const materials = createCastleMaterials()
 let terrain, boundary, releaseWater
 const select = document.querySelector('select'), buttons = document.querySelectorAll('button')
-let group, gate, span, parade, salient, view = 0
+let group, gate, span, covered, parade, salient, view = 0
 
 function render() {
   const pos = (u, y, d) => gate(gate.length / 2 + u, y, d)
@@ -30,7 +30,8 @@ function render() {
     [salient(12, 3, -13), salient(0, 5, 0)],
     [parade(-25, 1.77, -26), parade(13, 6, 48)],
     [parade(46, 1.74, -71), parade(102, 3.3, -69)],
-    [salient(gun - 3.5, 7.7, 9.2), salient(gun, 7.22, 4.25)]
+    [salient(gun - 3.5, 7.7, 9.2), salient(gun, 7.22, 4.25)],
+    [covered(5, 1.7, -3.4), covered(42, 1.6, -1.5)]
   ][view]
   camera.zoom = 1
   scene.fog.density = view ? .0023 : .00021
@@ -74,6 +75,7 @@ function build() {
   span = plan.fronts[0].ditch
   gate = planeMap(...plan.fronts[0].curtain)
   parade = planeMap(plan.court.centre, plan.fronts[0].curtain[1].map((v, i) => plan.court.centre[i] + v - plan.fronts[0].curtain[0][i]))
+  covered = planeMap(plan.counter[0], plan.counter[1])
   boundary = offset(plan.counter, 46)
   terrain = fields(gate, span)
   scene.add(terrain)

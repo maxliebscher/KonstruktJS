@@ -11,7 +11,7 @@ export function createCastleMaterials() {
     scarp: revetmentMaterial(),
     canopy: canopyMaterial(),
     leaf: new MeshStandardMaterial({ color: 0x667339, side: DoubleSide, roughness: 1 }),
-    grass: w(T.plaster({ tone: [111, 126, 67], seed: 54 }), { stain: 0, moss: .3, patch: .3 }),
+    grass: turf(),
     water: w(T.plaster({ tone: [66, 103, 99], seed: 35 }), { stain: 0, moss: 0, patch: 0, roughness: .29, bump: .16 }),
     stone: w(ash, { color: 0xfff1da, stain: .46, moss: .5, patch: .4 }), rubble: w(rub, { stain: .35, moss: .7, patch: .2 }), dressed: w(dr, { color: 0xfff4e2, stain: .35, moss: .35, patch: .15 }),
     brick: w(T.brickwork(), { stain: .42, moss: .4, patch: .3 }), tiles: w(T.slates({ metres: 2.4, row: .16, width: [.16, .18], tones: [[158, 84, 58], [142, 72, 52], [170, 98, 68], [126, 68, 54]], moss: .35, seed: 33 }), { stain: 0, moss: .3, patch: .1 }),
@@ -30,4 +30,20 @@ function glass() {
   }
   m.defines = { USE_UV: '' }
   return m
+}
+
+function turf() {
+  const mat = new MeshStandardMaterial({ roughness: 1 })
+  mat.onBeforeCompile = shader => {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `
+      #include <common>
+      ${T.NOISE}`).replace('#include <color_fragment>', `
+      vec3 world=cameraPosition-(vec4(vViewPosition,0.)*viewMatrix).xyz;
+      vec2 p=world.xz+world.y*.31;
+      float shade=fb(p*.053), thatch=fb(p*1.6), blade=vn(p*vec2(36.,18.));
+      vec3 sod=mix(vec3(.054,.103,.025),vec3(.255,.244,.079),smoothstep(.26,.79,shade));
+      sod*=.5+.58*thatch+.44*blade;
+      diffuseColor.rgb=sod;`)
+  }
+  return mat
 }

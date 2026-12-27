@@ -37,8 +37,8 @@ function parapet(s, map, h, full, far) {
   const n = Math.max(1, Math.round(L / 13))
   for (let k = 0; k <= n; k++) {
     const a = k ? (k - .5) * L / n + .65 : 0, b = k < n ? (k + .5) * L / n - .65 : L
-    s.box('earth', map, a, b, h + .85, h + 1.78, 0, 3)
-    s.box('grass', map, a, b, h + 1.78, h + 1.93, 0, 3)
+    s.extrude('earth', map, a, b, [[0, h + .85], [.24, h + 1.61], [2.77, h + 1.77], [3, h + .85]])
+    s.extrude('grass', map, a, b, [[.18, h + 1.59], [.29, h + 1.79], [2.73, h + 1.98], [2.84, h + 1.74]])
     if (full) for (const u of [a, b - .32]) s.box('brick', map, u, u + .32, h + .85, h + 1.81, -.07, 3.08)
     if (k === Math.floor(n / 2) && L > 29 && h === 6) battery(s, map, (k + .5) * L / n, h, full)
   }
@@ -70,6 +70,21 @@ function reeds(s, m, random, gate) {
   }
 }
 
+function palisade(s, a, b, random) {
+  const m = planeMap(a, b)
+  s.box('timber', m, 0, m.length, .72, .87, .27, .39)
+  for (let u = .18; u < m.length; u += .58 + random() * .1) {
+    const top = 1.7 + random() * .31, tip = m(u, top + .32, .16)
+    const ring = [[-.115, .04], [.115, .04], [.115, .28], [-.115, .28]]
+    for (let k = 0; k < 4; k++) {
+      const [x, d] = ring[k], [y, e] = ring[(k + 1) % 4]
+      const A = m(u + x, top, d), B = m(u + y, top, e)
+      s.quad('timber', [m(u + x, 0, d), A, B, m(u + y, 0, e)], [[u, 0], [u, top], [u + .22, top], [u + .22, 0]])
+      s.tri('timber', [A, tip, B], [[u, top], [u + .1, top + .32], [u + .22, top]])
+    }
+  }
+}
+
 function outworks(s, { counter, islands }, wet, full, far, random) {
   s.cap(wet ? 'water' : 'earth', counter, wet ? -2 : -4)
   const way = offset(counter, 7), crest = offset(counter, 10), toe = offset(counter, 46)
@@ -89,6 +104,7 @@ function outworks(s, { counter, islands }, wet, full, far, random) {
     if (gate) heights.fill(0)
     for (let k = 0; k < 4; k++) {
       const t = [0, .35, .5, .65, 1], at = v => between(toe[i], toe[j], t[v])
+      if (full && !gate) palisade(s, rim[k], rim[k + 1], random)
       const ridge = v => xyz(lip[v], heights[v])
       const turf = P => s.quad('grass', P, P.map(([x, , z]) => [x, z]), null, [up])
       turf([xyz(rim[k], 0), xyz(rim[k + 1], 0), ridge(k + 1), ridge(k)])
