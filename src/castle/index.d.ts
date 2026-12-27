@@ -147,6 +147,11 @@ export interface StarFortPlan {
   counter: number[][]
   islands: number[][][]
 }
+export interface FortCourt {
+  centre: number[]
+  scale: number
+  plots: { type: 'barracks' | 'chapel' | 'arsenal' | 'magazine' | 'command' | 'house'; quad: number[][] }[]
+}
 export interface FortRoute {
   kind: 'gate' | 'stairs' | 'ramp'
   /** World coordinates [x, y, z]. */
@@ -154,4 +159,4 @@ export interface FortRoute {
   to: number[]
 }
 export function starFortPlan(options?: StarFortOptions): StarFortPlan
-export function starFort(s: Stonework, options?: StarFortOptions): StarFortPlan & { routes: FortRoute[] }
+export function starFort(s: Stonework, options?: StarFortOptions): StarFortPlan & { routes: FortRoute[]; court: FortCourt }

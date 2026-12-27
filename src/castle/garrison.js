@@ -1,3 +1,4 @@
+import { tree } from './avenue.js'
 import { planeMap, roundMap } from './stonework.js'
 import { ridgedHouse, ring } from './parts.js'
 import { point } from './star-plan.js'
@@ -48,6 +49,15 @@ function building(s, quad, type, random, full, far) {
     for (const o of windows) if (o.back === 'door' && full) {
       for (const y of [.5, 2.1]) s.box('iron', side, o.u - o.w * .48, o.u + o.w * .48, y, y + .09, .27, .33)
     }
+  }
+  if (hall) {
+    const u = L / 2
+    for (const x of [-4, -2.2, 2.2, 4]) {
+      s.box('dressed', m, u + x - .24, u + x + .24, 0, h, -1.75, -1.24)
+      s.box('dressed', m, u + x - .38, u + x + .38, 0, .56, -1.88, -1.11)
+    }
+    s.box('dressed', m, u - 4.65, u + 4.65, h - .64, h, -2, 0)
+    s.gablet('plaster', m, u, 9.2, h, h + .14, 2.7, 2)
   }
   if (church) {
     const c = point(m, 3, planeMap(quad[0], quad[3]).length / 2)
@@ -104,6 +114,25 @@ export function garrison(s, plan, options, full, far) {
     for (const x of [-1.46, 1.46]) s.box('timber', m, x - .12, x + .12, .98, 3.2, -.12, .12)
     s.box('timber', m, -1.7, 1.7, 3.1, 3.36, -.16, .16)
     s.box('iron', m, -.03, .03, .14, 3.2, -.03, .03)
+  }
+  if (!far) for (const sign of [-1, 1]) {
+    for (let z = -40; z <= 40; z += 10) tree(s, p(sign * 38.5, z), random, full, Math.min(1.2, scale))
+    for (let x = -30; x <= 30; x += 10) if (x) tree(s, p(x, sign * 47.8), random, full, Math.min(1.1, scale))
+  }
+  // Workshops and additional quarters line the service road, clear of the stairs.
+  if (scale > .76) for (const { curtain } of plan.fronts) {
+    const m = planeMap(...curtain), u = m.length / 2
+    if (u < 48) continue
+    const at = (x, y) => point(m, u + x, y)
+    s.cap('cobbles', [at(-u, 42), at(u, 42), at(u, 48), at(-u, 48)], .017)
+    for (const sign of [-1, 1]) {
+      const l = sign < 0 ? 6 - u : 29, r = sign < 0 ? -29 : u - 6
+      const quad = [at(l, 25), at(r, 25), at(r, 37), at(l, 37)]
+      const type = sign === 1 ? 'barracks' : 'arsenal'
+      building(s, quad, type, random, full, far)
+      plots.push({ type, quad })
+      if (!far) for (let x = l + 3; x < r; x += 10) tree(s, at(x, 40), random, full, .79)
+    }
   }
   return { centre, plots, scale }
 }
