@@ -16,12 +16,13 @@ sun.castShadow = true
 sun.shadow.mapSize.set(1536, 1536)
 sun.shadow.normalBias = .055
 scene.add(sun.target, sun, new THREE.HemisphereLight(0xdceeff, 0xf3dbbb, 1.65))
+const materials = createCastleMaterials()
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(5000, 5000), new THREE.MeshStandardMaterial({ color: 0x929354 }))
 ground.rotation.x = -Math.PI / 2
 ground.position.y = -4.02
 scene.add(ground)
-const materials = createCastleMaterials(), select = document.querySelector('select'), buttons = document.querySelectorAll('button')
-let group, gate, span, view = 0
+const select = document.querySelector('select'), buttons = document.querySelectorAll('button')
+let group, gate, span, salient, view = 0
 
 function render() {
   const pos = (u, y, d) => gate(gate.length / 2 + u, y, d)
@@ -29,7 +30,8 @@ function render() {
     [[135, 940, -460], [0, 0, 0]],
     [pos(-36, 3.5, -span - 15), pos(15, 4, 0)],
     [pos(0, 1.7, -25), pos(0, 2.6, 0)],
-    [pos(-32, 7.7, 7), pos(-9, 3, 37)]
+    [pos(-32, 7.7, 7), pos(-9, 3, 37)],
+    [salient(12, 3, -13), salient(0, 5, 0)]
   ][view]
   const radius = view ? 85 : 480
   sun.target.position.set(...target)
@@ -52,6 +54,7 @@ function build() {
     group.children.forEach(m => m.geometry.dispose())
   }
   const s = new Stonework(), plan = starFort(s, sites[select.selectedIndex])
+  salient = planeMap(plan.trace[0], plan.trace[1])
   span = plan.fronts[0].ditch
   gate = planeMap(...plan.fronts[0].curtain)
   group = s.toGroup(materials)

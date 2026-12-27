@@ -16,6 +16,15 @@ function strip(s, mat, a, b, c, d, low, high, normal = up, foot = -2) {
   s.quad(mat, P, uv, wear, [normal])
 }
 
+// End sections follow the bisectors so the banquette cannot project beyond
+// the scarp at a narrow salient. The gate returns stay square.
+function mitred(map, left, right) {
+  const L = map.length
+  const wall = (u, y, d = 0) => map(u + d * (left + (right - left) * u / L), y, d)
+  Object.defineProperty(wall, 'length', { value: L })
+  return Object.assign(wall, { normal: map.normal, tangent: map.tangent, du: Infinity })
+}
+
 function parapet(s, map, h, full, far) {
   const L = map.length
   s.box('earth', map, 0, L, h - .08, h + (far ? 1.8 : .85), 0, 3)
@@ -35,6 +44,12 @@ function turret(s, c, full) {
   const openings = Array.from({ length: 4 }, (_, i) => ({ u: (i + .5) * m.length / 4, w: .26, v: 8.3, h: .68 }))
   s.extrude('dressed', m, 0, m.length, [[.95, 4.2], [-.15, 6.4], [-.15, 6.7], [1.15, 6.7]], { caps: false })
   s.panel('dressed', m, 0, m.length, 6.7, 9.65, { openings })
+  if (full) {
+    for (const y of [6.8, 8.15, 9.5]) s.string('dressed', m, 0, m.length, y, { project: .12, height: .14 })
+    const finial = roundMap(c, .09, 0, Math.PI * 2, { segment: .08 })
+    s.panel('iron', finial, 0, finial.length, 10.95, 11.6)
+    s.cap('iron', ring(c, .09, 8), 11.6)
+  }
   s.extrude('slate', m, 0, m.length, [[-.21, 9.65], [-.21, 9.8], [.25, 10.55], [1.15, 11.1]], { caps: false })
 }
 
@@ -202,10 +217,12 @@ export function starFort(s, options = {}) {
       s.panel('rubble', rear, rear.length / 2 + 7, rear.length, 0, 6)
     } else s.panel('rubble', rear, 0, rear.length, 0, 6, { openings })
     if (curtain && !far) access(s, m, routes)
+    const [tx, , tz] = m.tangent()
+    const cut = k => ((inner[k][0] - trace[k][0]) * tx + (inner[k][1] - trace[k][1]) * tz) / 12
     for (const [l, r] of gate ? [[0, mid - 7], [mid + 7, m.length]] : [[0, m.length]]) {
       const wall = planeMap(point(m, l, 0), point(m, r, 0))
       if (!far) s.string('dressed', wall, 0, r - l, 5.7, { height: .35, project: .38 })
-      parapet(s, wall, 6, full, far)
+      parapet(s, mitred(wall, l === 0 ? cut(i) : 0, r === m.length ? cut(j) : 0), 6, full, far)
     }
     if (!far && i % 5 === 0) turret(s, a, full)
     if (orillons && (i % 5 === 1 || i % 5 === 4)) {

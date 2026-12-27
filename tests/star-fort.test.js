@@ -60,3 +60,19 @@ test('walk from the covered way through the gate and climb every ramp and stair'
     }
   }
 })
+
+test('the counterscarp clears the shoulders throughout the supported scale range', () => {
+  for (const sides of [4, 5, 6, 24]) for (const sideLength of [180, 350, 800]) {
+    const { trace, counter } = starFortPlan({ sides, sideLength, ravelins: true })
+    for (let i = 0; i < sides; i++) {
+      const [x, z] = trace[5 * i + 1]
+      for (let j = 0; j < counter.length; j++) {
+        const a = counter[j], [dx, dz] = delta(counter[(j + 1) % counter.length], a)
+        const u = ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz)
+        const t = Math.max(0, Math.min(1, u))
+        assert.ok(Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t) > 15)
+      }
+    }
+  }
+  assert.throws(() => starFortPlan({ outline: [town[0], town[2], town[1], town[3]] }), RangeError)
+})
