@@ -1,3 +1,4 @@
+import { feeder } from './fort-stream.js'
 import { woodland, village } from './fort-country.js'
 import * as THREE from 'three'
 import { NOISE, rng } from '../src/castle/textures.js'
@@ -109,6 +110,11 @@ export function fields(gate, span, plan, materials) {
   stroke(ctx, verge, 22, '#89935466')
   const orchard = village(ctx, group, materials)
   const lanes = roads(ctx, gate, span, plan)
+  if (plan.inlet) {
+    const channel = feeder(plan, curve, lanes, group, materials)
+    stroke(ctx, channel, 42, '#70813d96')
+    lanes.push(channel)
+  }
   woodland(ctx, lanes, group, orchard)
   const map = new THREE.CanvasTexture(canvas)
   map.colorSpace = THREE.SRGBColorSpace

@@ -85,14 +85,30 @@ function palisade(s, a, b, random) {
   }
 }
 
-function outworks(s, { counter, islands }, wet, full, far, random) {
+function outworks(s, plan, wet, full, far, random) {
+  const { counter, islands } = plan
+  if (wet) {
+    const score = ([x, z]) => x + z * .45
+    let best = Infinity
+    for (let i = 3; i < counter.length; i++) {
+      const a = counter[i], b = counter[(i + 1) % counter.length]
+      const cost = score(a) + score(b)
+      if (cost < best) {
+        best = cost
+        plan.inlet = [a, b]
+      }
+    }
+  }
   s.cap(wet ? 'water' : 'earth', counter, wet ? -2 : -4)
   const way = offset(counter, 7), crest = offset(counter, 10), toe = offset(counter, 46)
   for (let i = 0; i < counter.length; i++) {
     const j = (i + 1) % counter.length, a = counter[i], b = counter[j], m = planeMap(a, b)
     const gate = i === 1, w = planeMap(way[i], way[j]), L = w.length
     if (wet && full) reeds(s, m, random, gate)
-    s.panel('rubble', planeMap(b, a), 0, m.length, -4, 0, { foot: wet ? -2 : -4 })
+    const openings = plan.inlet?.[0] === a ? [
+      { u: m.length / 2, w: 4.2, v: -2.65, h: 2.39, head: 'segment', rise: 1.16, depth: 8, trim: true }
+    ] : []
+    s.panel('rubble', planeMap(b, a), 0, m.length, -4, 0, { foot: wet ? -2 : -4, openings })
     const road = [a, b, way[j], way[i]].map(q => xyz(q, 0))
     s.quad('track', road, [[0, 0], [m.length, 0], [m.length, 7], [0, 7]], null, [up])
     if (full) {
@@ -124,7 +140,15 @@ function outworks(s, { counter, islands }, wet, full, far, random) {
       const ridge = v => xyz(lip[v], heights[v])
       const turf = P => s.quad('grass', P, P.map(([x, , z]) => [x, z]), null, [up])
       turf([xyz(rim[k], 0), xyz(rim[k + 1], 0), ridge(k + 1), ridge(k)])
-      turf([ridge(k), ridge(k + 1), xyz(at(k + 1), -4), xyz(at(k), -4)])
+      const slope = (v, t) => {
+        const height = heights[v], grade = gate ? t : t * (2 - t)
+        return xyz(between(lip[v], at(v), t), height - (height + 4) * grade)
+      }
+      const steps = far ? 1 : 6
+      for (let l = 0; l < steps; l++) {
+        const a = l / steps, b = (l + 1) / steps
+        turf([slope(k, a), slope(k + 1, a), slope(k + 1, b), slope(k, b)])
+      }
     }
     if (gate) {
       const road = planeMap(a, b), u = road.length / 2
@@ -268,6 +292,8 @@ export function starFort(s, options = {}) {
   let state = seed
   outworks(s, plan, wet, full, far, rng(seed))
   s.cap('grass', inner, 0)
+  const verge = offset(trace, -4.5), road = offset(trace, -9.1)
+  const bank = offset(trace, -20).map((q, i) => [2, 3].includes(i % 5) ? inner[i] : q)
   const court = garrison(s, plan, options, full, far)
   for (let i = 0; i < trace.length; i++) {
     state = (Math.imul(state, 1664525) + 1013904223) >>> 0
@@ -276,6 +302,11 @@ export function starFort(s, options = {}) {
     const rear = planeMap(inner[j], inner[i]), mid = m.length / 2
     const gate = i === 2, curtain = i % 5 === 2
     strip(s, 'grass', a, b, inner[j], inner[i], 6, 6)
+    if (!far) {
+      const path = [verge[i], verge[j], road[j], road[i]].map(p => xyz(p, 6.023))
+      s.quad('track', path, [[0, 0], [m.length, 0], [m.length, 7], [0, 7]], null, [up])
+    }
+    if (!curtain) strip(s, 'grass', inner[i], inner[j], bank[j], bank[i], 5.99, 0)
     const scarp = (A, B, C, D) => revetment(s, m, A, B, C, D, wet ? -2 : -6, full)
     if (full) {
       // Alternate headers and stretchers on the actual batter at each arris.

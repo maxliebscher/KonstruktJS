@@ -19,8 +19,8 @@ function bathymetry({ trace, counter, islands }, bounds) {
     ctx.closePath()
   }
   ctx.strokeStyle = '#000'
-  ctx.globalAlpha = .15
-  for (let d = 14; d > 0; d--) {
+  ctx.globalAlpha = .079
+  for (let d = 29; d > 0; d--) {
     ctx.lineWidth = d
     ctx.stroke()
   }
@@ -69,9 +69,9 @@ export function reflectFortWater(group, plan) {
         float waves=fb(q*vec2(1.7,8.)+large*.56);
         vec2 slope=vec2(large-.5,waves-.5);
         float deep=texture2D(depthBand,(site-bounds.xy)/bounds.z).r;
-        vec3 body=mix(vec3(.115,.131,.062),vec3(.017,.077,.081),deep);
-        body*=.65+.65*fb(p*.16)+.25*large;
-        float f=.065+.64*pow(1.-clamp(eye.y+.16*slope.y,0.,1.),3.);
+        vec3 body=mix(vec3(.142,.139,.068),vec3(.016,.054,.047),deep);
+        body*=.42+.63*fb(p*.045)+.47*fb(p*.16)+.24*large;
+        float f=.045+.77*pow(1.-clamp(eye.y+.16*slope.y,0.,1.),3.);
         vec2 uv=projected.xy/projected.w+slope*vec2(.012,.036)*min(1.,26./dist)*deep;
         vec3 mirror=texture2D(tDiffuse,clamp(uv,.002,.998)).rgb;
         mirror=min(mirror,vec3(.56,.64,.68));
