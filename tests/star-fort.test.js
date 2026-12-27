@@ -57,7 +57,7 @@ function routeIndices(g, indices, from, to) {
 test('walk from the covered way through the gate and climb every ramp and stair', () => {
   const material = new MeshBasicMaterial({ side: DoubleSide })
   for (const options of [{}, { sides: 6, orillons: true, ravelins: true, detail: 'low' }, { outline: town, wet: false, town: true, ravelins: true }]) {
-    const s = new Stonework(), { routes } = starFort(s, options)
+    const s = new Stonework(), { routes } = starFort(s, { ...options, town: 'dense' })
     const group = s.toGroup(new Proxy({}, { get: () => material }))
     const indices = group.children.map(m => m.geometry.index.array)
     const ray = new Raycaster(new Vector3(), new Vector3(0, -1, 0), 0, 2.2)
@@ -107,4 +107,25 @@ test('town blocks and service buildings retain their surveyed positions at dista
   assert.ok(s.sets.has('canopy') && s.sets.has('scarp') && !s.sets.has('water'))
   const plain = starFort(new Stonework(), { ...options, detail: 'far', town: false })
   assert.ok(plain.court.plots.every(p => p.type !== 'house'))
+})
+
+test('dense sites separate building footprints and connect wet sites to an inlet', () => {
+  for (const site of [{}, { sides: 6, orillons: true, ravelins: true }, { outline: town, wet: false, ravelins: true }]) {
+    const options = { ...site, town: 'dense', detail: 'far' }
+    const { court, inlet, counter } = starFort(new Stonework(), options)
+    assert.equal(!!inlet, site.wet !== false)
+    if (inlet) {
+      const i = counter.indexOf(inlet[0])
+      assert.ok(i >= 3)
+      assert.equal(inlet[1], counter[(i + 1) % counter.length])
+    }
+    assert.ok(court.plots.filter(p => p.type === 'house').length > 56)
+    assert.ok(court.plots.filter(p => p.type === 'magazine').length > 1)
+    const separate = (a, b) => a.some(([x, z], i) => {
+      const [u, v] = a[(i + 1) % 4]
+      return b.every(([r, s]) => (r - x) * (v - z) - (s - z) * (u - x) >= 0)
+    })
+    for (const [i, { quad: a }] of court.plots.entries()) for (const { quad: b } of court.plots.slice(i + 1))
+      assert.ok(separate(a, b) || separate(b, a), 'building footprints intersect')
+  }
 })

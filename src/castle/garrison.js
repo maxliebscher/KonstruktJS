@@ -1,3 +1,4 @@
+import { wagon, woodpile } from './stores.js'
 import { districts, garden } from './districts.js'
 import { tree } from './avenue.js'
 import { planeMap, roundMap } from './stonework.js'
@@ -119,6 +120,10 @@ export function garrison(s, plan, options, full, far) {
   lot('command', -20, 52, 40, 13)
   lot('chapel', 12, -64, 24, 12)
   lot('arsenal', -37, -65, 26, 13)
+  if (full && scale > .76) {
+    wagon(s, planeMap(p(-22, -71), p(-21, -71)), 0, 0, .026)
+    wagon(s, planeMap(p(-27, 35), p(-26, 35)), 0, 0, .07)
+  }
   const yard = rect(-89, 15, 23, 36)
   for (let i = 0; i < 4; i++) fence(yard[i], yard[(i + 1) % 4], i === 1)
   lot('magazine', -83, 22, 11, 22)
@@ -176,6 +181,10 @@ export function garrison(s, plan, options, full, far) {
       const type = sign === 1 ? 'barracks' : 'arsenal'
       building(s, quad, type, random, full, far)
       plots.push({ type, quad })
+      if (full && sign < 0) {
+        wagon(s, m, u + (l + r) / 2, 45, .017)
+        woodpile(s, m, u + l + 1, 21)
+      }
       if (!far) for (let x = l + 3; x < r; x += 10) tree(s, at(x, 40), plants, full, .79)
     }
   }

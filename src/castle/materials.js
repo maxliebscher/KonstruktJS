@@ -40,20 +40,37 @@ function turf(track = false) {
     shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `
       ${track ? 'varying float verge;' : ''}
       #include <common>
-      ${T.NOISE}`).replace('#include <color_fragment>', `
+      float turfHash(vec2 p){
+        uvec2 v=uvec2(ivec2(p));
+        uint h=(v.x*1597334677u)^(v.y*3812015801u);
+        h=(h^(h>>16u))*2246822519u;
+        return float(h^(h>>13u))/4294967296.;
+      }
+      float turfNoise(vec2 p){
+        vec2 i=floor(p), f=fract(p);
+        f=f*f*(3.-2.*f);
+        return mix(mix(turfHash(i),turfHash(i+vec2(1,0)),f.x),
+                   mix(turfHash(i+vec2(0,1)),turfHash(i+1.),f.x),f.y);
+      }
+      float fb(vec2 p){
+        mat2 r=mat2(1.61,1.34,-1.34,1.61);
+        return .48*turfNoise(p)+.31*turfNoise(r*p)+.21*turfNoise(r*r*p);
+      }`).replace('#include <color_fragment>', `
       vec3 world=cameraPosition-(vec4(vViewPosition,0.)*viewMatrix).xyz;
       vec2 p=world.xz+world.y*.31;
-      float shade=.56*fb(p*.053)+.44*fb(p*.168+11.), thatch=fb(p*1.6);
-      vec2 grain=mat2(.825,.565,-.565,.825)*p*vec2(28.,24.);
-      float blade=mix(vn(mod(grain+thatch*3.,177.)),.5,smoothstep(.35,2.1,length(fwidth(grain))));
+      float shade=.56*fb(p*.053)+.44*fb(p*.168+11.), thatch=fb(p*2.7);
+      vec2 grain=mat2(.825,.565,-.565,.825)*p;
+      float detail=1.-smoothstep(.009,.17,length(fwidth(p)));
+      float fleck=turfNoise(grain*vec2(84.,18.)+thatch*4.)+.7*turfNoise(p*vec2(13.,72.)+shade*3.);
+      float blade=mix(.5,fleck*.59,detail);
       vec3 sod=mix(vec3(.054,.103,.025),vec3(.255,.244,.079),smoothstep(.26,.79,shade));
-      sod*=.5+.58*thatch+.44*blade;
+      sod*=.28+.58*thatch+.8*blade;
       ${track ? `
         float edge=min(verge,7.-verge)+shade*.7+thatch*.56;
         vec3 mud=mix(vec3(.135,.084,.047),vec3(.39,.293,.177),thatch*.63+shade*.37);
         mud*=.61+.56*blade+.26*fb(p*6.+thatch);
         mud*=.75+.25*smoothstep(.0,.44,abs(abs(verge-3.5)-.8));
-        sod=mix(sod,mud,smoothstep(.92,1.94,edge));` : ''}
+        sod=mix(sod,mud,smoothstep(1.05,2.1,edge));` : ''}
       diffuseColor.rgb=sod;`)
   }
   return mat

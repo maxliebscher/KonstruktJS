@@ -372,7 +372,7 @@ const tileRoof = new TileRoof({ detail: 'low' })
 tileRoof.plane([[0, 0, 0], [4, 0, 0], [4, 3, -3], [0, 3, -3]], { kind: 'diamond', palette: roofPalettes.slate, skip: (along, up) => up > tileKinds.diamond.gauge * 4, size: .65, cut: true })
 tileRoof.ridge([0, 3, -3], [4, 3, -3], { mortar: null }).turned([[2, 0], [0, 3]], { centre: [8, 0, 0], sides: 8, ribs: true })
 import { reflectFortWater, starFort, starFortPlan, Stonework, brokenCrown, createCastleMaterials, curtainWall, halfTower, polygonTower, ring, roundMap, townWall } from 'konstruktjs/castle'
-const fort = starFort(new Stonework(), { outline: starFortPlan({ sides: 6 }).tips, detail: 'low', wet: true, orillons: true })
+const fort = starFort(new Stonework(), { outline: starFortPlan({ sides: 6 }).tips, detail: 'low', wet: true, orillons: true, town: 'dense' })
 const gateHeight: number = fort.routes[0].from[1]
 const paradeScale: number = fort.court.scale
 const reflect: (g: import('three').Group, p: typeof fort) => (() => void) | undefined = reflectFortWater

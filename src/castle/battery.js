@@ -1,5 +1,5 @@
 // Turn a section around a local axis. The first coordinate is axial travel.
-function turn(s, mat, at, profile, segments) {
+export function turn(s, mat, at, profile, segments) {
   const tau = 2 * Math.PI
   const p = ([d, r], i) => at(d, Math.cos(tau * i / segments) * r, Math.sin(tau * i / segments) * r)
   for (let k = 1; k < profile.length; k++) {
@@ -34,6 +34,13 @@ export function battery(s, m, x, h, full) {
     }
   }
   box('iron', -.6, .6, 1.26, 1.43, 4.84, 5.02)
+  if (full) {
+    box('timber', .97, 1.63, .14, .23, 6, 6.66)
+    for (let k = 0; k < 3; k++) for (let i = 0; i < 3 - k; i++) for (let j = 0; j < 3 - k; j++) {
+      const sphere = (d, u, v) => m(x + 1.1 + (i + k / 2) * .2 + u, h + .33 + k * .141 + v, 6.13 + (j + k / 2) * .2 + d)
+      turn(s, 'iron', sphere, [[-.1, 0], [-.07, .07], [0, .1], [.07, .07], [.1, 0]], 7)
+    }
+  }
   const barrel = (d, u, y) => m(x + u, h + 1.41 + y + (5 - d) * .035, d)
   const profile = full ? [[1.82, .13], [1.32, .13], [1.32, .23], [1.42, .25], [1.68, .2],
     [3.64, .24], [3.65, .28], [3.76, .28], [3.78, .24], [5.36, .29], [5.38, .32], [5.48, .32],

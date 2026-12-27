@@ -311,6 +311,14 @@ export function starFort(s, options = {}) {
         if (d < 7 || curtain && (d < 10 || Math.abs(d - 20) < 6 || gate && Math.abs(d - mid / 2) < 6)) continue
         tree(s, point(rear, t, 1.65), plants, false, .82 + plants() * .28, 6)
       }
+      if (full) for (let d = 2; d < rear.length - 2; d += 1.2 + plants() * 4) {
+        if (curtain && Math.abs(d - rear.length / 2) < 25) continue
+        for (let k = 0; k < 15; k++) {
+          const u = d + plants() * 1.65, v = 2.31 + plants() * .66
+          s.tri('leaf', [rear(u, 6, v), rear(u + .036, 6, v), rear(u + plants() * .24, 6.05 + plants() * .21, v + .067)],
+            [[0, 0], [1, 0], [0, 1]])
+        }
+      }
       s.quad('track', path, [[0, 0], [m.length, 0], [m.length, 7], [0, 7]], null, [up])
     }
     if (!curtain) strip(s, 'grass', inner[i], inner[j], bank[j], bank[i], 5.99, 0)

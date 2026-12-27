@@ -9,7 +9,7 @@ for (const detail of ['full', 'low', 'far']) {
   let triangles, calls
   for (let i = 0; i < 12; i++) {
     const start = performance.now(), s = new Stonework()
-    starFort(s, { sides: 6, orillons: true, ravelins: true, detail })
+    starFort(s, { sides: 6, orillons: true, ravelins: true, town: 'dense', detail })
     const group = s.toGroup(materials)
     if (i) times.push(performance.now() - start)
     triangles = 0
