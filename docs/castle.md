@@ -4,6 +4,8 @@
 
 Run `npm run dev` and open `/castle.html`.
 
+For a complete bastioned enclosure with outworks, see [Bastioned forts](star-fort.md) and open `/starFort.html`.
+
 ```js
 import { Stonework, polygonTower, curtainWall, rubbleHeap, createCastleMaterials } from 'konstruktjs/castle'
 

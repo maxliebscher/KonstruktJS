@@ -21,6 +21,7 @@
   <a href="docs/facade.md">Facade ornament</a> ·
   <a href="docs/roof.md">Tiled roofs</a> ·
   <a href="docs/castle.md">Castle walls</a> ·
+  <a href="docs/star-fort.md">Bastioned forts</a> ·
   <a href="docs/site.md">Building sites</a> ·
   <a href="docs/site.md#historic-timber-scaffolding">Timber scaffolding</a> ·
   <a href="docs/classical.md">Classical orders</a> ·
