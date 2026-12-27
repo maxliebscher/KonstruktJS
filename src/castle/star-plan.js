@@ -7,6 +7,18 @@ export const point = (map, u, d) => {
   return [x, z]
 }
 
+function checkOutline(q) {
+  const turn = ([x, z], [a, b], [c, d]) => (a - x) * (d - z) - (b - z) * (c - x)
+  for (let i = 0; i < q.length; i++) {
+    const a = q[i], b = q[(i + 1) % q.length]
+    for (let j = i + 2; j < q.length; j++) {
+      const c = q[j], d = q[(j + 1) % q.length]
+      if (turn(a, b, c) * turn(a, b, d) < 0 && turn(c, d, a) * turn(c, d, b) < 0)
+        throw new RangeError('The site is too tight or has crossing fronts.')
+    }
+  }
+}
+
 // Project each shoulder onto the opposite line of defence.
 export function starFortPlan({ sides = 5, sideLength = 350, outline, defenceAngle, ravelins = false } = {}) {
   let tips
@@ -21,10 +33,12 @@ export function starFortPlan({ sides = 5, sideLength = 350, outline, defenceAngl
     tips = ring([0, 0], sideLength / (2 * Math.sin(Math.PI / sides)), sides, -Math.PI / 2 - Math.PI / sides)
   }
   counts({ sides }, 4, 24)
+  if (Array.isArray(defenceAngle) && defenceAngle.length !== sides) throw new RangeError('Give one angle per front.')
+  checkOutline(tips)
   const trace = [], counter = [], islands = [], outer = offset(tips, 23)
   const fronts = tips.map((a, i) => {
     const j = (i + 1) % sides, map = planeMap(a, tips[j]), L = map.length
-    measures({ length: L }, 180, 800)
+    measures({ length: L }, 180 - 1e-8, 800 + 1e-8)
     const angle = (Array.isArray(defenceAngle) ? defenceAngle[i] : defenceAngle)
       ?? Math.atan(2 / (sides === 4 ? 8 : sides === 5 ? 7 : 6)) * 180 / Math.PI
     measures({ defenceAngle: angle }, 12, 21)
@@ -51,5 +65,6 @@ export function starFortPlan({ sides = 5, sideLength = 350, outline, defenceAngl
     if ((inner[j][0] - inner[i][0]) * x + (inner[j][1] - inner[i][1]) * z < 5)
       throw new RangeError('Leave room for the rampart behind each face.')
   }
+  for (const q of [trace, inner, counter]) checkOutline(q)
   return { tips, fronts, trace, inner, counter, islands }
 }
