@@ -43,3 +43,18 @@ test('single stones, voussoirs, marks', () => {
   assert.throws(() => cut.lay(map, { v: [0, 1], signs: ['x'] }), RangeError); assert.throws(() => cut.lay(map, { v: [1, 0] }), RangeError)
 })
 test('tooled stone is a tile', () => { const t = tooled({ size: 64 }); assert.ok(t.map && t.normalMap) })
+
+test('front index shares the full vertices and excludes bevels, backs and returns', () => {
+  const wall = new AshlarFacing(), map = planeMap([0, 0], [3, 0])
+  wall.block(map, 0, .6, 0, .3, { solid: true })
+  const first = wall.frontIndex()
+  const block = wall.geometry().index.array
+  assert.deepEqual(first, block.slice(0, 6))
+  wall.polygon(map, [[1, 0], [1.5, 0], [1, .3]])
+  assert.equal(first.length, 6)
+  const indices = wall.frontIndex()
+  assert.equal(indices.length, 9)
+  const g = wall.geometry()
+  assert.ok(indices.every(i => i < g.attributes.position.count))
+  assert.deepEqual(indices.slice(6), g.index.array.slice(block.length, block.length + 3))
+})

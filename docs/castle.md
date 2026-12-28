@@ -90,3 +90,4 @@ scene.add(new THREE.Mesh(f.geometry(), stone))
 - `marks` is the share of stones that carry a sign, `signs` picks from `masonMarks`.
 - `tooled` draws the face of one stone: slanting strokes of a chisel and small pits, no joints. The geometry carries `wear`, so `weathered(tooled())` stains it like the other walls.
 - A flat block has 10 triangles, a square metre about five blocks. Curved blocks are divided every 28 cm.
+- For distant walls, `frontIndex()` returns only the outward faces, two triangles for a flat block. Share the attributes of `geometry()`, set this index on a second geometry and keep a plain wall behind it.

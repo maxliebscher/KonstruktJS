@@ -44,6 +44,7 @@ function headCurve(o, q) {
 export class AshlarFacing {
   constructor() {
     this.p = new Store(Float32Array); this.nr = new Store(Int8Array); this.t = new Store(Float32Array); this.c = new Store(Uint8Array); this.w = new Store(Float32Array); this.i = new Store(Uint32Array)
+    this.fronts = new Store(Uint32Array)
     this.count = 0; this.r = random(1)
   }
 
@@ -167,7 +168,9 @@ export class AshlarFacing {
       const strip = (row, out) => { for (let i = 0; i + 1 < row.length; i++) { this._face(row[i][0], row[i + 1][0], row[i + 1][1], out); this._face(row[i][0], row[i + 1][1], row[i][1], out) } }
       const at = t => u0 + g + (u1 - u0 - 2 * g) * t, wide = t => u0 + (u1 - u0) * t
       const row = f => Array.from({ length: n + 1 }, (_, i) => f(i / n))
+      const start = this.i.n
       strip(row(t => [V(at(t), v0 + g, z, N(at(t))), V(at(t), v1 - g, z, N(at(t)))]), N(mu))
+      if (from === 1) this._front(start)
       for (const [v, y, up] of [[v0, v0 + g, -1], [v1, v1 - g, 1]]) { const M = u => { const q = N(u); return [q[0], up, q[2]] }; strip(row(t => [V(wide(t), v, deep, M(wide(t)), .86), V(at(t), y, z, M(at(t)))]), [0, up, 0].map((c, i) => c + N(mu)[i])) }
       for (const [u, x, sg] of [[u0, u0 + g, -1], [u1, u1 - g, 1]]) { const t = map.tangent(u), q = N(u), M = [q[0] + t[0] * sg, 0, q[2] + t[2] * sg]; strip([[V(u, v0, deep, M, .86), V(x, v0 + g, z, M)], [V(u, v1, deep, M, .86), V(x, v1 - g, z, M)]], M) }
       return deep
@@ -188,7 +191,9 @@ export class AshlarFacing {
     if (Math.abs(area) < .006) return
     const q = area > 0 ? outline : [...outline].reverse(), g = Math.min(k.bevel, Math.sqrt(Math.abs(area)) * .12), rim = offset(q, -e), face = offset(q, -e - g), [u0, v0] = q[0], N = map.normal(q.reduce((s, p) => s + p[0] / q.length, 0)), T = map.tangent(u0)
     const V = ([u, v], d, n, shade = 1) => this._vertex(map(u, v, d), n, k.su + k.turn * (u - u0), k.sv + v - v0, Array.isArray(k.tone) ? k.tone.map(c => c * shade) : k.tone * shade)
+    const start = this.i.n
     const f = face.map(p => V(p, k.d, map.normal(p[0]))); for (const [a, b, c] of triangulate(face)) this._face(f[a], f[b], f[c], N)
+    this._front(start)
     for (let i = 0; i < q.length; i++) {
       const j = (i + 1) % q.length, dx = rim[j][0] - rim[i][0], dy = rim[j][1] - rim[i][1], l = Math.hypot(dx, dy) || 1, out = [T[0] * dy / l, -dx / l, T[2] * dy / l], M = N.map((x, m) => x + out[m])
       const a = V(rim[i], k.d + g, M, .86), b = V(rim[j], k.d + g, M, .86), c = V(face[j], k.d, M), d = V(face[i], k.d, M); this._face(a, b, c, M); this._face(a, c, d, M)
@@ -205,6 +210,15 @@ export class AshlarFacing {
       for (const [from, to, tone] of [[0, .003 * up, .45], [-.003 * up, 0, 1.12]]) { const q = [[a, from], [b, from], [b, to], [a, to]].map(([p, w]) => this._vertex(map(p[0] + n[0] * w, p[1] + n[1] * w, d), N, 0, 0, tone)); this._face(q[0], q[1], q[2], N); this._face(q[0], q[2], q[3], N) }
     }
   }
+
+  _front(start) {
+    for (let i = start; i < this.i.n; i++) this.fronts.push(this.i.a[i])
+  }
+
+  /** Snapshot of outward faces only. For a distant wall with a continuous backing,
+   * share the attributes of geometry() and setIndex(new BufferAttribute(wall.frontIndex(), 1)).
+   */
+  frontIndex() { return this.fronts.done() }
 
   /** Position, normal, uv in metres (each stone starts elsewhere), vertex colour around .78 and `wear` as in `Stonework`. */
   geometry() {

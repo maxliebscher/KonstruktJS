@@ -64,6 +64,7 @@ export interface AshlarOptions {
 }
 export interface AshlarStone { d?: number; back?: number; bevel?: number; joint?: number; tone?: number | number[]; proud?: [number, number] }
 export class AshlarFacing {
+  frontIndex(): Uint32Array
   readonly count: number
   lay(map: FacingMap & { du?: number }, options: AshlarOptions): number
   block(map: FacingMap & { du?: number }, u0: number, u1: number, v0: number, v1: number, options?: AshlarStone & { solid?: boolean }): void
