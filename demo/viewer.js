@@ -190,6 +190,12 @@ export async function makeViewer(canvas,onRender) {
       current.plan.driveway?new V(1,.97,.76).normalize():
       current.plan.basin?new V(.57,current.plan.basin.drain?1.42:current.plan.basin.source==='wall'?.47:.79,1).normalize():
       current.plan.greenhouse?new V(current.plan.greenhouse.door?.end==='end'?1.1:-1.1,.55,1).normalize():
+      current.plan.quay?new V(-.42,.47,1).normalize():
+      current.plan.landingStage?new V(.86,.46,1).normalize():
+      current.plan.weir?new V(.5,.48,1).normalize():
+      current.plan.fishWeir?new V(.157,.605,-1).normalize():
+      current.plan.ruinBridge?new V(-.33,.27,1).normalize():
+      current.plan.shipMill?new V(-1,.56,.92).normalize():
       current.plan.waterMill?new V(.72,.3,1).normalize():
       current.plan.timberBridge?new V(-.61,.39,1).normalize():
       new V(side*Math.sin(angle),elevation,Math.cos(angle)).normalize()
@@ -276,7 +282,7 @@ export async function makeViewer(canvas,onRender) {
     invalidate(true)
   }
   function build(next,refit=false) {
-    const heightAt=terrain(next.slope,next.kind,next.points)
+    const heightAt=terrain(next.slope,next.kind,next.points,next.options)
     const start=performance.now()
     const fresh=buildStructure(next.kind,next.points,modelOptions(next),heightAt)
     buildMs=performance.now()-start

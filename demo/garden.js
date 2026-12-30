@@ -293,7 +293,7 @@ function plantGarden(group,cx,cz,w,d,heightAt,recipe,plan,shore) {
     return half+Math.max(along,across)-copingWidth
   }):((x,z)=>alongPath(centreline,x,z))
   const sample=()=>[cx+(rand()-.5)*(w-.055),cz+(rand()-.5)*(d-.055)]
-  const lowBorder=!!plan.stonePath||!!plan.vault||!!plan.bond||!!plan.labyrinth||!!plan.gazebo||!!plan.plaza||!!plan.shelter||!!plan.playFrame||!!plan.radialSteps||!!plan.greenhouse||!!plan.waterMill||!!plan.timberBridge||!!plan.basin||!!plan.roundabout||!!plan.driveway||!!plan.junction||!!plan.culvert||!!plan.drain||!!plan.road||!!plan.arch||['shoreRamp','rotunda','wattle','hurdle','deadHedge','livingWillow','fascine','steppingLogs','ropeRail','boulders','dryStone','polygonal','gabion','hedge','pool','poolCoping','bench','lounge','ladder','climbingNet','sandbox','balanceBeam','slide','table','raisedBed','planter','yardFence','rainBarrel','compostBin','courtWall','arcade','vineyardWall','gardenPortal','balustrade','estateFence','terraceRail','wireTrellis','bedEdge'].includes(kind)
+  const lowBorder=!!plan.stonePath||!!plan.vault||!!plan.bond||!!plan.labyrinth||!!plan.gazebo||!!plan.plaza||!!plan.shelter||!!plan.playFrame||!!plan.radialSteps||!!plan.greenhouse||!!plan.waterMill||!!plan.shipMill||!!plan.quay||!!plan.landingStage||!!plan.weir||!!plan.fishWeir||!!plan.ruinBridge||!!plan.timberBridge||!!plan.basin||!!plan.roundabout||!!plan.driveway||!!plan.junction||!!plan.culvert||!!plan.drain||!!plan.road||!!plan.arch||['shoreRamp','rotunda','wattle','hurdle','deadHedge','livingWillow','fascine','steppingLogs','ropeRail','boulders','dryStone','polygonal','gabion','hedge','pool','poolCoping','bench','lounge','ladder','climbingNet','sandbox','balanceBeam','slide','table','raisedBed','planter','yardFence','rainBarrel','compostBin','courtWall','arcade','vineyardWall','gardenPortal','balustrade','estateFence','terraceRail','wireTrellis','bedEdge'].includes(kind)
   const patches=[]
   if(kind==='pergola'&&points.length===2&&points[0].z===0)for(const p of plan.parts.filter(p=>p.art==='pfosten'))patches.push([p.x,p.z+Math.sign(p.z)*.46])
   for(let i=0;i<65 && patches.length<15;i++) {
@@ -520,7 +520,9 @@ export function garden(build,recipe,heightAt,green,studio=false) {
   const d=Math.max(bounds.max.z-bounds.min.z+(small?1.49:2.06),small?2.1:3.5)
   const groundCorners=[-1,1].flatMap(i=>[-1,1].map(j=>heightAt(centre.x+i*w/2,centre.z+j*d/2)))
   const stream=plan.timberBridge?bridgeGround(recipe.points,recipe.slope):null
-  const river=plan.waterMill?{soil:heightAt,water:()=>plan.waterMill.waterY,clear:(x,z)=>heightAt(x,z)<plan.waterMill.waterY+.18}:null
+  const works=plan.waterMill??plan.shipMill??plan.quay??plan.landingStage??plan.weir??plan.fishWeir??plan.ruinBridge
+  const river=works?{soil:heightAt,water:(x,z,t=0)=>works.waterY+t*.32,clear:(x,z)=>heightAt(x,z)<works.waterY+.18}:null
+  if(plan.shipMill)river.opening=channels=>channels?(channels[1].value-works.waterY)/.32:0
   const depth=Math.min(bounds.min.y-(plan.culvert?.31:.025),Math.min(...groundCorners)-(green?.53:.23),
     stream?Math.min(...plan.timberBridge.deckLine.map(p=>stream.soil(p.x,p.z)))-.26:Infinity)
   // Keep the edge triangles of the lawn inside the drain cheeks.
@@ -579,7 +581,7 @@ export function garden(build,recipe,heightAt,green,studio=false) {
     water=poolWater(build)
     surface=water.mesh
     group.add(surface)
-  } else if(green && plan.waterline && !plan.barrel) {
+  } else if(green && plan.waterline && !plan.barrel && !river) {
     const poly=new T.Shape(plan.waterline.map(p=>new T.Vector2(p.x,-p.z)))
     for(const hole of plan.basin?.holes??[])poly.holes.push(new T.Path(hole.map(p=>new T.Vector2(p.x,-p.z))))
     const water=new T.ShapeGeometry(poly).rotateX(-Math.PI/2)

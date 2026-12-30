@@ -1,4 +1,5 @@
 import { Box3, Group, InstancedMesh, Matrix4, Vector3 } from 'three'
+import { placeShip } from './river/motion.js'
 import { apertures } from './apertures.js'
 import { axisLimits } from './workshop/index.js'
 import { buildStructure } from './structure.js'
@@ -115,6 +116,45 @@ export function describePose(plan, matrix=new Matrix4(), include=()=>true, displ
       door:{...door,...mapped(door,['threshold','foot']),direction:direction(door.direction)},
       wheel:{...wheel,pivot:at(wheel.pivot),axis:direction(wheel.axis),partIds:[...wheel.partIds],clearance:{...wheel.clearance}}}
   }
+  const quay=q=>{
+    const band=q.wetBand, y=h=>level(q.sections[0].front[0],h)
+    return {...q,waterY:y(q.waterY),topY:y(q.topY),
+      sections:q.sections.map(s=>({front:s.front.map(at),back:s.back.map(at),foundationY:level(s.front[0],s.foundationY)})),
+      stairs:q.stairs.map(s=>({...s,...mapped(s,['top','foot'])})),rings:q.rings.map(slot),
+      fenders:q.fenders.map(f=>({...f,...mapped(f,['from','to'])})),
+      wetBand:{bottomY:y(band.bottomY),topY:y(band.topY),faces:band.faces.map(f=>({...poly(f),normal:direction(f.normal)}))}}
+  }
+  const drivenPile=p=>({...p,...mapped(p,['foot','head']),bedY:level(p.foot,p.bedY),
+    ...(p.waterline?{waterline:at(p.waterline)}:{})})
+  const landingStage=s=>({...s,waterY:level(s.berth[0],s.waterY),deckY:at(s.berth[0]).y,berth:s.berth.map(at),
+    piles:s.piles.map(drivenPile),braces:s.braces.map(b=>({...b,piles:[...b.piles],center:at(b.center),
+      struts:b.struts.map(p=>({...p,...mapped(p,['from','to']),partIds:[...p.partIds]}))})),
+    moorings:s.moorings.map(p=>({...p,...mapped(p,['position','top','waterline'])}))})
+  const weir=w=>({...w,waterY:level(w.bays[0].crest[0],w.waterY),crestY:at(w.bays[0].crest[0]).y,
+    downstream:direction(w.downstream),posts:w.posts.map(p=>({upright:drivenPile(p.upright),rear:drivenPile(p.rear),
+      brace:{...p.brace,...mapped(p.brace,['from','to'])}})),
+    bays:w.bays.map(b=>({...b,sill:b.sill.map(at),crest:b.crest.map(at),partIds:[...b.partIds],
+      liftingEyes:b.liftingEyes.map(slot)}))})
+  const fishWeir=w=>({...w,waterY:at(w.chamber).y,highY:level(w.chamber,w.highY),
+    downstream:direction(w.downstream),chamber:at(w.chamber),throat:w.throat.map(at),
+    panels:w.panels.map(p=>({...p,rows:[...p.rows],stakes:[...p.stakes],waterline:p.waterline.map(at),
+      bottomY:level(p.waterline[0],p.bottomY)})),
+    stakes:w.stakes.map(p=>({...p,...mapped(p,['foot','head','waterline']),bedY:level(p.foot,p.bedY)}))})
+  const ruinBridge=r=>{
+    const p=r.pier, house=r.tollHouse, hoist=r.hoist, stair=r.stairs
+    return {...r,waterY:level(p.center,r.waterY),deckPath:r.deckPath.map(at),
+      pier:{...p,center:at(p.center),foundationY:level(p.center,p.foundationY),bedY:level(p.center,p.bedY),waterline:p.waterline.map(at)},
+      lanterns:r.lanterns.map(l=>({...slot(l),center:at(l.center)})),
+      seams:r.seams.map(s=>({...s,...mapped(s,['from','to']),normal:direction(s.normal)})),
+      fallen:r.fallen.map(s=>({...s,position:at(s.position)})),
+      bearings:r.bearings.map(s=>({...s,position:at(s.position)})),
+      shoulders:r.shoulders.map(s=>({...s,position:at(s.position),struts:s.struts.map(t=>({...t,...mapped(t,['from','to'])}))})),
+      arches:r.arches.map(s=>({...s,...mapped(s,['start','end']),partIds:[...s.partIds]})),soffit:r.soffit.map(face=>face.map(at)),
+      stairs:{...stair,...mapped(stair,['top','foot'])},
+      ...(house?{tollHouse:mapped(house,['door','counter','ridge','chimney'])}:{}),
+      ...(hoist?{hoist:{...hoist,axis:direction(hoist.axis),
+        ...mapped(hoist,['base','sheave','hook','basket','heel','drum','fall'])}}:{})}
+  }
   const bridge=t=>{
     const sections=t.sections.map(s=>({...s,...mapped(s,['center','left','right']),across:direction(s.across),
       forward:direction(s.forward),deckY:at(s.center).y}))
@@ -165,6 +205,8 @@ export function describePose(plan, matrix=new Matrix4(), include=()=>true, displ
     const local=displacements?.get(p.id), transform=m.clone()
     if(local)transform.multiply(local)
     transform.multiply(new Matrix4().makeTranslation(center)).scale(size)
+    // The fall changes length along its local Y axis when the drum turns.
+    if(local && p.role==='hoist-fall') size.y*=local.elements[5]
     colliders.push({id:p.id,role:p.role,material:p.material,matrix:transform,
       center:point(center.setFromMatrixPosition(transform)),size:point(size)})
   }
@@ -229,6 +271,12 @@ export function describePose(plan, matrix=new Matrix4(), include=()=>true, displ
     ...(plan.playFrame ? {playFrame:playFrame(plan.playFrame)} : {}),
     ...(plan.shelter ? {shelter:shelter(plan.shelter)} : {}),
     ...(plan.greenhouse ? {greenhouse:greenhouse(plan.greenhouse)} : {}),
+    ...(plan.quay ? {quay:quay(plan.quay)} : {}),
+    ...(plan.landingStage ? {landingStage:landingStage(plan.landingStage)} : {}),
+    ...(plan.weir ? {weir:weir(plan.weir)} : {}),
+    ...(plan.fishWeir ? {fishWeir:fishWeir(plan.fishWeir)} : {}),
+    ...(plan.ruinBridge ? {ruinBridge:ruinBridge(plan.ruinBridge)} : {}),
+    ...(plan.shipMill ? {shipMill:placeShip(plan.shipMill,at,direction)} : {}),
     ...(plan.waterMill ? {waterMill:waterMill(plan.waterMill)} : {}),
     ...(plan.timberBridge ? {timberBridge:bridge(plan.timberBridge)} : {}),
     ...(plan.basin ? {basin:{...plan.basin,center:at(plan.basin.center),up:direction({x:0,y:1,z:0}),

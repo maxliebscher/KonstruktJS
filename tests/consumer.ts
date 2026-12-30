@@ -385,6 +385,32 @@ castleWork.battlement('stone', roundMap([0, 0], 3), 0, 6, 8, { merlon: 1 })
 const townWalk: number[] = townWall(castleWork, { line: [[0, 0], [30, 0]], ground: (x, z) => x + z, arch: { w: 3 }, buttress: false, tiles: (corners, { seed }) => corners.length + seed })[0].y
 halfTower(castleWork, { c: [townWalk[0], 0], facing: 1, roof: { rise: 3 } })
 castleWork.toGroup(createCastleMaterials())
+const pierDeck=buildStructure('landingStage',path,{freeboard:1.35})
+const toe:number|undefined=describePlacement(pierDeck.plan).landingStage?.piles[0].foot.y
+pierDeck.dispose()
+const dam=buildStructure('weir',path,{rise:.75,waterLevel:0})
+const damToe:number|undefined=describePlacement(dam.plan).weir?.posts[0].rear.bedY
+dam.dispose()
+const fishing=buildStructure('fishWeir',path,{throat:.42,spacing:.4})
+const entrance:number|undefined=describePlacement(fishing.plan).fishWeir?.throat[0].x
+fishing.dispose()
+const riverWall=buildStructure('quay',path,{height:1.55,stairs:[0],width:2})
+const wetStrip:number|undefined=describePlacement(riverWall.plan).quay?.wetBand.faces[0].points[0].y
+riverWall.dispose()
+const ancient=buildStructure('ruinBridge',[{x:-27,z:0},{x:27,z:0}],{foundation:'ruins'})
+const lampY:number|undefined=describePlacement(ancient.plan).ruinBridge?.lanterns[0].center.y
+const craneRig=createMotionRig(ancient)
+craneRig.set({basket:.58})
+const basketY:number|undefined=craneRig.describe().ruinBridge?.hoist?.basket.y
+craneRig.dispose()
+ancient.dispose()
+const afloat=buildStructure('shipMill',[{x:-6.5,z:0},{x:6.5,z:0}],{houseMass:32400,waterLevel:0})
+const tideRig=createMotionRig(afloat)
+tideRig.advance(.25,1.3,.08)
+const wetHull:number|undefined=tideRig.describe().shipMill?.hulls[1].waterline[0].y
+const runnerRatio:number|undefined=afloat.plan.shipMill?.wheel.gear.runnerRatio
+tideRig.dispose()
+afloat.dispose()
 const mill=buildStructure('waterMill',path,{roof:'hipped',walls:'boarded',waterSide:'left',waterLevel:-1.6,paddles:16})
 const millRig=createMotionRig(mill)
 millRig.set({wheel:75})

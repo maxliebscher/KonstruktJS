@@ -20,7 +20,8 @@ try {
   await page.waitForFunction(()=>Number(document.body.dataset.frames)>0,null,{timeout:45000})
   if(gorge&&!collection)await page.waitForSelector('body[data-quality=fine]',{timeout:45000})
   if(collection) {
-    const columns=10,cellWidth=320,cellHeight=184,rows=Math.ceil(catalog.length/columns)
+    const atlas=catalog.filter(c=>c.family!=='River bank')
+    const columns=10,cellWidth=320,cellHeight=184,rows=Math.ceil(atlas.length/columns)
     await page.evaluate(({width,height})=>{
       const {renderer}=window.viewer.stage
       renderer.setClearColor(0x000000,0)
@@ -28,8 +29,8 @@ try {
       canvas.width=width;canvas.height=height
       window.collectionAtlas={canvas,ctx:canvas.getContext('2d',{alpha:true})}
     },{width:columns*cellWidth,height:rows*cellHeight})
-    for(let i=0;i<catalog.length;i++) {
-      const {kind}=catalog[i]
+    for(let i=0;i<atlas.length;i++) {
+      const {kind}=atlas[i]
       await page.evaluate(({kind,x,y,width,height})=>{
         window.select(kind,'design')
         const {scene,camera,renderer}=window.viewer.stage
@@ -39,12 +40,12 @@ try {
         renderer.render(scene,camera)
         window.collectionAtlas.ctx.drawImage(renderer.domElement,x,y,width,height)
       },{kind,x:(i%columns)*cellWidth,y:Math.floor(i/columns)*cellHeight,width:cellWidth,height:cellHeight})
-      if(i%10===9||i===catalog.length-1)console.log('collection',i+1+'/'+catalog.length,kind)
+      if(i%10===9||i===atlas.length-1)console.log('collection',i+1+'/'+atlas.length,kind)
     }
     const data=await page.evaluate(()=>window.collectionAtlas.canvas.toDataURL('image/webp',.75).split(',')[1])
     const path='demo/collection.webp'
     await writeFile(path,Buffer.from(data,'base64'))
-    console.log(path,catalog.length+' models',columns+' × '+rows,'320 × 184 px cells')
+    console.log(path,atlas.length+' models',columns+' × '+rows,'320 × 184 px cells')
   }
   if(!collection) {
   const shots=process.argv.slice(2).filter(s=>!s.startsWith('--'))

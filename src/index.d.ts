@@ -192,6 +192,17 @@ export interface OptionsByKind {
   greenhouse:Seeded & {profile?:'gable'|'arched'|'tunnel'; skin?:'film'|'glass'; width?:number; height?:number
     eaveHeight?:number; plinthHeight?:number; bay?:number; door?:'open'|'leaf'|'none'; doorAt?:'start'|'end'
     doorWidth?:number; doorHeight?:number; doorAngle?:number; roofVents?:boolean; ventAngle?:number}
+  ruinBridge:Seeded & {foundation?:'ruins'|'sound'; waterLevel?:number}
+  quay:Seeded & {width?:number; height?:number; waterLevel?:number; stairs?:boolean|number[]}
+  landingStage:Seeded & {width?:number; freeboard?:number; waterLevel?:number}
+  weir:Seeded & {bay?:number; rise?:number; waterLevel?:number}
+  fishWeir:Seeded & {height?:number; spacing?:number; throat?:number; waterLevel?:number}
+  shipMill:Seeded & {
+    /** Kilograms borne by each hull, including its share of the wheel and load. */
+    houseMass?:number; outriggerMass?:number
+    /** Absolute river surface and bank hinge elevations in metres. */
+    waterLevel?:number; bankY?:number; wheelAngle?:number
+  }
   waterMill:Seeded & {
     /** Bank to river front, 3.6–10 m. */
     width?:number
@@ -624,6 +635,69 @@ export interface MillWheel {
   /** Gaps to the floor beams, the piles on either side and the river bed. */
   clearance:{floor:number; posts:number; bed:number}
 }
+export interface RuinBridge {
+  foundation:'ruins'|'sound'; waterY:number; clearWidth:number; deckPath:Position[]
+  pier:{center:Position; width:number; footWidth:number; foundationY:number; bedY:number; waterline:Position[]}
+  lanterns:{id:string; position:Position; center:Position; direction:Position}[]
+  seams:{kind:'joint'|'ledge'|'fracture'; from:Position; to:Position; normal:Position}[]
+  arches:{type:'complete'|'stump'; radius:number; start:Position; end:Position; partIds:string[]}[]
+  bearings:{id:string; position:Position; kind:'pocket'|'corbel'|'frame'; station:number}[]
+  shoulders:{id:string; position:Position; struts:{id:string; from:Position; to:Position}[]}[]
+  fallen:{id:string; position:Position; span:number}[]; soffit:Position[][]
+  stairs:{top:Position; foot:Position; count:number; rise:number; going:number}
+  tollHouse?:{door:Position; counter:Position; ridge:Position; chimney:Position}
+  hoist?:Hoist & {basket:Position; axis:Position; drum:Position; heel:Position; fall:Position
+    drumRadius:number; sheaveRadius:number; minHeight:number; maxHeight:number}
+}
+export interface Quay {
+  width:number; waterY:number; topY:number
+  sections:{front:Position[]; back:Position[]; foundationY:number}[]
+  stairs:{segment:number; count:number; rise:number; going:number; width:number; top:Position; foot:Position}[]
+  rings:{id:string; position:Position; direction:Position}[]
+  fenders:{id:string; from:Position; to:Position}[]
+  wetBand:{bottomY:number; topY:number; faces:{normal:Position; points:Position[]}[]}
+}
+export interface DrivenPile {
+  id:string; foot:Position; head:Position; width:number; bedY:number; waterline?:Position
+}
+export interface LandingStage {
+  waterY:number; deckY:number; width:number; approachWidth:number; berth:Position[]
+  piles:DrivenPile[]
+  braces:{piles:string[]; center:Position; struts:{partIds:string[]; from:Position; to:Position}[]}[]
+  moorings:{id:string; position:Position; top:Position; waterline:Position}[]
+}
+export interface Weir {
+  waterY:number; crestY:number; downstream:Position
+  posts:{upright:DrivenPile; rear:DrivenPile; brace:{id:string; from:Position; to:Position}}[]
+  bays:{sill:Position[]; crest:Position[]; count:number; boardHeight:number; partIds:string[]
+    liftingEyes:{id:string; position:Position; direction:Position}[]}[]
+}
+export interface FishWeir {
+  waterY:number; highY:number; downstream:Position; clearWidth:number; throat:Position[]; chamber:Position
+  panels:{name:string; bottomY:number; rows:string[]; stakes:string[]; waterline:Position[]}[]
+  stakes:{id:string; radius:number; foot:Position; head:Position; waterline:Position; bedY:number}[]
+}
+export interface MillHull {
+  id:'house'|'outrigger'; mass:number; length:number; beam:number; depth:number
+  deckY:number; keelY:number; draught:number; freeboard:number; displacement:number; waterplaneArea:number
+  /** Separate closed wetted contour, deck outline and flat bottom in metres. */
+  waterline:Position[]; outline:Position[]; bottom:Position[]
+}
+export interface Hoist { base:Position; sheave:Position; hook:Position }
+export interface MillPinion {
+  pivot:Position; axis:Position; teeth:number; staves:number; ratio:number; partIds:string[]
+}
+export interface ShipMill {
+  waterY:number; minWaterY:number; maxWaterY:number; downstream:Position; bedClearance:number
+  hulls:[MillHull,MillHull]; hoist:Hoist
+  chains:{anchor:Position; fairlead:Position; hull:MillHull['id']; stem:string; partIds:string[]}[]
+  gangway:{hinge:Position; axis:Position; tip:Position; length:number; width:number; rise:number; partIds:string[]}
+  wheel:Omit<MillWheel,'clearance'> & {
+    shaft:{from:Position; to:Position; diameter:number; length:number}
+    bearings:{id:string; support:string; center:Position}[]
+    gear:MillPinion & {spur:MillPinion; runnerRatio:number}
+  }
+}
 export interface WaterMill {
   length:number; width:number; bayCount:number; waterSide:'right'|'left'; walls:'framed'|'boarded'
   waterY:number; clearance:number; underY:number; floorY:number; eaveY:number; crownY:number
@@ -756,6 +830,12 @@ export interface Plan<K extends Kind = Kind> {
   playFrame?:PlayFrame
   greenhouse?:GreenhouseProfile
   waterMill?:WaterMill
+  ruinBridge?:RuinBridge
+  quay?:Quay
+  landingStage?:LandingStage
+  weir?:Weir
+  fishWeir?:FishWeir
+  shipMill?:ShipMill
   radialSteps?:RadialSteps
   arborGate?:{clearWidth:number; depth:number; height:number; rafters:number; header:Position}
   canopy?:{style:'clay'; span:number; depth:number; rows:number; columns:number; ridge:Position}
@@ -885,7 +965,12 @@ export interface MotionRig {
   describe(matrix?:Matrix4,include?:Filter):SiteData
   dispose():void
 }
-export function createMotionRig(model:Structure<'playFrame'|'vault'|'greenhouse'|'waterMill'>):MotionRig
+export interface ShipMillRig extends MotionRig {
+  /** Elapsed seconds, signed downstream current in m/s and optional absolute gauge elevation. */
+  advance(seconds:number, flowSpeed:number, waterLevel?:number):void
+}
+export function createMotionRig(model:Structure<'shipMill'>):ShipMillRig
+export function createMotionRig(model:Structure<'playFrame'|'vault'|'greenhouse'|'waterMill'|'shipMill'|'ruinBridge'>):MotionRig
 export interface Placement { id:string; matrix:Matrix4 }
 export interface Collider {
   id:string; role:string; material:string
@@ -920,6 +1005,12 @@ export interface SiteData {
   playFrame?:PlayFrame
   greenhouse?:GreenhouseProfile
   waterMill?:WaterMill
+  ruinBridge?:RuinBridge
+  quay?:Quay
+  landingStage?:LandingStage
+  weir?:Weir
+  fishWeir?:FishWeir
+  shipMill?:ShipMill
   radialSteps?:RadialSteps
   arborGate?:Plan<'arborGate'>['arborGate']
   canopy?:Plan<'gardenPortal'>['canopy']

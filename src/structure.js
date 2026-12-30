@@ -12,6 +12,12 @@ import { buildStonePath } from './stonecraft/stone-path.js'
 import { buildPlayFrame } from './workshop/play-frame.js'
 import { buildShelter } from './workshop/shelter.js'
 import { buildGreenhouse } from './workshop/greenhouse.js'
+import { buildQuay } from './river/quay.js'
+import { buildLandingStage } from './river/landing-stage.js'
+import { buildWeir } from './river/weir.js'
+import { buildFishWeir } from './river/fish-weir.js'
+import { buildRuinBridge } from './river/ruin-bridge.js'
+import { buildShipMill } from './river/ship-mill.js'
 import { buildWaterMill } from './workshop/water-mill.js'
 import { build as wildwood } from './wildwood/index.js'
 import { build as stonecraft } from './stonecraft/index.js'
@@ -77,7 +83,13 @@ for (const [factory, names] of [
   [buildDriveway, ['driveway']],
   [buildDrain, ['drain']],
   [fences, ['worm','stake','post-rail','skigard','hybrid','chestnut','palisade',
-    'picket','pointed','privacy','ranch','rope','cross','horizontal','hedge']]
+    'picket','pointed','privacy','ranch','rope','cross','horizontal','hedge']],
+  [buildShipMill, ['shipMill']],
+  [buildRuinBridge, ['ruinBridge']],
+  [buildQuay, ['quay']],
+  [buildLandingStage, ['landingStage']],
+  [buildWeir, ['weir']],
+  [buildFishWeir, ['fishWeir']]
 ]) for (const name of names) factories.set(name, factory)
 export const kinds = Object.freeze([...factories.keys()])
 

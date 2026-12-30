@@ -5,6 +5,11 @@ import { roseArch, pavilion, shadeSail, bed, poolCoping } from './garden.js'
 import { bench, table, parasol, lounge } from './furniture.js'
 import { playTower, ladder, climbingNet, slide, balanceBeam, sandbox } from './play.js'
 import { playFrameLimits } from './play-frame.js'
+import { stageLimits } from '../river/landing-stage.js'
+import { weirLimits } from '../river/weir.js'
+import { fishLimits } from '../river/fish-weir.js'
+import { ruinLimits } from '../river/ruin-bridge.js'
+import { shipLimits } from '../river/ship-mill.js'
 import { millLimits } from './water-mill.js'
 
 const constructors = {
@@ -21,6 +26,7 @@ const lengths={
   roundabout:[8,20],
   basin:[1.2,14],
   greenhouse:[3,20], waterMill:millLimits,
+  shipMill:shipLimits, ruinBridge:ruinLimits, landingStage:stageLimits, weir:weirLimits, fishWeir:fishLimits,
   radialSteps:[.5,100],
   arborGate:[1,3],
   terraceStairs:[2,8], rotunda:[.5,100], shoreRamp:[1,12], culvert:[2.4,12], roadJunction:[5,24],

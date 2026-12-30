@@ -2,7 +2,7 @@ import {axisLimits} from '../src/index.js'
 import {attachIcons} from './icons.js'
 import {makeViewer} from './viewer.js'
 import {gateSummary,motionRecipe} from './motion.js'
-import {bridgeGround,millGround,catalog,example,modelOptions,visible} from './catalog.js'
+import {bridgeGround,millGround,riverGround,catalog,example,modelOptions,visible} from './catalog.js'
 import {presets} from './presets.js'
 import {pathEditor} from './editor.js'
 import {bindStrip} from './strip.js'
@@ -91,6 +91,7 @@ function asLink(recipe,viewer) {
 function snippet({kind,points,options,slope},style,progress,motion) {
   options=modelOptions({kind,points,options})
   const survey=kind==='timberBridge'?'const {soil:heightAt} = ('+bridgeGround.toString()+')(points, '+slope+')':
+    selected(kind).family==='River bank'?"const heightAt = ("+riverGround.toString()+")('"+kind+"', points, "+slope+", options)":
     kind==='waterMill'?'const heightAt = ('+millGround.toString()+')(points, '+slope+')':
     'const heightAt = (x, z) => '+(slope?'x * '+slope+' / 100':'0')+(kind==='courtWall'?' + z * 0.25':kind==='hillside'?' + Math.min(1.3, Math.max(0, (x + 1.4) * .43))':'')
   const tint=style==='smoked'?'0x836452, stone: 0x9ca5b3':style==='honey'?'0xffd69a, stone: 0xffdfa8':
@@ -176,6 +177,12 @@ async function start() {
       if(plan.radialSteps)summary=plan.radialSteps.steps+' steps · '+(plan.radialSteps.riser*100).toFixed(1)+' cm per rise'
       if(plan.greenhouse)summary=plan.greenhouse.bayCount+' bays · '+plan.greenhouse.skin+' covering'
       if(plan.greenhouse?.door?.clearance)summary=plan.greenhouse.door.clearance.clearWidth.toFixed(2)+' m clear · '+plan.greenhouse.door.angle+'° door'
+      if(plan.quay)summary=plan.quay.rings.length+' rings · '+plan.quay.fenders.length+' timber fenders'
+      if(plan.landingStage)summary=plan.landingStage.piles.length+' piles · '+plan.landingStage.width.toFixed(2)+' m landing'
+      if(plan.weir)summary=plan.weir.bays.length+' bays · '+plan.weir.bays.reduce((n,b)=>n+b.count,0)+' planks'
+      if(plan.fishWeir)summary=plan.fishWeir.stakes.length+' stakes · '+plan.fishWeir.clearWidth.toFixed(2)+' m throat'
+      if(plan.ruinBridge)summary=plan.ruinBridge.clearWidth.toFixed(2)+' m clear · '+plan.ruinBridge.lanterns.length+' lanterns'
+      if(plan.shipMill)summary=plan.shipMill.hulls.map(h=>h.draught.toFixed(2)+' m').join(' / ')+' draught · '+plan.shipMill.wheel.paddles+' floats'
       if(plan.waterMill)summary=plan.waterMill.roof.shape+' roof · '+(2*plan.waterMill.wheel.radius).toFixed(2)+' m wheel · '+plan.waterMill.wheel.paddles+' paddles'
       if(plan.timberBridge)summary=plan.timberBridge.bayCount+' bays · '+plan.width.toFixed(2)+' m deck'
       if(plan.culvert)summary=plan.culvert.clearSpan.toFixed(2)+' m span · '+plan.culvert.clearHeight.toFixed(2)+' m headroom'
@@ -253,6 +260,12 @@ async function start() {
     greenhouse:'gewächshaus tür dachklappe fenster roof vent door folientunnel glashaus bogenhaus polytunnel hothouse glasshouse canopy',
     radialSteps:'gartentreppe fächertreppe gebogen amphitheater arena curved stairs amphitheatre fan seating',
     arborGate:'gartenpforte holztor tor zaun pergolapforte rankbogen gate arch trellis wicket door',
+    quay:'kai kaimauer anleger anlegestelle hafentreppe ufermauer quay harbour landing steps',
+    landingStage:'anleger anlegesteg landesteg kai jetty pier piles timber mooring harbour',
+    weir:'wehr stauwehr dammbalken holzwehr weir sluice stop logs mill pond',
+    fishWeir:'fischzaun fischwehr reuse flechtwerk fish trap brushwood wicker wattle',
+    ruinBridge:'ruine steinbrücke holzbrücke zollhaus bridge ruins stone timber pier historic',
+    shipMill:'schiffmühle schiffsmühle floating boat mill current outrigger',
     waterMill:'watermill wassermühle mühle flussmühle mühlrad wasserrad unterschlächtig mill house river water wheel undershot paddle',
     timberBridge:'holzbrücke gedeckt überdacht fachwerksteg holzsteg truss timber arcade covered footbridge',
     basin:'schalenbrunnen bowl tazza trog brunnen trinkbrunnen ablauf schlitzrinne trough tap slot drain becken brunnen wandbrunnen steinbecken springbrunnen trog wasserstelle wasser spiegelbecken kneipp fountain tap jet water trough reflecting pool wading',
@@ -262,7 +275,7 @@ async function start() {
     rainBarrel:'regentonne water butt',clothesline:'wäscheleine',compostBin:'kompost',poolCoping:'pool edge beckenrand',
     pool:'schwimmbecken schwimmbad pool wasser lamellen abdeckung roll cover swimming stairs'
   }
-  const columns=10,rows=Math.ceil(catalog.length/columns)
+  const columns=10,rows=Math.ceil(catalog.filter(c=>c.family!=='River bank').length/columns)
   document.body.style.setProperty('--thumb-size',columns*100+'% '+rows*100+'%')
   function cards(target,filter,query='') {
     target.replaceChildren()
@@ -277,7 +290,11 @@ async function start() {
       const img=document.createElement('span'),label=document.createElement('span')
       img.className='thumb'
       img.setAttribute('aria-hidden','true')
-      img.style.backgroundPosition=(index%columns)*100/(columns-1)+'% '+Math.floor(index/columns)*100/Math.max(1,rows-1)+'%'
+      if(entry.family==='River bank'){
+        img.style.backgroundImage='url("docs/media/'+entry.kind+'.webp")'
+        img.style.backgroundSize='contain'
+        img.style.backgroundPosition='center'
+      }else img.style.backgroundPosition=(index%columns)*100/(columns-1)+'% '+Math.floor(index/columns)*100/Math.max(1,rows-1)+'%'
       label.textContent=entry.name
       btn.append(img,label)
       btn.onclick=()=>{

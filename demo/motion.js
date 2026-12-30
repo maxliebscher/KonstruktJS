@@ -17,12 +17,37 @@ export function fittingName({plan}){
   if(plan.playFrame?.seats.length)return plan.playFrame.seats.length===1?'Try swing':'Try swings'
   if(plan.vault?.gates.some(g=>g.maxLift>0))return 'Move gates'
   if(plan.greenhouse?.door?.mode==='leaf'||plan.greenhouse?.vents.length)return 'Air out'
+  if(plan.shipMill)return 'Run mill'
+  if(plan.ruinBridge?.hoist)return 'Hoist basket'
   if(plan.waterMill)return 'Turn wheel'
   return ''
 }
 
 function fittings(model){
   const rig=createMotionRig(model), {channels}=rig, {plan}=model
+  if(plan.shipMill){
+    const {waterY,wheel,maxWaterY}=plan.shipMill, speed=1.8
+    const duration=2*Math.PI*wheel.radius*3/speed, rise=Math.min(.32,maxWaterY-waterY)
+    return {...rig, duration,
+      readout:()=>'Wheel · '+Math.round(channels[0].value)+'° · Water '+channels[1].value.toFixed(2)+' m',
+      setProgress(t){
+        if(t===0||t===1){rig.reset();return}
+        rig.set({wheel:(wheel.angle+360*t)%360,waterLevel:waterY+rise*cycle(t)})
+      }}
+  }
+  if(plan.ruinBridge?.hoist){
+    const [{initial,min,max}]=channels, reach=max-min
+    const turn=(max-initial)/(2*reach)
+    return {...rig, duration:2*reach/.56,
+      readout:()=>'Basket · '+channels[0].value.toFixed(2)+' m above water',
+      setProgress(t){
+        if(t===0||t===1){rig.reset();return}
+        const basket=t<turn?initial+(max-initial)*smooth(t/turn):
+          t<turn+.5?max-reach*smooth((t-turn)*2):
+          min+(initial-min)*smooth((t-turn-.5)/(.5-turn))
+        rig.set({basket})
+      }}
+  }
   const values={}, swing=plan.playFrame?.seats[0]
   // Two periods at the surveyed rope length. Taper the applied impulse
   // near both endpoints so a still seat starts and finishes at rest.
@@ -88,6 +113,8 @@ export function motionFor(model){
 export function motionRecipe(model){
   const {plan}=model
   if(!motionName(model))return null
+  if(plan.shipMill)return {factory:'createMotionRig',command:'rig.advance(1 / 30, 1.8, model.plan.shipMill.waterY) // seconds, m/s, metres'}
+  if(plan.ruinBridge?.hoist)return {factory:'createMotionRig',command:'rig.set({ basket: 0.6 }) // metres above water'}
   if(plan.cover)return {factory:'createCoverRig',command:'rig.setProgress(0.5) // 0 to 1'}
   if(plan.gates?.[0]?.leaves?.length) {
     const angle=Math.min(65,plan.gates[0].maxAngle??105)

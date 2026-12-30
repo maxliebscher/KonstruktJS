@@ -212,7 +212,7 @@ export function strand(model, role, color, path, diameter, options = {}) {
       const joint = i === 0 ? startSocket : i === path.length - 1 ? endSocket : null
       const axis = joint ?? along(path[Math.max(0, i - 1)], path[Math.min(path.length - 1, i + 1)])
       if (i) distance += center.distanceTo(path[i - 1])
-      if (!u || joint || (startSocket && endSocket)) u = Math.abs(axis.y) < .95 ? up.clone() : vec(1, 0, 0)
+      if (!u || (!options.closed && (joint || (startSocket && endSocket)))) u = Math.abs(axis.y) < .95 ? up.clone() : vec(1, 0, 0)
       u.projectOnPlane(axis).normalize()
       if (u.lengthSq() < .9) throw new RangeError('A cable reverses too sharply at a joint.')
       const v = axis.clone().cross(u)

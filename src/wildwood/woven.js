@@ -13,7 +13,7 @@ function upright(model, id, seat, topY, radius, color) {
 
 // At a stake the switch bears against its near or far face. The alternating
 // offset follows a half cosine, reaching zero halfway between stakes.
-function weave(model, {
+export function weave(model, {
   name, stops, length, base, height, diameter, position, random, closed = false, panel = false
 }) {
   const last = stops.length - 1

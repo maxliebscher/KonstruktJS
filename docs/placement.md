@@ -100,6 +100,10 @@ For an animated gate, call [`rig.describe(matrix, include)`](yardFence.md#moving
 
 ## Moving parts
 
+The [ship mill](river-bank.md#ship-mill) has `wheel` and `waterLevel` channels. Its motion rig also accepts `advance(seconds, flowSpeed, waterLevel?)` for a signed current in m/s.
+
+On the [timber toll bridge](river-bank.md#timber-toll-bridge) with ruined masonry, `rig.set({basket: 0.6})` lowers the basket floor to 60 cm above the water. Read the hook and basket from `rig.describe().ruinBridge.hoist`.
+
 Build the initial pose once. Show `rig.group` in place of `model.group`. The two share materials, so apply any finishes to the source before creating the rig.
 
 ```js

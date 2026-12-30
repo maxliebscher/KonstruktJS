@@ -14,6 +14,7 @@ All distances are in metres. The path lies in the XZ plane and Y points up. With
 - [Fences and planting](#fences-and-planting)
 - [Wildwood and living willow](wildwood.md)
 - [Crossings, landings and rope rails](crossings.md)
+- [Ship mill, timber toll bridge, quays, pile landings and weirs](river-bank.md)
 - [Stonecraft and courtyard walls](stonecraft.md)
 - [Terrace stairs, gates, arcades and rotundas](stonecraft.md#terraces-and-openings)
 - [Hillside gates](yardFence.md) and [vineyard supports](vines.md)
@@ -182,6 +183,12 @@ For stairs and decks, choose `railing` from `both`, `left`, `right` or `none`, a
 | `shelter` | Two end centres 2.4–18 m apart. Choose `profile` (`cycle`, `shed`, `stop`, `market`), `width`, `height`, `eaveHeight`, `bay`, `roofShape`, `roof`, `sideWalls`, `weatherboard`, `paving`, `stoneBases` and `plinthHeight`. Read `plan.shelter.entrances` for clear dimensions. |
 | `playFrame` | `mode` selects `swing` (2.4–6 m), `net` (1.8–8 m) or `arch` (2–12 m). Set `seatCount` to 1 or 2 and `angle` between −45° and 45°. Each swing seat reports its pivot, axis and individual part IDs. |
 | `greenhouse` | Two end centres 3–20 m apart. Set `profile` to `'gable'`, `'arched'` or `'tunnel'`. Choose `skin` (`'glass'` or `'film'`), `width`, `height`, `bay`, `plinthHeight`, `doorAt` and `door`. A `door:'leaf'` accepts `doorAngle` (0–95°). Glazed roofs accept `roofVents:true` and `ventAngle` (0–45°). |
+| `shipMill` | Two points along the house boat, 12–16 m downstream. Set the two masses, water level and bank hinge. [Hull outlines, flow, draught and drive](river-bank.md#ship-mill). |
+| `ruinBridge` | Use two points 48–62 m apart. `foundation` accepts `'ruins'` or `'sound'`. [Deck, lanterns and pier survey](river-bank.md#timber-toll-bridge). |
+| `quay` | River-facing polyline. `width` 1.6–3.2 m, `height` 0.85–2.4 m above `waterLevel`. `stairs` selects the longest face or a list of zero-based segments. Returns `quay.sections`, `stairs`, `fenders`, `rings` and clipped `wetBand.faces`. |
+| `landingStage` | Bank and berth centres, 5.4–24 m apart. `width` 3.6–5.4 m across the head, `freeboard` 0.86–2.1 m above `waterLevel`. `landingStage` reports the piles, braces, berth and mooring posts. |
+| `weir` | Two end posts 2.4–36 m apart. `bay` 1.6–3.2 m maximum, `rise` 0.26–1.4 m above `waterLevel`. `weir` returns the crest, sill, board count, lifting eyes and driven supports of each bay. |
+| `fishWeir` | Two mouth stakes 3.6–14 m apart. `throat` 0.28–0.65 m, `spacing` 0.33–0.55 m, `height` 0.22–0.82 m above `waterLevel`. `fishWeir` gives five panels, the individual stakes, the clear opening and the catch chamber. |
 | `waterMill` | Two points 4–24 m apart along the bank wall. The river lies on the `waterSide` (`'right'` by default). Set `width` from bank to river front, `height` to the eaves, `bay`, `roof` (`'gabled'` or `'hipped'`), `roofPitch` in degrees and `walls` (`'framed'` or `'boarded'`). The wheel takes `wheelRadius`, `wheelWidth`, `wheelDip`, `paddles` and `wheelAngle`. [Fit it to a river](terrain.md#river-mills) and [turn the wheel](placement.md#moving-parts). |
 | `timberBridge` | `style` selects `'covered'`, `'truss'` or `'deck'`. Set `width`, `bay`, `deckRise`, `supportBents`, `stairs` and `freeboard`. Read `plan.timberBridge.sections` for the edges, centre and tangent at each station. |
 | `radialSteps` | A centre and a direction define fan steps or an amphitheater. Set `mode`, `radius`, `steps`, `rise`, `tread`, `openingAngle` in degrees and `landingDepth`. The two sockets mark the outside entrance and the landing. |

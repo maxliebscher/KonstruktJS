@@ -115,6 +115,16 @@ export const presets={
     ['airy','Open glasshouse',{profile:'gable',width:3.6,height:3.45,bay:1.4,roofVents:true,ventAngle:32,door:'leaf',doorAngle:74},0,straight(4.2)],
     ['vent','Roof vent',{roofVents:true,door:'leaf',width:3.2,bay:1},0,straight(4.1)]
   ],
+  quay:[
+    ['original','Water stair'],
+    ['straight','Straight wall',{stairs:false},0],
+    ['corner','Returning wall',{stairs:false},0,[{x:-7,z:0},{x:3,z:0},{x:3,z:-7}]],
+    ['inlet','Inner corner',{stairs:true},0,[{x:-7,z:0},{x:3,z:0},{x:3,z:6}]]
+  ],
+  ruinBridge:[
+    ['original','Broken arches'],
+    ['plain','Sound abutments',{foundation:'sound'},0]
+  ],
   waterMill:[
     ['original','Framed mill'],
     ['hipped','Hipped roof',{roof:'hipped',width:6.6,height:3,wheelAngle:15},0,straight(11.4)],

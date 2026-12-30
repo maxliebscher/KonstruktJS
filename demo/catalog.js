@@ -83,7 +83,21 @@ const list=[
  ...vineyard.map(([kind,name,group,size,fields,bend])=>[
    kind,name,group,size,[...fields.slice(0,3),parapets()[0],...fields.slice(3,8),...parapets().slice(1),...fields.slice(8)],bend
  ]),
- ['waterMill','River mill',timber,9.2,[choice('roof','Roof form','gabled','gabled','hipped'),choice('walls','Walls','framed','framed','boarded'),width(6,10,3.6),range('height','Wall height',2.7,2.3,4.5),range('roofPitch','Roof pitch',50,35,60,1,'°'),range('wheelAngle','Wheel angle',0,0,360,1,'°'),range('wheelRadius','Wheel radius',1.15,.7,2),range('wheelWidth','Wheel width',.9,.4,1.8),count('paddles','Paddles',12,8,24),range('wheelDip','Paddle depth',.3,.1,.6),bay(2.4,1.6,3.2)]]
+ ['waterMill','River mill',timber,9.2,[choice('roof','Roof form','gabled','gabled','hipped'),choice('walls','Walls','framed','framed','boarded'),width(6,10,3.6),range('height','Wall height',2.7,2.3,4.5),range('roofPitch','Roof pitch',50,35,60,1,'°'),range('wheelAngle','Wheel angle',0,0,360,1,'°'),range('wheelRadius','Wheel radius',1.15,.7,2),range('wheelWidth','Wheel width',.9,.4,1.8),count('paddles','Paddles',12,8,24),range('wheelDip','Paddle depth',.3,.1,.6),bay(2.4,1.6,3.2)]],
+ ['shipMill','Ship mill','River bank',13,[range('waterLevel','Water level',0,-.4,.4),
+   range('houseMass','House boat',32000,24000,42000,1000,'kg'),range('outriggerMass','Outrigger',7400,5600,8800,200,'kg'),
+   range('wheelAngle','Wheel angle',0,0,360,1,'°')]],
+ ['ruinBridge','Timber toll bridge','River bank',54,[choice('foundation','Masonry','ruins','ruins','sound'),
+   range('waterLevel','Water level',0,-.2,.35),count('seed','Seed',47,1,100)]],
+ ['quay','Stone quay','River bank',14,[toggle('stairs','Water stair',true),width(2.1,3.2,1.6),
+   range('height','Above water',1.5,.85,2.4),range('waterLevel','Water level',0,-.25,.25)]],
+ ['landingStage','Pile landing','River bank',10,[width(4.4,5.4,3.6),range('freeboard','Above water',1.35,.9,2.1),
+   range('waterLevel','Water level',0,-.2,.35)]],
+ ['weir','Plank weir','River bank',9.2,[range('bay','Maximum bay',2.45,1.6,3.2),range('rise','Crest above water',.75,.3,1.4),
+   range('waterLevel','Water level',0,-.2,.35)]],
+ ['fishWeir','Woven fish weir','River bank',7.6,[range('throat','Throat width',.42,.28,.65,.01),
+   range('height','Above water',.53,.22,.82,.01),range('spacing','Stake spacing',.4,.33,.55,.01),
+   range('waterLevel','Water level',0,-.2,.25),count('seed','Seed',37,1,100)]]
 ]
 // Keep frequently used profiles within reach on the first strip.
 const featured=['pergola','deadHedge','archBridge','estateFence','gardenPortal','rotunda','vineyardWall','terraceStairs','pool','arcade','balustrade','terraceRail','playTower','courtWall','yardFence','pavilion','wattle','boardwalk','wall','skigard','stairs']
@@ -122,8 +136,51 @@ export function millGround(points,slope) {
     return y+(Math.min(y,bed)-y)*t*t*(3-2*t)
   }
 }
-export const terrain = (slope,kind,points) => kind==='timberBridge'&&points?bridgeGround(points,slope).soil:
+// The studio owns the bed and the water. Keep this sampler self-contained
+// so a copied example has the same bank, even on a rotated survey.
+export function riverGround(kind,points,slope,options={}) {
+  const a=points[0], b=points.at(-1), L=Math.hypot(b.x-a.x,b.z-a.z)||1
+  const dx=(b.x-a.x)/L,dz=(b.z-a.z)/L
+  return (x,z)=>{
+    const s=(x-a.x)*dx+(z-a.z)*dz-L/2,t=(z-a.z)*dx-(x-a.x)*dz
+    if(kind==='quay'){
+      let closest=Infinity, bank=0
+      for(let i=1;i<points.length;i++){
+        const a=points[i-1],b=points[i],u=b.x-a.x,v=b.z-a.z
+        if(!u&&!v)continue
+        const k=Math.max(0,Math.min(1,((x-a.x)*u+(z-a.z)*v)/(u*u+v*v)))
+        const d=Math.hypot(x-a.x-u*k,z-a.z-v*k)
+        if(d<closest){closest=d;bank=Math.sign((x-a.x)*v-(z-a.z)*u)*d}
+      }
+      const soil=-1.11+.18*Math.cos(1.7*x)+.12*Math.sin(z+.245*x)+s*slope*.002
+      const top=(options.waterLevel??0)+(options.height??1.5)-.026
+      const k=Math.max(0,Math.min(1,(bank-.99)/((options.width??2.1)-1.04)))
+      return soil+(top-soil)*k*k*(3-2*k)
+    }
+    if(kind==='landingStage'){
+      const k=Math.max(0,Math.min(1,(s+L/2)/1.04))
+      const soil=-1.13+.127*Math.sin(s*.89+t)+t*slope/100
+      const top=(options.waterLevel??0)+(options.freeboard??1.35)-.014
+      return top+(soil-top)*k*k*(3-2*k)
+    }
+    if(kind==='weir')return -.89+.18*Math.cos(1.7*s)+.12*Math.sin(t+.245*s)+s*slope*.005
+    if(kind==='fishWeir')return -.52+.046*Math.cos(1.7*s)+.067*Math.sin(t+.245*s)+s*slope*.002
+    if(kind==='ruinBridge'){
+      const depth=-.53-.082*Math.cos(s*.71+t)-.06*Math.sin(t*.87)+.015*t*slope/10
+      const edge=Math.max(0,Math.min(1,(L/2-Math.abs(s))/.82))
+      const sound=options.foundation==='sound'
+      const top=(options.waterLevel??0)+(sound?6.65:(L-17.8)/6+3.2-(s>0?.84:0))
+      return top+(depth-top)*edge*edge*(3-2*edge)
+    }
+    const bed=-2.13+.054*Math.sin(.63*s+t*.92)
+    const blend=Math.max(0,Math.min(1,(t+7.43)/2.13))
+    const y=.62+s*slope/100
+    return y+(bed-y)*blend*blend*(3-2*blend)
+  }
+}
+export const terrain = (slope,kind,points,options) => kind==='timberBridge'&&points?bridgeGround(points,slope).soil:
   kind==='waterMill'&&points?millGround(points,slope):
+  ['shipMill','ruinBridge','quay','landingStage','weir','fishWeir'].includes(kind)&&points?riverGround(kind,points,slope,options):
   (x,z=0) => x*slope/100+(kind==='courtWall'?z*.25:0)+(kind==='hillside'?Math.min(1.3,Math.max(0,(x+1.4)*.43)):0)
 // Resolve the studio shortcut once for the viewer, its code sample and
 // the catalogue tests. Public recipes keep explicit, editable stations.

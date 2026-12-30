@@ -3,6 +3,7 @@ import { partition, sectionMesh } from './sections.js'
 import { describePose } from './placement.js'
 import { doorPose, ventPose } from './workshop/hinges.js'
 import { markRigDynamic } from './rigGroup.js'
+import { craneChannels, linkCrane, linkShip, shipChannels } from './river/motion.js'
 
 const point = p => [p?.x, p?.y, p?.z].every(Number.isFinite)
 const radians = Math.PI / 180
@@ -72,7 +73,11 @@ function posedPlan(plan, byId) {
  * transform and the source materials. No timers, physics or implicit rebuild. */
 export function createMotionRig(model) {
   if (!model?.group?.isGroup || !Array.isArray(model.plan?.parts)) throw new TypeError('Supply a built structure.')
-  const controls = mechanisms(model.plan), owners = new Map(), byId = new Map()
+  const ship = model.plan.kind === 'shipMill'
+  const crane = model.plan.ruinBridge?.hoist
+  if (model.plan.ruinBridge && !crane) throw new TypeError('The plain bridge has no crane.')
+  const controls = ship ? shipChannels(model.plan) : crane ? craneChannels(model.plan) : mechanisms(model.plan)
+  const owners = new Map(), byId = new Map()
   for (const [i,c] of controls.entries()) {
     if (!c.id || byId.has(c.id) || !Number.isFinite(c.max) || c.max < c.min ||
         !Array.isArray(c.partIds) || !c.partIds.length) throw new TypeError('Invalid motion channel.')
@@ -99,7 +104,8 @@ export function createMotionRig(model) {
     for (const part of partIds) displacements.set(part, c.transform)
     return Object.freeze({id, unit, min, max, initial, partIds:Object.freeze([...partIds]),
       get value() { return c.value }})
-  }))
+  }).filter((_, i) => !controls[i].driven))
+  const linked = ship ? linkShip(model.plan, byId) : crane ? linkCrane(model.plan, byId) : null
   for (const {mesh, sections} of batches.values()) {
     for (const [slot, parts] of sections.entries()) {
       if (!parts.length) continue
@@ -124,6 +130,7 @@ export function createMotionRig(model) {
     if (value === c.value) return
     const delta = value - c.initial
     c.value = value
+    if (linked) return
     if (c.axis) {
       c.node.quaternion.setFromAxisAngle(c.axis, delta * radians)
       c.transform.makeRotationFromQuaternion(c.node.quaternion).setPosition(c.pivot).multiply(c.inversePivot)
@@ -138,23 +145,27 @@ export function createMotionRig(model) {
     const entries = Object.entries(values)
     for (const [id, value] of entries) {
       const c = byId.get(id)
-      if (!c) throw new RangeError('Unknown motion channel ' + id + '.')
+      if (!c || c.driven) throw new RangeError('Unknown motion channel ' + id + '.')
       check(c, value)
     }
     for (const [id, value] of entries) move(byId.get(id), value)
+    linked?.update()
   }
   function reset() {
     active()
     for (const c of controls) move(c, c.initial)
+    linked?.update()
   }
   function describe(matrix, include) {
     active()
-    return describePose(posedPlan(model.plan, byId), matrix, include, displacements)
+    return describePose(linked ? linked.pose() : posedPlan(model.plan, byId), matrix, include, displacements)
   }
   function dispose() {
     if (disposed) return
     disposed = true
     for (const geometry of buffers) geometry.dispose()
   }
-  return {group, channels, set, reset, describe, dispose}
+  const rig = {group, channels, set, reset, describe, dispose}
+  if (ship) rig.advance = (seconds, flowSpeed, waterLevel) => set(linked.advance(seconds, flowSpeed, waterLevel))
+  return rig
 }
