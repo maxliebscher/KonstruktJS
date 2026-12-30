@@ -131,7 +131,7 @@ export async function makeViewer(canvas,onRender) {
           seek.setAttribute('aria-valuetext',count+' parts placed')
           if(lot.surface)lot.surface.visible=motion.placed===motion.total
         }else{
-          lot.water?.setTime(elapsed,motion.tip)
+          if(!current.plan.lineShaft)lot.water?.setTime(elapsed,motion.tip)
           lot.setGates?.(motion.channels)
           if(motion.readout){
             const text=motion.readout()
@@ -142,6 +142,8 @@ export async function makeViewer(canvas,onRender) {
         if(!paused)invalidate()
       }
     }
+    if(current.plan.lineShaft&&!preview?.assembly)
+      lot.water?.setTime(preview?.elapsed??0,preview?.motion,camera,renderer.domElement.height)
     const t=performance.now()
     renderer.render(scene,camera)
     onRender?.({...current.stats,frames:++frames,buildMs,frameMs:performance.now()-t,
@@ -282,6 +284,7 @@ export async function makeViewer(canvas,onRender) {
   resize()
 
   function finish() {
+    if(lot.water?.lining)finishes.apply(lot.water.lining)
     finishes.apply(current.group,{wood:style==='smoked'?0x836452:style==='honey'?0xffd69a:['stairs','boardwalk','shoreRamp','revetment'].includes(recipe.kind)?0xc0ad99:0xffffff,
       stone:style==='smoked'?0x9ca5b3:style==='honey'?0xffdfa8:0xffffff})
     current.group.traverse(m=>{if(m.isMesh)m.material.wireframe=style==='wire'})

@@ -108,6 +108,7 @@
     "esbuild": "0.25.12",
     "playwright": "1.60.0",
     "three": "0.185.1",
-    "typescript": "5.9.3"
+    "typescript": "5.9.3",
+    "wateryjs": "https://codeload.github.com/maxliebscher/WateryJS/tar.gz/0a1d5e12cc7a63490e03d7fa4d8d19f2d94758ac"
   }
 }

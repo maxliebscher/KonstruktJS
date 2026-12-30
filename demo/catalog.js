@@ -159,9 +159,12 @@ export function riverGround(kind,points,slope,options={}) {
   return (x,z)=>{
     const s=(x-a.x)*dx+(z-a.z)*dz-L/2,t=(z-a.z)*dx-(x-a.x)*dz
     if(kind==='lineShaft'){
-      const bank=.089+s*slope*.00062
-      const k=Math.max(0,Math.min(1,(Math.abs(s+L/2-1.566)-.659)/.274))
-      return -1.058+(bank+1.058)*k*k*(3-2*k)
+      const level=options.waterLevel??0
+      const bank=Math.max(level+.056,.089+s*slope*.00062)
+      const side=(Math.abs(s+L/2-1.566)-.659)/.218
+      const end=(Math.abs(t-1.075)-2.324)/.229
+      const k=Math.max(0,Math.min(1,Math.max(side,end)))
+      return level-.72+(bank-level+.72)*k*k*(3-2*k)
     }
     if(kind==='quay'){
       let closest=Infinity, bank=0

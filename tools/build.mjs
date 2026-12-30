@@ -24,4 +24,5 @@ for(const file of ['demo/mark.svg','demo/collection.webp','demo/style.css','demo
 await cp('docs/media','dist/docs/media',{recursive:true})
 await copyFile('docs/SPLIT-RAIL-LICENSE.txt','dist/docs/SPLIT-RAIL-LICENSE.txt')
 await copyFile('node_modules/three/LICENSE','dist/docs/THREE-LICENSE.txt')
+await copyFile('node_modules/wateryjs/LICENSE','dist/docs/WATERY-LICENSE.txt')
 console.log('Studio, field studies, three gardens, sandstone gorge and minimal example ready in dist/.')

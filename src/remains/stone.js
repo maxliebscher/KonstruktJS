@@ -2,6 +2,7 @@ import { ShapeUtils, Vector2 } from 'three'
 import { Assembly, random, up, vec, xyz } from '../crossings/geometry.js'
 import { axes } from '../river/parts.js'
 import { noise3 } from '../ruin/index.js'
+import { triangulate } from './fracture.js'
 
 export const limestone = 0xcebd9f, pale = 0xddccab, heart = 0xb9a68c
 export const mix = (a, b, t) => a + (b - a) * t
@@ -14,7 +15,12 @@ export function survey(kind, points, o, heightAt, limits, seed) {
   const fragment = { reuse, blocks: [], breaks: [], holes: [], sockets: [], bearings: [] }
   const m = new Assembly({ kind, anchors: points, seed: o.seed ?? seed, detail, closed: false,
     axisLength: f.length, parts: [], connectors: [], footings: [], surfaces: [], fragment })
-  return { ...f, m, fragment, seed: m.plan.seed, ground: heightAt ?? (() => 0),
+  function compile() {
+    const model = m.compile()
+    model.group.getObjectByName('stone').material.userData.finish = 'limestone'
+    return model
+  }
+  return { ...f, m, compile, fragment, seed: m.plan.seed, ground: heightAt ?? (() => 0),
     density: (full, medium, low) => detail === 'full' ? full : detail === 'medium' ? medium : low }
 }
 
@@ -27,11 +33,16 @@ export function settle(s, tilt, scale, probes, burial, along = 0, across = 0) {
   const origin = s.at(along, across, 0)
   const point = (i, j, k) => origin.clone().addScaledVector(x, i * scale)
     .addScaledVector(y, j * scale).addScaledVector(v, k * scale)
-  const witnesses = probes.map(([x, y, z, role]) => {
+  const witnesses = probes.map(([x, y, z, role, minEmbed]) => {
     const toe = point(x, y, z)
-    return { toe, role, surface: ground(toe.x, toe.z) }
+    return { toe, role, minEmbed, surface: ground(toe.x, toe.z) }
   })
   origin.y = Math.max(...witnesses.map(w => w.surface - w.toe.y)) - burial
+  // On falling ground the uphill end can meet its burial depth while
+  // the far bearing is still clear. Keep the required seats in contact.
+  for (const { toe, surface, minEmbed } of witnesses) {
+    if (minEmbed !== undefined) origin.y = Math.min(origin.y, surface - toe.y - minEmbed)
+  }
   const contacts = []
   for (const { toe, surface, role } of witnesses) {
     toe.y += origin.y
@@ -71,16 +82,18 @@ function cutter(batch, origin, ground, seed) {
   const phase = random(seed) * 35, normal = vec(), edge = vec()
   function vertex(p, n, u, v, tone = 1) {
     const x = p.x - origin.x, z = p.z - origin.z, y = p.y - origin.y
-    const base = noise3(x * 1.24, y * 1.53 + phase, z * 1.38)
-    const crust = noise3(x * 7.7 + phase, y * 6.1, z * 8.6)
-    const run = noise3(x * 6.4 + phase + .34 * base, y * .43, z * 6.4 + .29 * base)
-    const streak = Math.max(0, (run - .54) * 1.8) * (1 - Math.abs(n.y)) * (.44 + .55 * crust)
-    const contact = 1 - Math.min(1, Math.max(0, (p.y - ground(p.x, p.z) + .11 * (crust - .56)) / .36))
-    const dirt = Math.max(contact * .89, streak * .726)
-    const k = batch.vertex(p, n, u, v, tone * (p.tone ?? 1) * (.8 + .29 * base + .13 * crust) *
-      (1 - .45 * dirt) * (.93 + .07 * n.y))
-    batch.colors[k * 3] *= 1 - .18 * dirt
-    batch.colors[k * 3 + 2] *= 1 - .15 * dirt + .06 * base
+    const grit = noise3(x * 13.3 + phase, y * 14.6, z * 12.7)
+    const run = noise3(x * 4.6 + phase + .11 * grit, y * .32, z * 4.6)
+    const streak = Math.max(0, (run - .55) * 2.7) * (1 - Math.abs(n.y))
+    const wash = (p.wash ?? 0) * (.79 + .42 * grit)
+    const contact = 1 - Math.min(1, Math.max(0, (p.y - ground(p.x, p.z) + .086 * (grit - .5)) / .34))
+    const shade = (1 - .181 * Math.max(0, -n.y) - .232 * streak) *
+      (1 - .53 * contact) * (1 - .296 * wash)
+    const k = batch.vertex(p, n, u, v, tone * (p.tone ?? 1) * shade * (.968 + .056 * grit))
+    const crust = p.lichen ?? 0
+    batch.colors[k * 3] *= 1 - .43 * crust - .037 * streak
+    batch.colors[k * 3 + 1] *= 1 - .338 * crust - .111 * contact - .066 * wash
+    batch.colors[k * 3 + 2] *= 1 - .493 * crust - .26 * contact - .048 * streak - .148 * wash
     return k
   }
   // Project onto the broadest face of a metre cube. A vein can turn
@@ -146,17 +159,65 @@ function cutter(batch, origin, ground, seed) {
       }
     }
   }
-  return { grid, triangle }
+  // Average only locally coincident slopes of a flake. A sharp rim
+  // has two independent normals, even when both sides use the same point.
+  function facets(points, faces, hint, tone, patches) {
+    const around = samples(points.length, () => [])
+    const normals = faces.map((ids,j) => {
+      const [a, b, c] = ids
+      const n = vec().subVectors(points[b], points[a]).cross(edge.subVectors(points[c], points[a])).normalize()
+      if (n.dot(hint) < 0) { ids[1] = c; ids[2] = b; n.negate() }
+      n.patch = patches[j]
+      for (const i of ids) around[i].push(n)
+      return n
+    })
+    const slots = new Int32Array(3 * points.length).fill(-1)
+    for (let j = 0; j < faces.length; j++) {
+      const n = normals[j], axis = plane(n)
+      if (!n.lengthSq()) continue
+      for (const i of faces[j]) {
+        normal.set(0, 0, 0)
+        let smooth = true
+        for (const v of around[i]) {
+          if (v.patch === n.patch && v.dot(n) > .776) normal.add(v)
+          else smooth = false
+        }
+        const key = 3 * i + axis
+        if (!smooth) batch.indices.push(mapped(points[i], normal.normalize(), axis, tone))
+        else {
+          if (slots[key] < 0) slots[key] = mapped(points[i], normal.normalize(), axis, tone)
+          batch.indices.push(slots[key])
+        }
+      }
+    }
+  }
+  return { grid, triangle, facets }
 }
 
 // A planar bearing face with open mortises. Each mouth uses exactly the
 // vertices of the hole cut from the face. The inside has four walls and a bed.
-export function pierced(cut, outline, map, normal, holes, tone = 1) {
-  const rings = [outline, ...holes.map(h => h.rim)]
-  const loops = rings.map(r => r.map(([x, y]) => new Vector2(x, y)))
-  const points = rings.flat().map(p => map(...p))
-  for (const [a, b, c] of ShapeUtils.triangulateShape(loops[0], loops.slice(1)))
-    cut.triangle(points[a], points[b], points[c], normal, tone)
+export function pierced(cut, outline, map, normal, holes, tone = 1, relief) {
+  const runs = holes.filter(h => h.wash)
+  const { points, faces } = triangulate([outline, ...holes.map(h => h.rim)], relief, runs.flatMap(h => h.marks))
+  const surface = points.map(([x, y]) => {
+    const p = map(x, y)
+    for (const run of runs) p.wash = Math.max(p.wash ?? 0, run.wash(x,y))
+    for (const [a, b, r] of relief?.lichen ?? []) {
+      const u = (x - a) / r, v = (y - b) / r
+      if (u * u + v * v > 1.49) continue
+      const seed = relief.field.seed
+      const grain = noise3(9 * u, 9 * v, seed + 84)
+      const crust = .47 + .91 * noise3(3.21 * u, 3.21 * v, seed) - u * u - 1.47 * v * v
+      p.lichen = Math.max(p.lichen ?? 0, Math.min(1, 3.4 * crust) * (.22 + .96 * grain))
+    }
+    return p
+  })
+  if (relief) {
+    const patches = faces.map(([a,b,c]) => relief.field.shellAt(
+      (points[a][0] + points[b][0] + points[c][0]) / 3,
+      (points[a][1] + points[b][1] + points[c][1]) / 3))
+    cut.facets(surface, faces, normal, tone, patches)
+  } else for (const [a, b, c] of faces) cut.triangle(surface[a], surface[b], surface[c], normal, tone)
   for (const h of holes) {
     if (h.carve) { h.carve(cut); continue }
     const mouth = h.rim.map(p => map(...p))
@@ -212,7 +273,23 @@ export function runnel(f, holes, map, normal, path, width, depth) {
   }
   const left = path.map((p, i) => side(i, -1)), right = path.map((p, i) => side(i, 1))
   const rim = [...left, ...[...right].reverse()]
-  holes.push({ rim, carve(c) {
+  // A wider stain follows the incised channel. Samples on both sides
+  // keep it from spreading across a long triangle on the dry bed.
+  const marks = []
+  for (let i=0; i<=count; i++) for (const k of [-5.8,-2.36,2.36,5.8])
+    marks.push([...side(i,k),width*.71])
+  function wash(x,y) {
+    let best = 0
+    for (let i=1; i<=count; i++) {
+      const [u,v] = path[i-1], dx = path[i][0]-u, dy = path[i][1]-v
+      const t = Math.max(0,Math.min(1,((x-u)*dx+(y-v)*dy)/(dx*dx+dy*dy)))
+      const w = width * (3.4 - 2.7 * (i-1+t)/count)
+      const d = ((x-u-t*dx)**2 + (y-v-t*dy)**2) / (w*w)
+      if (d < 4) best = Math.max(best, Math.exp(-d))
+    }
+    return best
+  }
+  holes.push({ rim, marks, wash, carve(c) {
     const rows = path.map((p, i) => {
       const t = i / count, d = depth * (1 - .936 * t) * (i ? 1 : .18)
       return [shade(map(...left[i]), .8), shade(map(...p).addScaledVector(normal, -d), .364 + .33 * t),

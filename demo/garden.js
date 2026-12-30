@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { poolWater } from './pool-water.js'
+import { millRace } from './mill-race.js'
 import { bridgeGround } from './catalog.js'
 import { buildStructure, createRillWater, createDrainCut } from '../src/index.js'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
@@ -38,6 +39,14 @@ function inside(ring,x,z) {
   return yes
 }
 
+// Project along the tilted face. The contact with the lawn moves back
+// from the buried toes as the ground rises across the abacus.
+function abacusFoot({axis:n,contacts}) {
+  const scale=n.y/(n.x*n.x+n.z*n.z),dx=n.x*scale,dz=n.z*scale
+  const rim=contacts.filter(p=>p.role==='abacus').map(({toe:p})=>({x:p.x+p.y*dx,z:p.z+p.y*dz}))
+  return (x,y,z)=>alongPath(rim,x+y*dx,z+y*dz)
+}
+
 // A cut through the soil keeps the boundaries legible even at a very low angle.
 function soil(group,cx,cz,w,d,heightAt,depth,green,plan,shore,studio) {
   const cut=plan.drain||plan.streetDetails?.inlets.length
@@ -48,11 +57,25 @@ function soil(group,cx,cz,w,d,heightAt,depth,green,plan,shore,studio) {
   const geo=new T.PlaneGeometry(w,d,nx,nz).rotateX(-Math.PI/2).translate(cx,0,cz)
   const pos=geo.attributes.position,colors=[],c=new T.Color(),rim=[]
   const a=new T.Color(green?0x54642b:0xe6ddc9),b=new T.Color(green?0x9ca74e:0xf3eddf)
+  const seat=green&&plan.kind==='fallenCapital'&&abacusFoot(plan.fragment.blocks[0])
+  const earth=seat&&new T.Color(0x886345)
   for(let i=0;i<pos.count;i++) {
     const x=pos.getX(i),z=pos.getZ(i)
     pos.setY(i,heightAt(x,z)-.009)
     c.copy(a).lerp(b,.38+.32*field(x,z)+.30*(rand()-.5))
     if(shore && shore.clear(x,z))c.lerp(sand,.76)
+    if(seat){
+      const d=seat(x,pos.getY(i),z)
+      if(d<.42){
+        const edge=d+.056*field(5*x,4*z)
+        const stain=1-T.MathUtils.smoothstep(edge,.024,.247+.094*field(2*x,2*z))
+        c.lerp(earth,stain*(.817+.166*field(7*x,9*z)))
+      }
+    }
+    if(plan.lineShaft&&green){
+      const dry=T.MathUtils.smoothstep(pos.getY(i)-plan.lineShaft.waterY,-.05,.076)
+      c.multiplyScalar(.39+.61*dry)
+    }
     if(green&&plan.plaza?.beds?.some(b=>inside(b.outline,x,z)))
       c.setHex(0x654730).multiplyScalar(.86+.27*field(x,z)+.18*rand())
     if(verge){
@@ -84,7 +107,7 @@ function soil(group,cx,cz,w,d,heightAt,depth,green,plan,shore,studio) {
   for(let i=0;i<nz;i++)rim.push(i*(nx+1)+nx)
   for(let i=nx;i>0;i--)rim.push(nz*(nx+1)+i)
   for(let i=nz;i>0;i--)rim.push(i*(nx+1))
-  if(shore&&green)streamSurface(group,pos,rim,nx,nz,shore)
+  if(shore&&green&&!plan.lineShaft)streamSurface(group,pos,rim,nx,nz,shore)
   const wall=[],tones=[],indices=[]
   const levels=green?[0,.035,.073,.11,.15,.19,.24,.31,.40,.48]:[0,.045]
   const extra=Math.max(...rim.map(i=>pos.getY(i)))-depth
@@ -528,6 +551,7 @@ export function garden(build,recipe,heightAt,green,studio=false) {
   const river=works?{soil:heightAt,water:(x,z,t=0)=>works.waterY+t*.32,clear:(x,z)=>heightAt(x,z)<works.waterY+.18}:null
   if(plan.shipMill)river.opening=channels=>channels?(channels[1].value-works.waterY)/.32:0
   const depth=Math.min(bounds.min.y-(plan.culvert?.31:.025),Math.min(...groundCorners)-(green?.53:.23),
+    plan.lineShaft?plan.lineShaft.waterY-.87:Infinity,
     stream?Math.min(...plan.timberBridge.deckLine.map(p=>stream.soil(p.x,p.z)))-.26:Infinity)
   // Keep the edge triangles of the lawn inside the drain cheeks.
   const shore=stream??river??(green&&plan.vault?.mode==='sluice'?sluiceSite(plan.vault,heightAt):plan.culvert?culvertSite(plan,heightAt):green&&plan.kind==='revetment'?bankSite(plan,heightAt):null)
@@ -581,9 +605,10 @@ export function garden(build,recipe,heightAt,green,studio=false) {
     geometry.setIndex(new T.BufferAttribute(sheet.indices,1))
     geometry.computeVertexNormals()
     surface=add(group,geometry,new T.MeshStandardMaterial({color:0x438f96,roughness:.22,transparent:true,opacity:.63,depthWrite:false}))
-  } else if(green && plan.pool) {
-    water=poolWater(build)
+  } else if(green && (plan.pool||plan.lineShaft)) {
+    water=plan.lineShaft?millRace(build,heightAt):poolWater(build)
     surface=water.mesh
+    if(water.lining)group.add(water.lining)
     group.add(surface)
   } else if(green && plan.waterline && !plan.barrel && !river) {
     const poly=new T.Shape(plan.waterline.map(p=>new T.Vector2(p.x,-p.z)))
@@ -599,6 +624,7 @@ export function garden(build,recipe,heightAt,green,studio=false) {
   if(plan.basin&&surface)box.expandByObject(surface)
   return {group,box,groundTop:Math.max(...groundCorners),water,surface,setGates:shore?.setGates,dispose(){
     group.removeFromParent()
+    water?.dispose?.()
     if(plan.basin&&surface)for(const m of surface.children){m.geometry.dispose();m.material.dispose()}
     for (const m of group.children) {
       if(m.isInstancedMesh)m.dispose()

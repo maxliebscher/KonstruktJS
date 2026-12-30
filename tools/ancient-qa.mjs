@@ -5,7 +5,8 @@ import { buildStructure } from 'konstruktjs'
 import { example, modelOptions, terrain } from '../demo/catalog.js'
 import { serve } from './server.mjs'
 
-const width = 2400, height = 1500, output = 'test-results/ancient-gpu'
+const width = 2400, height = 1500
+const output = process.argv.includes('--compare') ? 'test-results/ancient-gpu-compare' : 'test-results/ancient-gpu'
 
 // Fixed close cameras in survey space. Use the same overview and lens
 // for the three detail levels and the individual phases of a mechanism.
@@ -16,7 +17,8 @@ export const subjects = [
     ['curl',[-.582,2.753,4.18],[-.119,2.058,3.576],54],
     ['return',[-2.8,3.7,6.43],[-.83,2.08,2.68],49],
     ['volute',[2.24,5.8,5.7],[1.68,4.3,2.68],44],
-    ['abacus',[10.4,8.52,6.35],[2.65,2.73,.14],47]
+    ['abacus',[10.4,8.52,6.35],[2.65,2.73,.14],47],
+    ['seat',[6,2.1,5.63],[3.8,.4,.22],34]
   ]],
   ['fallenCapital','sockets',[1,.29,.38],[['close',[6.26,3.41,2.81],[2.94,2.32,0],39]]],
   ['fallenCapital','platform',[1,.47,.77],[['close',[5.01,2.17,3.05],[3.19,2.54,.532],32]]],
@@ -34,6 +36,8 @@ export const subjects = [
   ]],
   ['lineShaft',undefined,[.655,.392,-1],[
     ['close',[1.71,3.291,2.69],[-1.854,1.861,.692],37],
+    ['race',[-9,3.8,4.95],[-3.24,1.59,1.13],49],
+    ['paddles',[-4.387,.623,2.887],[-3.19,.079,1.736],45],
     ['mesh',[-1.72,2.966,-.18],[-1.849,1.969,.205],34],
     ['pitman',[3.31,1.33,-2.91],[3.23,1.372,.02],42],
     ['hammer',[2.81,3.001,-4.67],[.27,1.551,-1.7],47],
@@ -171,6 +175,7 @@ async function capture() {
               scene.add(rig.group)
               model.group.visible=false
             }
+            if(model.plan.lineShaft)lot.water?.setTime((shot.pose?.wheel??0)/30,rig,view,height)
             lot.group.visible=!shot.underside
             if (sun && shot.underside) sun.position.y=2*sun.target.position.y-lightY
             renderer.setClearColor(0xe6e5dc,1)
@@ -182,6 +187,7 @@ async function capture() {
             if (rig) {
               rig.group.removeFromParent()
               rig.dispose()
+              if(model.plan.lineShaft)lot.water?.setTime(0)
               model.group.visible=true
             }
             if (sun) sun.position.y=lightY

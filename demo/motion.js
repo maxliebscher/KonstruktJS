@@ -31,15 +31,20 @@ function fittings(model){
   if(hoist||plan.lineShaft){
     const [drive,brake]=channels
     const reach=hoist?(hoist.lift<hoist.maxLift/2?1:-1)*(plan.treadwheelCrane ? .54 : 1.04):0
-    return {...rig,duration:plan.lineShaft?12:13,
+    const duration=plan.lineShaft?12:13, pose={}
+    function at(t,out){
+      const run=Math.min(1,Math.max(0,(t-.09)/.82))
+      out[drive.id]=run===0||run===1?drive.initial:
+        hoist?drive.initial+reach*cycle(run):(drive.initial+360*smooth(run))%360
+      out.brake=brake.initial*(1-smooth(Math.min(1,Math.min(t,1-t)/.09)))
+      return out
+    }
+    return {...rig,duration,
+      driveAt:(seconds,out)=>at(Math.min(1,Math.max(0,seconds/duration)),out),
       readout:()=>hoist?'Lift · '+drive.value.toFixed(2)+' m':'Wheel · '+Math.round(drive.value)+'°',
       setProgress(t){
         if(t===0||t===1){rig.reset();return}
-        const run=Math.min(1,Math.max(0,(t-.09)/.82))
-        const travel=run===0||run===1?drive.initial:
-          hoist?drive.initial+reach*cycle(run):(drive.initial+360*smooth(run))%360
-        const shoe=brake.initial*(1-smooth(Math.min(1,Math.min(t,1-t)/.09)))
-        rig.set({[drive.id]:travel,brake:shoe})
+        rig.set(at(t,pose))
       }}
   }
   if(plan.shipMill){

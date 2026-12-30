@@ -1,74 +1,53 @@
 import { shaft } from '../classical/moulding.js'
 import { random, tau, xyz } from '../crossings/geometry.js'
-import { noise3 } from '../ruin/index.js'
+import { fracture } from './fracture.js'
 import { mortises } from './reuse.js'
 import { boss, clampShape, limestone, mix, pierced, recess, rectangle, runnel, samples, settle, shade, survey } from './stone.js'
 
 export const drumLimits = [4, 7]
-const polar = (a, r, h) => [r * Math.sin(a), h, r * Math.cos(a)]
 
-// Break across the grain. A jittered square lattice ends at the circular
-// rim, so a fault can run across a flute without radiating from the centre.
-function fracture(c, f, bottom) {
-  const { point, seed } = f, count = bottom.length / 4
-  const cut = (x, z) => {
-    const d = x + .293 * z - .32 * noise3(3.7 * x, 3.9 * z, seed)
-    const fault = Math.min(1, Math.max(0, d * 21))
-    const grain = noise3(x * 13, z * 14, seed + 5)
-    const h = .018 + .088 * fault + .151 * noise3(x * 3.7, z * 5.2, seed) +
-      .052 * grain + .022 * noise3(x * 31, z * 32, seed)
-    return shade(point(x, h, z), .766 + .246 * grain - .148 * Math.exp(-Math.abs(d) * 18))
-  }
-  const lattice = samples(count + 1, i => samples(count + 1, j => {
-    const k = i * 371 + j + seed
-    const edge = !i || !j || i === count || j === count
-    const setup = (n, t) => 2 * (n + (edge ? 0 : .402 * (random(t) - .5))) / count - 1
-    const u = setup(j, k), v = setup(i, k + 213)
-    const w = Math.max(Math.abs(u), Math.abs(v))
-    const a = !w ? 0 : Math.abs(v) > Math.abs(u)
-      ? Math.PI * (u / v * .25 + (v > 0 ? 0 : 1))
-      : Math.PI * ((u > 0 ? .5 : 1.5) - v / u * .25)
-    return cut(.766 * w * Math.sin(a), .766 * w * Math.cos(a))
-  }))
-  const rim = samples(bottom.length, j => {
-    const a = j * tau / bottom.length
-    return cut(.766 * Math.sin(a), .766 * Math.cos(a))
-  })
-  c.grid(lattice, { flat: true })
-  c.grid([rim, bottom], { loop: true, flat: true })
-}
-
-// The seat for the next drum survives inside the spalled lip. Flutes
-// fade at both ends, with a thin strip of dressed stone between them.
+// The upper bed is still true between the lifting bosses. Remove only
+// the flakes struck from the rim. The fallen drum exposes a second,
+// through-going fracture below the flutes.
 function dress(f, height, standing) {
-  const { seed, density } = f, divisions = density(10, 6, 2), n = 24 * divisions
-  const top = .792, phase = random(seed + 13) * tau
-  const profile = shaft(1, height, { taper: .981 }).slice(2, 16)
-  const columns = samples(n, i => {
-    const a = (i / divisions) * tau / 24, t = i % divisions / divisions
-    const light = Math.max(0, Math.sin(Math.PI * t) - .103) ** .68
-    const chip = .009 + .028 * noise3(5 * Math.sin(a), 5 * Math.cos(a), seed) +
-      .211 * Math.max(0, Math.cos(a + phase)) ** 11 * (.418 + .82 * noise3(18 * Math.sin(a), 18 * Math.cos(a), seed + 389)) +
-      .095 * Math.max(0, Math.sin(a - phase)) ** 16
-    const h = standing ? 0 : .065 + .073 * Math.sin(a + phase) +
-      .148 * noise3(Math.cos(a) * 6.7, Math.sin(a) * 8.9, seed + 94)
-    const cut = Math.max(0, Math.cos(a * 3 + phase)) ** 5
-    const lo = polar(a, .951 - .043 * light - .062 * cut, h)
-    const hi = polar(a, .945 - .043 * light - .177 * chip, height - chip)
-    const flank = profile.map(([r, y], j) => {
-      const t = j / (profile.length - 1)
-      const k = .0019 * Math.sin(y * 17 + a * 16 + seed)
-      return polar(a, r - .081 * light + (j ? k : 0), mix(h + .054, height - chip - .048, t))
+  const { seed, density } = f, divisions = density(10, 6, 4)
+  const angle = .18 + .51 * random(seed + 13)
+  const flakes = [
+    [angle, .938, .182, .336, .173], [angle - .302, .96, .128, .163, .092],
+    [angle + .418, .975, .116, .096, .075], [angle + 1.56, .959, .174, .259, .114],
+    [angle + 3.024, .936, .163, .374, .194], [angle + 4.74, .968, .119, .216, .091],
+    ...samples(16, i => {
+      const t = i * tau / 16 + .247 * random(seed + 24 * i), r = .041 + .054 * random(seed + i)
+      return [t, .977, r, r * 1.4, r * .48]
     })
-    return { a, light, lo, hi, flank, chip, cut }
-  })
+  ]
+  const upper = fracture(seed, flakes.map(([a, r, w, l, d]) =>
+    [r * Math.sin(a), r * Math.cos(a), w, l, d, Math.PI / 2 - a]))
+  const lower = fracture(seed + 53, [
+    [-.72,.34,.482,.389,.128,-.63], [.37,.71,.582,.39,.188,.18],
+    [.62,-.52,.451,.667,.125,.6], [-.24,-.81,.53,.327,.11,-.21],
+    [-.1,.28,.24,.199,.071,-.79], [-.384,.84,.231,.244,.092]
+  ], .031)
+  const top = (x, z) => height - upper.loss(x, z) * Math.max(0, Math.min(1, (Math.hypot(x, z) - .74) * 20))
+  const base = standing ? () => 0 : (x, z) =>
+    .087 + .031 * x - .022 * z + .035 * Math.tanh(14 * (x + .19 * z - .209)) + lower.loss(x, z)
+  const profile = shaft(1, height, { taper: .981 }).slice(2, 16)
   const probes = []
-  for (let i = 0; i < n; i += divisions) {
-    const { lo, flank } = columns[i]
-    probes.push(lo)
-    if (!standing) probes.push(flank[0], flank.at(-1))
-  }
-  return { columns, probes, top }
+  const columns = samples(24 * divisions, i => {
+    const a = i / divisions * tau / 24, t = i % divisions / divisions
+    const light = Math.max(0, Math.sin(Math.PI * t) - .103) ** .68
+    const x = Math.sin(a), z = Math.cos(a)
+    const radius = r => r - .081 * light
+    const lo = radius(profile[0][0]), hi = radius(profile.at(-1)[0])
+    const lower = [lo * x, lo * z], upper = [hi * x, hi * z]
+    const y0 = base(...lower), y1 = top(...upper)
+    if (!t) {
+      probes.push([lower[0], y0, lower[1]])
+      if (!standing) probes.push([upper[0], y1, upper[1]])
+    }
+    return { x, z, lower, upper, y0, y1, light }
+  })
+  return { columns, probes, profile, top, base, upper, lower }
 }
 
 export function buildDrum(kind, points, o, heightAt) {
@@ -77,11 +56,11 @@ export function buildDrum(kind, points, o, heightAt) {
   if (!standing && pose !== 'fallen') throw new RangeError('Choose a standing or fallen drum.')
   const scale = s.length / 2, h = (standing ? 1.53 : 1.082) + .126 * random(s.seed + 17)
   const tilt = standing ? 0 : 79 + Math.floor(9 * random(s.seed + 91))
-  const { columns, probes, top } = dress(s, h, standing)
+  const { columns, probes, profile, top, base, upper, lower } = dress(s, h, standing)
   const f = settle(s, tilt, scale, probes, (standing ? .24 : .223) * scale, standing ? 0 : -h * scale / 2)
   f.fragment.pose = pose
-  const { point, density, seed } = f
-  const map = (x, z) => point(x, h, z), holes = []
+  const { point, density } = f
+  const map = (x, z) => point(x, top(x, z), z), holes = []
   const drill = (kind, shape, d) => recess(f, holes, kind, map, shape, f.y.clone().multiplyScalar(-d))
   drill('dowel', rectangle(0, 0, .143, .143), .319)
   for (const sign of [-1, 1]) {
@@ -94,36 +73,32 @@ export function buildDrum(kind, points, o, heightAt) {
   }
   const mount = mortises(f, holes, map, [standing ? .534 : .239, 0], [0, 1/scale],
     [(standing ? 1 : 1/f.x.y)/scale, 0], f.u, standing)
-  const ring = fn => columns.map(col => fn(col))
   const part = f.add('fluted-drum', limestone, c => {
-    const bottom = ring(({ lo }) => shade(point(...lo), .798))
-    const shoulder = ring(({ hi }) => shade(point(...hi), .839))
-    const stations = columns[0].flank.map((_, i) => i)
-      .filter(i => !i || i === 13 || i % density(1, 2, 5) === 0)
-    const grooves = stations.map(i => ring(({ flank, light, a, cut }) =>
-      shade(point(...flank[i]), 1.062 - .37 * light - .176 * cut * Math.cos(a + i * .111) ** 2)))
-    c.grid([bottom, grooves[0]], { loop: true, flat: true })
-    c.grid(grooves, { loop: true })
-    c.grid([grooves.at(-1), shoulder], { loop: true, flat: true })
-    const boundary = ring(({ a }) => [top * Math.sin(a), top * Math.cos(a)])
-    const rows = [shoulder], count = density(6, 3, 2)
-    for (let i = 1; i < count; i++) rows.push(ring(({ a, hi, chip }) => {
-      const t = i / count, p = polar(a, top, h), b = p.map((v, j) => mix(hi[j], v, t))
-      b[1] += .537 * chip * Math.sin(Math.PI * t) * (noise3(18 * b[0], 24 * b[2], seed) - .21)
-      return shade(point(...b), .902 + .278 * noise3(8 * a, i, seed + 32))
+    const stations = profile.map((_, i) => i)
+      .filter(i => i === profile.length - 1 || i % density(1, 2, 5) === 0)
+    // Each arris and hollow ends directly on the same cut as its bed.
+    // The full flute section survives right up to that intersection.
+    const grooves = stations.map(i => columns.map(({ x, z, y0, y1, light }) => {
+      const t = i / (profile.length - 1), r = profile[i][0] - .081 * light
+      const y = t === 1 ? y1 : mix(y0, y1, t)
+      return shade(point(r * x, y, r * z), 1.08 - .263 * light + (t === 1 ? .052 : 0))
     }))
-    c.grid([...rows, boundary.map(p => map(...p))], { loop: true, flat: true })
-    pierced(c, boundary, map, f.y, holes, .947)
-    const back = f.y.clone().negate(), center = point(0, 0, 0)
-    if (standing) {
-      for (const [i, p] of bottom.entries()) c.triangle(center, p, bottom[(i + 1) % bottom.length], back, .707)
-    } else fracture(c, f, bottom)
+    c.grid(grooves, { loop: true })
+    const step = density(.032, .055, .103)
+    pierced(c, columns.map(p => p.upper), (x, z) => shade(map(x,z), top(x,z) < h - .002 ? .936 : 1),
+      f.y, holes, .987, { field: upper, step, fine: (x, z) => Math.hypot(x,z) > .71,
+        lichen: [[-.26,.642,.081], [-.153,.63,.033], [.358,-.466,.058]] })
+    const back = f.y.clone().negate()
+    pierced(c, columns.map(p => p.lower), (x, z) => point(x, base(x,z), z), back, [], standing ? .74 : .954,
+      standing ? undefined : { field: lower, step })
   })
-  const chipped = columns.filter((_, i) => i % (columns.length / 24) === 0)
-    .reduce((a, b) => a.chip > b.chip ? a : b)
-  f.fragment.breaks.push({ id: part.id, age: 'fresh', position: xyz(point(...chipped.hi)) },
-    { id: part.id, age: 'old', position: xyz(point(...(standing ? columns[0].hi : columns[0].lo))) })
+  const ribs = columns.filter((_, i) => i % (columns.length / 24) === 0)
+  const chipped = ribs.reduce((a, b) => a.y1 < b.y1 ? a : b)
+  const opposite = ribs.filter(p => p.x * chipped.x + p.z * chipped.z < 0)
+  const old = opposite.reduce((a,b) => standing ? (a.y1 < b.y1 ? a : b) : (a.y0 > b.y0 ? a : b))
+  f.fragment.breaks.push({ id: part.id, age: 'fresh', position: xyz(map(...chipped.upper)) },
+    { id: part.id, age: 'old', position: xyz(standing ? map(...old.upper) : point(old.lower[0],old.y0,old.lower[1])) })
   for (const sign of [-1, 1]) boss(f, map, f.y, -.419, sign * .307, .22, .207, .173)
   mount?.(part)
-  return f.m.compile()
+  return f.compile()
 }
