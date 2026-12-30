@@ -1,5 +1,6 @@
 import { Box3, Matrix4, Raycaster, Vector3 } from 'three'
 import { indexBounds } from '../src/terrain/mesh.js'
+import { detailLevels } from '../src/structure.js'
 import { approachTo, buildStructure, drainAlongRoad, roadOnBridge } from '../src/index.js'
 import { catalog, example, modelOptions, terrain } from '../demo/catalog.js'
 import { presets } from '../demo/presets.js'
@@ -152,7 +153,7 @@ const selected=process.argv.slice(2)
 const wants=k=>!selected.length||selected.includes(k)
 for(const {kind} of catalog)if(wants(kind)){
   for(const [id] of presets[kind]??[['original']]){
-    for(const detail of ['full','low']){
+    for(const detail of detailLevels(kind)){
       const r=example(kind,id)
       const m=buildStructure(kind,r.points,{...modelOptions(r),detail},terrain(r.slope,kind,r.points))
       try{

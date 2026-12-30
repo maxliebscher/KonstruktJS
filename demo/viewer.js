@@ -195,6 +195,12 @@ export async function makeViewer(canvas,onRender) {
       current.plan.weir?new V(.5,.48,1).normalize():
       current.plan.fishWeir?new V(.157,.605,-1).normalize():
       current.plan.ruinBridge?new V(-.33,.27,1).normalize():
+      recipe.kind==='fallenCapital'?(current.plan.fragment.reuse==='none'?new V(-.34,.274,1):new V(1,.389,.72)).normalize():
+      recipe.kind==='columnDrum'?new V(.78,.596,1).normalize():
+      recipe.kind==='archSpringer'?new V(.54,.32,1).normalize():
+      current.plan.treadwheelCrane?new V(.59,.262,1).normalize():
+      current.plan.houseHoist?new V(1,.32,.686).normalize():
+      current.plan.lineShaft?new V(.71,.466,-1).normalize():
       current.plan.shipMill?new V(-1,.56,.92).normalize():
       current.plan.waterMill?new V(.72,.3,1).normalize():
       current.plan.timberBridge?new V(-.61,.39,1).normalize():

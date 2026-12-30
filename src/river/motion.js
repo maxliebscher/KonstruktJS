@@ -20,7 +20,7 @@ export function shipChannels({ shipMill: s, parts }) {
   ]
 }
 
-function matrixSections(byId) {
+export function matrixSections(byId) {
   for (const c of byId.values()) {
     c.node.matrixAutoUpdate = false
     c.node.matrix = c.transform

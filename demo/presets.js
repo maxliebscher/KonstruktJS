@@ -121,6 +121,17 @@ export const presets={
     ['corner','Returning wall',{stairs:false},0,[{x:-7,z:0},{x:3,z:0},{x:3,z:-7}]],
     ['inlet','Inner corner',{stairs:true},0,[{x:-7,z:0},{x:3,z:0},{x:3,z:6}]]
   ],
+  fallenCapital:[
+    ['original','Sunken capital'],
+    ['sockets','Cut beam pockets',{reuse:'sockets'},0],
+    ['platform','Timber platform',{reuse:'platform'},0],
+    ['shelter','Lean-to',{reuse:'leanTo'},0]
+  ],
+  columnDrum:[
+    ['original','Standing stump'],
+    ['fallen','Toppled drum',{pose:'fallen'},0],
+    ['platform','Raised platform',{reuse:'platform'},0]
+  ],
   ruinBridge:[
     ['original','Broken arches'],
     ['plain','Sound abutments',{foundation:'sound'},0]

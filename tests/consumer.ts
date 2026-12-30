@@ -406,11 +406,38 @@ craneRig.dispose()
 ancient.dispose()
 const afloat=buildStructure('shipMill',[{x:-6.5,z:0},{x:6.5,z:0}],{houseMass:32400,waterLevel:0})
 const tideRig=createMotionRig(afloat)
+const craneDrive=buildStructure('treadwheelCrane',path,{lift:1.75,detail:'medium',brake:false})
+const hookRig=createMotionRig(craneDrive)
+hookRig.set({lift:1.1})
+const stroke:number|undefined=hookRig.describe().treadwheelCrane?.rope.standing
+hookRig.dispose()
+craneDrive.dispose()
+const shop=buildStructure('lineShaft',[{x:-5,z:0},{x:5,z:0}],{wheelAngle:11,detail:'medium'})
+const shopRig=createMotionRig(shop)
+shopRig.set({wheel:89,brake:0})
+const hammerPhase:'rest'|'lifting'|'falling'|undefined=shopRig.describe().lineShaft?.hammer.phase
+shopRig.dispose()
+shop.dispose()
+const pulley=buildStructure('houseHoist',path,{lift:2,brake:true})
+const guideLimit:number|undefined=pulley.plan.houseHoist?.brake.stop
+pulley.dispose()
 tideRig.advance(.25,1.3,.08)
 const wetHull:number|undefined=tideRig.describe().shipMill?.hulls[1].waterline[0].y
 const runnerRatio:number|undefined=afloat.plan.shipMill?.wheel.gear.runnerRatio
 tideRig.dispose()
 afloat.dispose()
+const stoneSeat=prepareStructure('fallenCapital',[{x:-3,z:0},{x:3,z:0}],{detail:'medium',tilt:65,reuse:'leanTo'})
+const cutLength:number|undefined=stoneSeat.plan.fragment?.sockets[0].depth
+const cutBed:number|undefined=describePlacement(stoneSeat.plan).fragment?.bearings[0].position.y
+stoneSeat.resources('medium')
+stoneSeat.dispose()
+buildStructure('archSpringer',path,{reuse:'sockets'}).dispose()
+buildStructure('columnDrum',path,{pose:'fallen',detail:'low'}).dispose()
+buildStructure('entablature',path,{reuse:'platform'}).dispose()
+// @ts-expect-error The original river mill has two detail levels.
+buildStructure('waterMill',path,{detail:'medium'})
+// @ts-expect-error A socket is cut by the stone construction.
+buildStructure('fallenCapital',path,{reuse:'bridge'})
 const mill=buildStructure('waterMill',path,{roof:'hipped',walls:'boarded',waterSide:'left',waterLevel:-1.6,paddles:16})
 const millRig=createMotionRig(mill)
 millRig.set({wheel:75})

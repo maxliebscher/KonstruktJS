@@ -17,6 +17,13 @@ import { buildLandingStage } from './river/landing-stage.js'
 import { buildWeir } from './river/weir.js'
 import { buildFishWeir } from './river/fish-weir.js'
 import { buildRuinBridge } from './river/ruin-bridge.js'
+import { buildCapital } from './remains/capital.js'
+import { buildDrum } from './remains/drum.js'
+import { buildEntablature } from './remains/entablature.js'
+import { buildHouseHoist } from './machines/house-hoist.js'
+import { buildLineShaft } from './machines/line-shaft.js'
+import { buildTreadwheel } from './machines/treadwheel.js'
+import { buildSpringer } from './remains/springer.js'
 import { buildShipMill } from './river/ship-mill.js'
 import { buildWaterMill } from './workshop/water-mill.js'
 import { build as wildwood } from './wildwood/index.js'
@@ -89,9 +96,21 @@ for (const [factory, names] of [
   [buildQuay, ['quay']],
   [buildLandingStage, ['landingStage']],
   [buildWeir, ['weir']],
-  [buildFishWeir, ['fishWeir']]
+  [buildFishWeir, ['fishWeir']],
+  [buildCapital, ['fallenCapital']],
+  [buildDrum, ['columnDrum']],
+  [buildEntablature, ['entablature']],
+  [buildSpringer, ['archSpringer']],
+  [buildTreadwheel, ['treadwheelCrane']],
+  [buildLineShaft, ['lineShaft']],
+  [buildHouseHoist, ['houseHoist']]
 ]) for (const name of names) factories.set(name, factory)
 export const kinds = Object.freeze([...factories.keys()])
+
+const threeLevels = new Set([buildCapital, buildDrum, buildEntablature, buildSpringer, buildTreadwheel, buildLineShaft, buildHouseHoist])
+const standard = Object.freeze(['full', 'low'])
+const extended = Object.freeze(['full', 'medium', 'low'])
+export const detailLevels = kind => threeLevels.has(factories.get(kind)) ? extended : standard
 
 function pathOf(points) {
   if (!Array.isArray(points) || points.length < 2 || points.length > 3000)
@@ -117,7 +136,8 @@ function pathOf(points) {
 const panelKinds = new Set(['picket','pointed','privacy','ranch','rope','cross','horizontal'])
 function settingsFor(kind, options) {
   const settings = {...options}
-  if(settings.detail!==undefined&&!['full','low'].includes(settings.detail)) throw new TypeError('Expected full or low detail.')
+  if(settings.detail!==undefined&&!detailLevels(kind).includes(settings.detail))
+    throw new TypeError('Expected '+detailLevels(kind).join(' or ')+' detail.')
   for (const [key,value] of Object.entries(settings)) {
     if (value === undefined) continue
     if (typeof value === 'number' && !Number.isFinite(value))

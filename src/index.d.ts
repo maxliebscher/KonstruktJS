@@ -62,6 +62,12 @@ export function createWetness(root:Object3D,waterAt:WaterAt,options?:SurveyFrame
 export type Side = 'left' | 'right' | 'both' | 'none'
 interface Seed { seed?: number }
 export type Detail = 'low'|'full'
+export type FragmentKind = 'fallenCapital'|'columnDrum'|'entablature'|'archSpringer'
+export type MachineKind = 'treadwheelCrane'|'lineShaft'|'houseHoist'
+export type DetailFor<K extends Kind> = K extends FragmentKind|MachineKind ? Detail|'medium' : Detail
+interface MachineOptions extends Seed { detail?:DetailFor<MachineKind>; brake?:boolean }
+export type StoneReuse = 'none'|'sockets'|'platform'|'leanTo'
+interface FragmentOptions extends Seed { detail?:DetailFor<FragmentKind>; reuse?:StoneReuse }
 interface Seeded extends Seed { detail?: Detail }
 interface Size extends Seeded { width?: number; height?: number }
 interface Rods extends Seeded { diameter?: number; height?: number; spacing?: number }
@@ -197,6 +203,15 @@ export interface OptionsByKind {
   landingStage:Seeded & {width?:number; freeboard?:number; waterLevel?:number}
   weir:Seeded & {bay?:number; rise?:number; waterLevel?:number}
   fishWeir:Seeded & {height?:number; spacing?:number; throat?:number; waterLevel?:number}
+  /** The survey length gives the exposed height on level ground, 5–7 m. */
+  fallenCapital:FragmentOptions & {tilt?:number}
+  /** The survey length gives the diameter, 4–7 m. */
+  columnDrum:FragmentOptions & {pose?:'standing'|'fallen'}
+  entablature:FragmentOptions
+  archSpringer:FragmentOptions
+  treadwheelCrane:MachineOptions & {lift?:number}
+  lineShaft:MachineOptions & {wheelAngle?:number; waterLevel?:number}
+  houseHoist:MachineOptions & {lift?:number}
   shipMill:Seeded & {
     /** Kilograms borne by each hull, including its share of the wheel and load. */
     houseMass?:number; outriggerMass?:number
@@ -778,8 +793,78 @@ export interface FenceBay {
 }
 export interface Leaf { id:string; partIds:string[]; hinge:Position; angle:number; tip:Position; width:number }
 export interface YardGate { id:string; mode:'single'|'double'; position:Position; direction:Position; clearWidth:number; lift:number; width:number; at:number; leaves:Leaf[]; clearance:number; maxAngle?:number }
+export interface ScrewBrake {
+  pivot:Position; axis:Position; face:Position
+  /** Shoe travel, closed position and screw pitch, in metres. */
+  travel:number; stop:number; pitch:number; partIds:string[]; screwIds:string[]
+}
+export interface Journal {
+  id:string; supportId:string; position:Position; center:Position; radius:number
+}
+export interface TurningShaft {
+  pivot:Position; axis:Position; angle:number; bearings:Journal[]; partIds:string[]
+}
+export interface HoistPulley {
+  pivot:Position; radius:number; angle:number; partIds:string[]
+  bearings:{id:string;position:Position}[]
+}
+export interface HoistRope {
+  diameter:number; pitch:number; purchase:1|2
+  /** Metres along the centreline. Wrap includes the moving sheave when fitted. */
+  length:number; wound:number; fleet:number; run:number; wrap:number; fall:number; standing:number
+  tangent:Position; ends:[Position,Position]; path:Position[]
+}
+export interface HoistingGear {
+  lift:number; maxLift:number; lowY:number; lowerRadius:number
+  drum:TurningShaft & {radius:number}; heel:HoistPulley; head:HoistPulley
+  hook:Position; hookIds:string[]; block:Position; brake:ScrewBrake; rope:HoistRope
+  line:{id:string; diameter:number; pitch:number; sides:number; coilSteps:number; quarterSteps:number}
+}
+export interface TreadwheelCrane extends HoistingGear {
+  lower:HoistPulley; tie:Position
+  wheel:{pivot:Position; radius:number; width:number; treads:number; ratio:1}
+}
+export interface HouseHoist extends HoistingGear { landing:Position }
+export interface LineShaft {
+  waterY:number; brake:ScrewBrake
+  wheel:TurningShaft & {radius:number;width:number;paddles:number;dip:number}
+  shaft:TurningShaft
+  gear:{teeth:number;pins:number;ratio:number;pitchRadius:number;pinionRadius:number;pinRadius:number;
+    center:Position;pinion:Position}
+  hammer:TurningShaft & {anvil:Position;dogs:Position[];heel:Position;strike:Position;
+    dogRadius:number;heelRadius:number;phase:'rest'|'lifting'|'falling'}
+  saw:{pivot:Position;axis:Position;radius:number;rod:number;pinRadius:number;crank:Position;pin:Position;
+    angle:number;eyes:string[];sashIds:string[];rodIds:string[];guides:{id:string;from:Position;to:Position}[]}
+}
+export interface StoneHole {
+  kind:'dowel'|'clamp'|'socket'
+  mouth:Position[]
+  bed:Position[]
+}
+export interface Bearing {
+  id:string
+  supportId:string
+  position:Position
+}
+export interface Fragment {
+  pose?:'standing'|'fallen'
+  reuse:StoneReuse
+  blocks:{
+    id:string
+    origin:Position
+    axis:Position
+    /** Degrees from vertical towards the second survey point. */
+    tilt:number
+    contacts:{id:string; role?:string; position:Position; toe:Position; embed:number}[]
+  }[]
+  breaks:{id:string; age:'fresh'|'old'; position:Position}[]
+  holes:StoneHole[]
+  sockets:(StoneHole & {kind:'socket'; id:string; position:Position; direction:Position; depth:number})[]
+  bearings:Bearing[]
+}
 export interface Plan<K extends Kind = Kind> {
   kind: K
+  detail?: DetailFor<K>
   anchors: Point[]
   closed: boolean
   parts: Part[]
@@ -836,6 +921,10 @@ export interface Plan<K extends Kind = Kind> {
   weir?:Weir
   fishWeir?:FishWeir
   shipMill?:ShipMill
+  fragment?:Fragment
+  treadwheelCrane?:TreadwheelCrane
+  houseHoist?:HouseHoist
+  lineShaft?:LineShaft
   radialSteps?:RadialSteps
   arborGate?:{clearWidth:number; depth:number; height:number; rafters:number; header:Position}
   canopy?:{style:'clay'; span:number; depth:number; rows:number; columns:number; ridge:Position}
@@ -970,7 +1059,7 @@ export interface ShipMillRig extends MotionRig {
   advance(seconds:number, flowSpeed:number, waterLevel?:number):void
 }
 export function createMotionRig(model:Structure<'shipMill'>):ShipMillRig
-export function createMotionRig(model:Structure<'playFrame'|'vault'|'greenhouse'|'waterMill'|'shipMill'|'ruinBridge'>):MotionRig
+export function createMotionRig(model:Structure<'playFrame'|'vault'|'greenhouse'|'waterMill'|'shipMill'|'ruinBridge'|MachineKind>):MotionRig
 export interface Placement { id:string; matrix:Matrix4 }
 export interface Collider {
   id:string; role:string; material:string
@@ -1011,6 +1100,10 @@ export interface SiteData {
   weir?:Weir
   fishWeir?:FishWeir
   shipMill?:ShipMill
+  fragment?:Fragment
+  treadwheelCrane?:TreadwheelCrane
+  houseHoist?:HouseHoist
+  lineShaft?:LineShaft
   radialSteps?:RadialSteps
   arborGate?:Plan<'arborGate'>['arborGate']
   canopy?:Plan<'gardenPortal'>['canopy']
@@ -1045,15 +1138,15 @@ export interface SnapIndex {
 }
 export function createSnapIndex(options?:{crossingTolerance?:number}):SnapIndex
 export interface Batch<K extends Kind=Kind> {
-  group:Group; plan:Plan<K>; detail:Detail; ids:string[]; bounds:Box3
+  group:Group; plan:Plan<K>; detail:DetailFor<K>; ids:string[]; bounds:Box3
   stats:{instances:number; batches:number; triangles:number}
   describe(index:number, include?:Filter):SiteData & {id:string}
   dispose():void
 }
 export interface Prototype<K extends Kind=Kind> {
   plan:Plan<K>; bounds:Box3; stats:Structure<K>['stats']
-  instantiate(placements:readonly Placement[], detail?:Detail):Batch<K>
-  resources(detail?:Detail):{name:string; geometry:BufferGeometry; material:Material; matrix:Matrix4}[]
+  instantiate(placements:readonly Placement[], detail?:DetailFor<K>):Batch<K>
+  resources(detail?:DetailFor<K>):{name:string; geometry:BufferGeometry; material:Material; matrix:Matrix4}[]
   dispose():void
 }
 export function prepareStructure<K extends Kind>(kind:K, points:readonly Point[], options?:OptionsByKind[K], terrain?:HeightAt|Terrain):Prototype<K>

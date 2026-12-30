@@ -1,8 +1,9 @@
 import { Box3, Group, InstancedMesh, Matrix4, Vector3 } from 'three'
+import { placeMachine } from './machines/motion.js'
 import { placeShip } from './river/motion.js'
 import { apertures } from './apertures.js'
 import { axisLimits } from './workshop/index.js'
-import { buildStructure } from './structure.js'
+import { buildStructure, detailLevels } from './structure.js'
 import { checkMatrix } from './rigid.js'
 
 const point = p => ({x:p.x,y:p.y,z:p.z})
@@ -26,6 +27,14 @@ export function describePose(plan, matrix=new Matrix4(), include=()=>true, displ
   const poly=s=>({...s,points:s.points.map(at)})
   const mapped=(source,keys)=>Object.fromEntries(keys.map(k=>[k,at(source[k])]))
   const level=(p,y)=>at({...p,y}).y
+  const fragment=f=>{
+    const located=s=>({...s,position:at(s.position)})
+    const hole=h=>({...h,mouth:h.mouth.map(at),bed:h.bed.map(at)})
+    return {...f,blocks:f.blocks.map(b=>({...b,origin:at(b.origin),axis:direction(b.axis),
+      contacts:b.contacts.map(c=>({...located(c),toe:at(c.toe)}))})),
+      breaks:f.breaks.map(located),holes:f.holes.map(hole),bearings:f.bearings.map(located),
+      sockets:f.sockets.map(s=>({...hole(s),position:at(s.position),direction:direction(s.direction)}))}
+  }
   const cloth=c=>({...c,panels:c.panels.map(p=>({...p,supportIds:[...p.supportIds],
     from:mapped(p.from,['left','right']),to:mapped(p.to,['left','right'])})),
     attachments:c.attachments.map(a=>({...a,position:at(a.position),direction:direction(a.direction),mountPoint:at(a.mountPoint)}))})
@@ -276,6 +285,10 @@ export function describePose(plan, matrix=new Matrix4(), include=()=>true, displ
     ...(plan.weir ? {weir:weir(plan.weir)} : {}),
     ...(plan.fishWeir ? {fishWeir:fishWeir(plan.fishWeir)} : {}),
     ...(plan.ruinBridge ? {ruinBridge:ruinBridge(plan.ruinBridge)} : {}),
+    ...(plan.houseHoist ? {houseHoist:placeMachine(plan.houseHoist,at,direction)} : {}),
+    ...(plan.lineShaft ? {lineShaft:placeMachine(plan.lineShaft,at,direction)} : {}),
+    ...(plan.treadwheelCrane ? {treadwheelCrane:placeMachine(plan.treadwheelCrane,at,direction)} : {}),
+    ...(plan.fragment ? {fragment:fragment(plan.fragment)} : {}),
     ...(plan.shipMill ? {shipMill:placeShip(plan.shipMill,at,direction)} : {}),
     ...(plan.waterMill ? {waterMill:waterMill(plan.waterMill)} : {}),
     ...(plan.timberBridge ? {timberBridge:bridge(plan.timberBridge)} : {}),
@@ -324,18 +337,18 @@ export function prepareStructure(kind, points, options={}, sampleGround) {
   let released=false
   const get=detail=>{
     if(released)throw new Error('This prototype has been disposed.')
-    if(!['low','full'].includes(detail))throw new RangeError('Choose low or full detail.')
+    if(!detailLevels(kind).includes(detail))throw new RangeError('Choose '+[...detailLevels(kind)].reverse().join(' or ')+' detail.')
     if(!cache.has(detail))cache.set(detail,buildStructure(kind,path,{...opts,detail},sampleGround))
     return cache.get(detail)
   }
   const defaultDetail=opts.detail??'full'
   const first=get(defaultDetail)
   // An environment can reference a live water gauge or streamed terrain.
-  // Freeze both plans during the same synchronous placement transaction.
+  // Freeze all detail levels during the same synchronous placement transaction.
   // Legacy height-only prototypes keep their lazy cache.
   if (sampleGround && typeof sampleGround==='object') {
-    try { get(defaultDetail==='low'?'full':'low') }
-    catch(error) { first.dispose();throw error }
+    try { for(const detail of detailLevels(kind))get(detail) }
+    catch(error) { for(const model of cache.values())model.dispose();throw error }
   }
   function instantiate(placements,detail=defaultDetail) {
     if(!Array.isArray(placements)||!placements.length)throw new RangeError('Supply at least one placement.')

@@ -1,7 +1,7 @@
 import {chromium} from 'playwright'
 import {mkdir, writeFile} from 'node:fs/promises'
 import {serve} from './server.mjs'
-import {catalog} from '../demo/catalog.js'
+import {catalog,separatePlate} from '../demo/catalog.js'
 
 const terrace=process.argv.includes('--terrace'),courtyard=terrace||process.argv.includes('--courtyard'),garden=process.argv.includes('--garden')
 const gorge=process.argv.includes('--gorge')
@@ -20,7 +20,7 @@ try {
   await page.waitForFunction(()=>Number(document.body.dataset.frames)>0,null,{timeout:45000})
   if(gorge&&!collection)await page.waitForSelector('body[data-quality=fine]',{timeout:45000})
   if(collection) {
-    const atlas=catalog.filter(c=>c.family!=='River bank')
+    const atlas=catalog.filter(c=>!separatePlate(c))
     const columns=10,cellWidth=320,cellHeight=184,rows=Math.ceil(atlas.length/columns)
     await page.evaluate(({width,height})=>{
       const {renderer}=window.viewer.stage

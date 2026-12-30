@@ -2,6 +2,7 @@ import { Group, Matrix4, Vector3 } from 'three'
 import { partition, sectionMesh } from './sections.js'
 import { describePose } from './placement.js'
 import { doorPose, ventPose } from './workshop/hinges.js'
+import { linkMachine, machineChannels } from './machines/motion.js'
 import { markRigDynamic } from './rigGroup.js'
 import { craneChannels, linkCrane, linkShip, shipChannels } from './river/motion.js'
 
@@ -76,7 +77,8 @@ export function createMotionRig(model) {
   const ship = model.plan.kind === 'shipMill'
   const crane = model.plan.ruinBridge?.hoist
   if (model.plan.ruinBridge && !crane) throw new TypeError('The plain bridge has no crane.')
-  const controls = ship ? shipChannels(model.plan) : crane ? craneChannels(model.plan) : mechanisms(model.plan)
+  const machine = model.plan.treadwheelCrane ?? model.plan.lineShaft ?? model.plan.houseHoist
+  const controls = machine ? machineChannels(machine) : ship ? shipChannels(model.plan) : crane ? craneChannels(model.plan) : mechanisms(model.plan)
   const owners = new Map(), byId = new Map()
   for (const [i,c] of controls.entries()) {
     if (!c.id || byId.has(c.id) || !Number.isFinite(c.max) || c.max < c.min ||
@@ -105,7 +107,7 @@ export function createMotionRig(model) {
     return Object.freeze({id, unit, min, max, initial, partIds:Object.freeze([...partIds]),
       get value() { return c.value }})
   }).filter((_, i) => !controls[i].driven))
-  const linked = ship ? linkShip(model.plan, byId) : crane ? linkCrane(model.plan, byId) : null
+  const linked = machine ? linkMachine(model.plan, byId) : ship ? linkShip(model.plan, byId) : crane ? linkCrane(model.plan, byId) : null
   for (const {mesh, sections} of batches.values()) {
     for (const [slot, parts] of sections.entries()) {
       if (!parts.length) continue
@@ -148,6 +150,7 @@ export function createMotionRig(model) {
       if (!c || c.driven) throw new RangeError('Unknown motion channel ' + id + '.')
       check(c, value)
     }
+    linked?.validate?.(entries)
     for (const [id, value] of entries) move(byId.get(id), value)
     linked?.update()
   }

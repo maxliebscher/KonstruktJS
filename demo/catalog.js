@@ -30,6 +30,9 @@ const rails=count('rows','Rails',3,2,4)
 const gap=range('gap','Clear gap',.07,.025,.15,.005)
 const boundary=[height(),bay()]
 const arch=[range('width','Wall thickness',.4,.2,.9),height(2.6,.5,4),range('openingWidth','Arch span',1.5,0,2.8,.1),range('blockLength','Block length',.6,.3,1.2),range('courseHeight','Course height',.2,.1,.4,.01),toggle('coping','Coping',true)]
+const detail=()=>choice('detail','Detail','full','full','medium','low')
+const controls=seed=>[toggle('brake','Brake applied',false),count('seed','Seed',seed,1,500),detail()]
+const reuse=()=>choice('reuse','Timber fittings','none','none','sockets','platform','leanTo')
 const list=[
  ['vault','Masonry vault','Stonecraft',3.8,[choice('mode','Use','passage','passage','sluice'),range('width','Passage length',3.8,2.8,12,.1),range('springHeight','Spring line',1.65,.85,3.4),range('rise','Arch rise',.9,.3,2),range('wallThickness','Arch depth',.28,.18,.5,.01),range('pierWidth','Side piers',.44,.32,.9,.01),range('centerPierWidth','Middle pier',.56,.42,1.1,.01),range('gateHeight','Shutter',.9,.45,1.3),range('gateLift','Gate lift',0,0,.6,.01),toggle('splitGates','Separate gates'),range('secondLift','Second gate',0,0,.6,.01),range('wingLength','Wing walls',.9,.2,2.2),range('parapetHeight','Parapets',.75,0,1.15),choice('stone','Masonry','limestone','limestone','sandstone','brick')]],
  ['labyrinth','Stone labyrinth','Stonecraft',4.95,[count('circuits','Circuits',3,2,9),range('laneWidth','Clear lane',.72,.38,1.8,.01),range('width','Stone width',.22,.11,.38,.01),range('height','Stone height',.17,.09,.46,.01),range('blockLength','Block length',.39,.23,.7,.01),choice('hand','Entrance','right','right','left')]],
@@ -97,8 +100,20 @@ const list=[
    range('waterLevel','Water level',0,-.2,.35)]],
  ['fishWeir','Woven fish weir','River bank',7.6,[range('throat','Throat width',.42,.28,.65,.01),
    range('height','Above water',.53,.22,.82,.01),range('spacing','Stake spacing',.4,.33,.55,.01),
-   range('waterLevel','Water level',0,-.2,.25),count('seed','Seed',37,1,100)]]
+   range('waterLevel','Water level',0,-.2,.25),count('seed','Seed',37,1,100)]],
+ ['fallenCapital','Fallen Corinthian capital','Ancient remains',6,[range('tilt','Tilt',65,55,74,1,'°'),
+   reuse(),count('seed','Seed',71,1,500),detail()]],
+ ['columnDrum','Fluted column drum','Ancient remains',5.8,[choice('pose','Position','standing','standing','fallen'),
+   reuse(),count('seed','Seed',43,1,500),detail()]],
+ ['entablature','Split entablature','Ancient remains',8.4,[reuse(),count('seed','Seed',243,1,500),detail()]],
+ ['archSpringer','Broken arch springer','Ancient remains',5.4,[reuse(),count('seed','Seed',69,1,500),detail()]],
+ ['treadwheelCrane','Treadwheel crane','Machines',7.6,[range('lift','Hook lift',1.1,0,3.5),...controls(18)]],
+ ['lineShaft','Trip hammer and frame saw','Machines',9.6,[range('wheelAngle','Wheel angle',10,0,360,1,'°'),
+   range('waterLevel','Water level',0,-.05,.05,.01),...controls(42)]],
+ ['houseHoist','House hoist','Machines',6.9,[range('lift','Hook lift',1.2,0,3.5),...controls(158)]]
 ]
+// The original contact sheet has a fixed order. Later entries use their individual plates.
+export const separatePlate=entry=>['River bank','Ancient remains','Machines'].includes(entry.family)
 // Keep frequently used profiles within reach on the first strip.
 const featured=['pergola','deadHedge','archBridge','estateFence','gardenPortal','rotunda','vineyardWall','terraceStairs','pool','arcade','balustrade','terraceRail','playTower','courtWall','yardFence','pavilion','wattle','boardwalk','wall','skigard','stairs']
 const rank=e=>featured.includes(e[0])?featured.indexOf(e[0]):featured.length
@@ -143,6 +158,11 @@ export function riverGround(kind,points,slope,options={}) {
   const dx=(b.x-a.x)/L,dz=(b.z-a.z)/L
   return (x,z)=>{
     const s=(x-a.x)*dx+(z-a.z)*dz-L/2,t=(z-a.z)*dx-(x-a.x)*dz
+    if(kind==='lineShaft'){
+      const bank=.089+s*slope*.00062
+      const k=Math.max(0,Math.min(1,(Math.abs(s+L/2-1.566)-.659)/.274))
+      return -1.058+(bank+1.058)*k*k*(3-2*k)
+    }
     if(kind==='quay'){
       let closest=Infinity, bank=0
       for(let i=1;i<points.length;i++){
@@ -180,7 +200,7 @@ export function riverGround(kind,points,slope,options={}) {
 }
 export const terrain = (slope,kind,points,options) => kind==='timberBridge'&&points?bridgeGround(points,slope).soil:
   kind==='waterMill'&&points?millGround(points,slope):
-  ['shipMill','ruinBridge','quay','landingStage','weir','fishWeir'].includes(kind)&&points?riverGround(kind,points,slope,options):
+  ['shipMill','ruinBridge','quay','landingStage','weir','fishWeir','lineShaft'].includes(kind)&&points?riverGround(kind,points,slope,options):
   (x,z=0) => x*slope/100+(kind==='courtWall'?z*.25:0)+(kind==='hillside'?Math.min(1.3,Math.max(0,(x+1.4)*.43)):0)
 // Resolve the studio shortcut once for the viewer, its code sample and
 // the catalogue tests. Public recipes keep explicit, editable stations.

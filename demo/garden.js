@@ -250,7 +250,11 @@ function plantGarden(group,cx,cz,w,d,heightAt,recipe,plan,shore) {
   const edge=kind==='pergola'?.02:kind==='stepping'?.035:plan.drain?.42:.12
   const arena=pen(plan)
   const entrance=plan.closed?null:plan.opening??plan.gates?.find(g=>g.leaves)
-  const clear=(x,z)=>shore?.clear(x,z) || arena&&inside(plan.posts,x,z) || entrance && Math.abs((x-entrance.position.x)*entrance.direction.z-(z-entrance.position.z)*entrance.direction.x)<entrance.width/2+.12 ||
+  // Keep the working area and the buried outlines clear. Only a narrow
+  // fringe of lawn remains around these studies.
+  const fringe=!!(plan.fragment||plan.lineShaft||plan.houseHoist||plan.treadwheelCrane)
+  const clear=(x,z)=>fringe&&Math.abs(x-cx)<w/2-.57&&Math.abs(z-cz)<d/2-.76 ||
+    shore?.clear(x,z) || arena&&inside(plan.posts,x,z) || entrance && Math.abs((x-entrance.position.x)*entrance.direction.z-(z-entrance.position.z)*entrance.direction.x)<entrance.width/2+.12 ||
     plan.vault&&plan.vault.passages.some(p=>Math.abs((x-p.center.x)*plan.vault.xAxis.x+(z-p.center.z)*plan.vault.xAxis.z)<p.clearSpan/2+.33) ||
     plan.gazebo&&alongPath([plan.gazebo.center,plan.gazebo.entrance.threshold],x,z)<plan.gazebo.entrance.landing.width/2+.24 ||
     plan.basin&&alongPath(points,x,z)<half+(z>cz&&o.entry?.28*Math.ceil((o.depth+.1)/.18):.48) ||
@@ -293,10 +297,10 @@ function plantGarden(group,cx,cz,w,d,heightAt,recipe,plan,shore) {
     return half+Math.max(along,across)-copingWidth
   }):((x,z)=>alongPath(centreline,x,z))
   const sample=()=>[cx+(rand()-.5)*(w-.055),cz+(rand()-.5)*(d-.055)]
-  const lowBorder=!!plan.stonePath||!!plan.vault||!!plan.bond||!!plan.labyrinth||!!plan.gazebo||!!plan.plaza||!!plan.shelter||!!plan.playFrame||!!plan.radialSteps||!!plan.greenhouse||!!plan.waterMill||!!plan.shipMill||!!plan.quay||!!plan.landingStage||!!plan.weir||!!plan.fishWeir||!!plan.ruinBridge||!!plan.timberBridge||!!plan.basin||!!plan.roundabout||!!plan.driveway||!!plan.junction||!!plan.culvert||!!plan.drain||!!plan.road||!!plan.arch||['shoreRamp','rotunda','wattle','hurdle','deadHedge','livingWillow','fascine','steppingLogs','ropeRail','boulders','dryStone','polygonal','gabion','hedge','pool','poolCoping','bench','lounge','ladder','climbingNet','sandbox','balanceBeam','slide','table','raisedBed','planter','yardFence','rainBarrel','compostBin','courtWall','arcade','vineyardWall','gardenPortal','balustrade','estateFence','terraceRail','wireTrellis','bedEdge'].includes(kind)
+  const lowBorder=fringe||!!plan.stonePath||!!plan.vault||!!plan.bond||!!plan.labyrinth||!!plan.gazebo||!!plan.plaza||!!plan.shelter||!!plan.playFrame||!!plan.radialSteps||!!plan.greenhouse||!!plan.waterMill||!!plan.shipMill||!!plan.quay||!!plan.landingStage||!!plan.weir||!!plan.fishWeir||!!plan.ruinBridge||!!plan.timberBridge||!!plan.basin||!!plan.roundabout||!!plan.driveway||!!plan.junction||!!plan.culvert||!!plan.drain||!!plan.road||!!plan.arch||['shoreRamp','rotunda','wattle','hurdle','deadHedge','livingWillow','fascine','steppingLogs','ropeRail','boulders','dryStone','polygonal','gabion','hedge','pool','poolCoping','bench','lounge','ladder','climbingNet','sandbox','balanceBeam','slide','table','raisedBed','planter','yardFence','rainBarrel','compostBin','courtWall','arcade','vineyardWall','gardenPortal','balustrade','estateFence','terraceRail','wireTrellis','bedEdge'].includes(kind)
   const patches=[]
   if(kind==='pergola'&&points.length===2&&points[0].z===0)for(const p of plan.parts.filter(p=>p.art==='pfosten'))patches.push([p.x,p.z+Math.sign(p.z)*.46])
-  for(let i=0;i<65 && patches.length<15;i++) {
+  for(let i=0;i<65 && patches.length<15 && !fringe;i++) {
     const [x,z]=sample()
     if(plan.drain&&clearance(x,z)<half+.82)continue
     if((lowBorder&&z>cz-.1)||(['edging','bedEdge'].includes(kind)&&z>cz-.4) || clear(x,z) || clearance(x,z)<half+.38 || Math.abs(z-cz)>d/2-.28 || Math.abs(x-cx)>w/2-.35)continue
@@ -310,7 +314,7 @@ function plantGarden(group,cx,cz,w,d,heightAt,recipe,plan,shore) {
     if(clear(x,z))continue
     const vigour=.77+field(x,z)*.4+rand()*.48
     plant('lawn',x,z,vigour*(lowBorder&&z>cz?.84:1.56))
-    if((!lowBorder||z<cz)&&i%4===0&&distance>half+.17&&vigour>.91)plant('meadow',x,z,vigour*.64)
+    if(!fringe&&(!lowBorder||z<cz)&&i%4===0&&distance>half+.17&&vigour>.91)plant('meadow',x,z,vigour*.64)
   }
   for(const [j,[x,z]] of patches.entries()) {
     const back=z<cz
@@ -520,7 +524,7 @@ export function garden(build,recipe,heightAt,green,studio=false) {
   const d=Math.max(bounds.max.z-bounds.min.z+(small?1.49:2.06),small?2.1:3.5)
   const groundCorners=[-1,1].flatMap(i=>[-1,1].map(j=>heightAt(centre.x+i*w/2,centre.z+j*d/2)))
   const stream=plan.timberBridge?bridgeGround(recipe.points,recipe.slope):null
-  const works=plan.waterMill??plan.shipMill??plan.quay??plan.landingStage??plan.weir??plan.fishWeir??plan.ruinBridge
+  const works=plan.lineShaft??plan.waterMill??plan.shipMill??plan.quay??plan.landingStage??plan.weir??plan.fishWeir??plan.ruinBridge
   const river=works?{soil:heightAt,water:(x,z,t=0)=>works.waterY+t*.32,clear:(x,z)=>heightAt(x,z)<works.waterY+.18}:null
   if(plan.shipMill)river.opening=channels=>channels?(channels[1].value-works.waterY)/.32:0
   const depth=Math.min(bounds.min.y-(plan.culvert?.31:.025),Math.min(...groundCorners)-(green?.53:.23),

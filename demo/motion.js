@@ -19,12 +19,29 @@ export function fittingName({plan}){
   if(plan.greenhouse?.door?.mode==='leaf'||plan.greenhouse?.vents.length)return 'Air out'
   if(plan.shipMill)return 'Run mill'
   if(plan.ruinBridge?.hoist)return 'Hoist basket'
+  if(plan.treadwheelCrane||plan.houseHoist)return 'Hoist hook'
+  if(plan.lineShaft)return 'Run shaft'
   if(plan.waterMill)return 'Turn wheel'
   return ''
 }
 
 function fittings(model){
   const rig=createMotionRig(model), {channels}=rig, {plan}=model
+  const hoist=plan.treadwheelCrane??plan.houseHoist
+  if(hoist||plan.lineShaft){
+    const [drive,brake]=channels
+    const reach=hoist?(hoist.lift<hoist.maxLift/2?1:-1)*(plan.treadwheelCrane ? .54 : 1.04):0
+    return {...rig,duration:plan.lineShaft?12:13,
+      readout:()=>hoist?'Lift · '+drive.value.toFixed(2)+' m':'Wheel · '+Math.round(drive.value)+'°',
+      setProgress(t){
+        if(t===0||t===1){rig.reset();return}
+        const run=Math.min(1,Math.max(0,(t-.09)/.82))
+        const travel=run===0||run===1?drive.initial:
+          hoist?drive.initial+reach*cycle(run):(drive.initial+360*smooth(run))%360
+        const shoe=brake.initial*(1-smooth(Math.min(1,Math.min(t,1-t)/.09)))
+        rig.set({[drive.id]:travel,brake:shoe})
+      }}
+  }
   if(plan.shipMill){
     const {waterY,wheel,maxWaterY}=plan.shipMill, speed=1.8
     const duration=2*Math.PI*wheel.radius*3/speed, rise=Math.min(.32,maxWaterY-waterY)
@@ -115,6 +132,8 @@ export function motionRecipe(model){
   if(!motionName(model))return null
   if(plan.shipMill)return {factory:'createMotionRig',command:'rig.advance(1 / 30, 1.8, model.plan.shipMill.waterY) // seconds, m/s, metres'}
   if(plan.ruinBridge?.hoist)return {factory:'createMotionRig',command:'rig.set({ basket: 0.6 }) // metres above water'}
+  if(plan.treadwheelCrane||plan.houseHoist)return {factory:'createMotionRig',command:'rig.set({ brake: 0, lift: 1.8 }) // metres'}
+  if(plan.lineShaft)return {factory:'createMotionRig',command:'rig.set({ brake: 0, wheel: 65 }) // degrees'}
   if(plan.cover)return {factory:'createCoverRig',command:'rig.setProgress(0.5) // 0 to 1'}
   if(plan.gates?.[0]?.leaves?.length) {
     const angle=Math.min(65,plan.gates[0].maxAngle??105)

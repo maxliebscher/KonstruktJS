@@ -69,7 +69,7 @@ Open one sluice gate while the other holds its level. Swing two seats in opposit
 
 Select **[Try swings](https://maxliebscher.github.io/KonstruktJS/?kind=playFrame)** in the studio, then open the code panel to copy the controls. Your game supplies the clock. [Update the floor probe](docs/terrain.md#vaults-and-sluices) to check whether a small boat clears a raised shutter.
 
-Extend [both side roads](docs/terrain.md#crossroads) on a slope, follow a dropped kerb with [pavers or slabs](docs/terrain.md#sidewalks), or join [radial paths](docs/terrain.md#radial-courtyards) to a paved court. All **101 generators** support reversible assembly.
+Extend [both side roads](docs/terrain.md#crossroads) on a slope, follow a dropped kerb with [pavers or slabs](docs/terrain.md#sidewalks), or join [radial paths](docs/terrain.md#radial-courtyards) to a paved court. All **108 generators** support reversible assembly.
 
 <details>
 <summary>Earlier releases · 0.5–0.11</summary>
@@ -130,7 +130,7 @@ Open the **[field studies](https://maxliebscher.github.io/KonstruktJS/demo/fits.
 
 [Open the flooded gorge](https://maxliebscher.github.io/KonstruktJS/gorge.html?level=1.71) and press **Refit pier**. The old deck comes apart. Longer piles go in, boards follow the bend and the pavilion closes with a copper ridge. Press **Rebuild pier** to see it again.
 
-All 101 generators support **Assemble** in the [studio](https://maxliebscher.github.io/KonstruktJS/?kind=boardwalk). Pause, drag the timeline in either direction and open **Code** to copy that pose into your project. [`createAssemblyRig`](docs/API.md#assembly-animation) runs on your clock. The moving parts stay in their material batches.
+All 108 generators support **Assemble** in the [studio](https://maxliebscher.github.io/KonstruktJS/?kind=boardwalk). Pause, drag the timeline in either direction and open **Code** to copy that pose into your project. [`createAssemblyRig`](docs/API.md#assembly-animation) runs on your clock. The moving parts stay in their material batches.
 
 ## Terrain & water · 0.5
 
@@ -155,7 +155,7 @@ At [high water](https://maxliebscher.github.io/KonstruktJS/gorge.html?view=gorge
 
 ## In the workshop
 
-**101 generators · [All designs](#structure-library) · [Assembly studies](https://maxliebscher.github.io/KonstruktJS/?kind=pergola) · [Pool and cover](https://maxliebscher.github.io/KonstruktJS/?kind=pool)**
+**108 generators · [All designs](#structure-library) · [Assembly studies](https://maxliebscher.github.io/KonstruktJS/?kind=pergola) · [Pool and cover](https://maxliebscher.github.io/KonstruktJS/?kind=pool)**
 
 <p align="center">
   <a href="https://maxliebscher.github.io/KonstruktJS/?kind=pergola"><img src="docs/media/pergola.webp" width="32%" alt="Timber pergola with a climbing rose"></a>
@@ -163,7 +163,7 @@ At [high water](https://maxliebscher.github.io/KonstruktJS/gorge.html?view=gorge
   <a href="https://maxliebscher.github.io/KonstruktJS/?kind=pavilion"><img src="docs/media/pavilion.webp" width="32%" alt="Raised pavilion with a hipped roof"></a>
 </p>
 
-Drag or swipe the thumbnail strip in the [studio](https://maxliebscher.github.io/KonstruktJS/) and pick a design. Press **←** or **→** to step through the 101 models, or **/** to search. Use the arrows beside the variant name to compare builds. **Assemble** shows how the parts fit together.
+Drag or swipe the thumbnail strip in the [studio](https://maxliebscher.github.io/KonstruktJS/) and pick a design. Press **←** or **→** to step through the 108 models, or **/** to search. Use the arrows beside the variant name to compare builds. **Assemble** shows how the parts fit together.
 
 Open **Customize** for dimensions and materials, or **Edit path** to draw a route. **Code** gives you the JavaScript and a link to your settings. **Export GLB** saves the finished structure. The display garden stays in the studio.
 
@@ -378,6 +378,8 @@ Each link opens an editable example. Use the leaf button to hide the garden, **E
 | Roads | [Road](https://maxliebscher.github.io/KonstruktJS/?kind=road) · [Road junction](https://maxliebscher.github.io/KonstruktJS/?kind=roadJunction) · [Roundabout](https://maxliebscher.github.io/KonstruktJS/?kind=roundabout) · [Twin-track driveway](https://maxliebscher.github.io/KonstruktJS/?kind=driveway) · [Channel drain](https://maxliebscher.github.io/KonstruktJS/?kind=drain) |
 | Paths and plazas | [Stone path](https://maxliebscher.github.io/KonstruktJS/?kind=stonePath) · [Plaza](https://maxliebscher.github.io/KonstruktJS/?kind=plaza) · [Labyrinth](https://maxliebscher.github.io/KonstruktJS/?kind=labyrinth) · [Fan steps and tiers](https://maxliebscher.github.io/KonstruktJS/?kind=radialSteps) |
 | [River bank](docs/river-bank.md) | [Ship mill](https://maxliebscher.github.io/KonstruktJS/?kind=shipMill) · [Timber toll bridge](https://maxliebscher.github.io/KonstruktJS/?kind=ruinBridge) · [Stone quay](https://maxliebscher.github.io/KonstruktJS/?kind=quay) · [Pile landing](https://maxliebscher.github.io/KonstruktJS/?kind=landingStage) · [Plank weir](https://maxliebscher.github.io/KonstruktJS/?kind=weir) · [Woven fish weir](https://maxliebscher.github.io/KonstruktJS/?kind=fishWeir) |
+| [Ancient remains](docs/ancient-remains.md) | [Fallen Corinthian capital](https://maxliebscher.github.io/KonstruktJS/?kind=fallenCapital) · [Fluted column drum](https://maxliebscher.github.io/KonstruktJS/?kind=columnDrum) · [Split entablature](https://maxliebscher.github.io/KonstruktJS/?kind=entablature) · [Broken arch springer](https://maxliebscher.github.io/KonstruktJS/?kind=archSpringer) |
+| [Machines](docs/ancient-remains.md#machines) | [Treadwheel crane](https://maxliebscher.github.io/KonstruktJS/?kind=treadwheelCrane) · [Trip hammer and frame saw](https://maxliebscher.github.io/KonstruktJS/?kind=lineShaft) · [House hoist](https://maxliebscher.github.io/KonstruktJS/?kind=houseHoist) |
 | Frames and roofs | [Garden gazebo](https://maxliebscher.github.io/KonstruktJS/?kind=gazebo) · [Greenhouse](https://maxliebscher.github.io/KonstruktJS/?kind=greenhouse) · [Shelter](https://maxliebscher.github.io/KonstruktJS/?kind=shelter) · [River mill](https://maxliebscher.github.io/KonstruktJS/?kind=waterMill) · [Pergola gate](https://maxliebscher.github.io/KonstruktJS/?kind=arborGate) |
 | Vaults and spans | [Covered timber bridge](https://maxliebscher.github.io/KonstruktJS/?kind=timberBridge) · [Barrel vault](https://maxliebscher.github.io/KonstruktJS/?kind=vault) · [Twin sluice](https://maxliebscher.github.io/KonstruktJS/?kind=vault&preset=lift) |
 | Water crossings | [Box culvert](https://maxliebscher.github.io/KonstruktJS/?kind=culvert) · [Shore ramp](https://maxliebscher.github.io/KonstruktJS/?kind=shoreRamp) · [Timber revetment](https://maxliebscher.github.io/KonstruktJS/?kind=revetment) |
@@ -410,6 +412,8 @@ Each link opens an editable example. Use the leaf button to hide the garden, **E
 | Garden rotunda | 30 | 40,536 | 13,068 | 2 |
 | Pool with slatted cover | 251 | 7,556 | 3,728 | 4 |
 | Brushwood hedge | 1,769 | 114,348 | 37,686 | 2 |
+
+The [fallen capital and machines](docs/ancient-remains.md#geometry) have three detail levels. The studio’s six-metre Corinthian capital uses one stone batch and 107,386, 44,392 or 21,366 triangles. [Open the capital](https://maxliebscher.github.io/KonstruktJS/?kind=fallenCapital) to inspect the two leaf courses or fit a timber platform to the abacus.
 
 Counts cover the selected structure. The studio reports the separate cost of the scene and shadow passes. In a game, use `prepareStructure` to share a model across a row of plots with the same terrain profile. Each material batch needs one draw per pass, even with multiple instances. [Placement, picking and collision boxes](docs/placement.md)
 

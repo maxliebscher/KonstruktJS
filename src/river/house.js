@@ -7,7 +7,7 @@ const post = .14
 
 // The jambs, the opening in the boarding and the glazing share the
 // clear bay. The drive bay stays open down to its low wooden sill.
-function wall(m, plane, length, bays, h, closeEnds, openings, rendered) {
+function wall(m, plane, length, bays, h, closeEnds, openings, rendered, loft) {
   const part = (role, outline, front, back, color, grain, material = 'wood', tone) =>
     piece(m, role, material, color, plane, outline, front, back, { grain, tone })
   const beam = (role, a, b, y, top, grain = 'x', color = heart) =>
@@ -64,6 +64,7 @@ function wall(m, plane, length, bays, h, closeEnds, openings, rendered) {
       }
       continue
     }
+    if (kind === 'loading') continue
     beam('wall-sill', l, r, 0, post)
     if (kind === 'shaft' || kind === 'open') {
       const height = kind === 'open' ? .74 : post
@@ -80,10 +81,10 @@ function wall(m, plane, length, bays, h, closeEnds, openings, rendered) {
       fill(mid + w / 2, r, bottom, top)
       glaze(m, plane, [mid - w / 2, mid + w / 2, bottom, top], {})
       fill(l, r, top, plate)
-      if (m.full && w + .315 < r - l) {
+      if ((m.full || loft) && w + .315 < r - l) {
         for (const sign of [-1, 1]) {
           const x = mid + sign * (w * .5 + .137)
-          part('shutter', box(x - .113, x + .113, bottom + .025, top - .015), .029, -.005, red, 'y')
+          part('shutter', box(x - .113, x + .113, bottom + .025, top - .015), .029, loft ? -.043 : -.005, red, 'y')
           for (const y of [bottom + .145, top - .16])
             part('shutter-cleat', box(x - .116, x + .116, y, y + .044), .044, .029, heart)
         }
@@ -101,21 +102,21 @@ function wall(m, plane, length, bays, h, closeEnds, openings, rendered) {
 
 // Boards run down the fall. The ridge and eave planes also cut the
 // rafters, gable boarding and bargeboards, including the overhang.
-export function cabin(m, f, { length, width, floor, height, pitch, mill = false }) {
+export function cabin(m, f, { length, width, floor, height, pitch, mill = false, loft = false }) {
   const { at, u, v } = f, a = length / 2, b = width / 2
   const eave = floor + height, ridge = eave + b * pitch
   const eaves = b + .29, end = a + .295, top = z => ridge - Math.abs(z) * pitch
   const along = (o, e) => frame(o, e, up, e.clone().cross(up))
   const bays = mill ? 5 : 3
   const back = mill ? [null, 'window', 'shaft', 'window', null] : [null, 'window', null]
-  const front = mill ? ['window', 'open', 'open', 'door', null] : ['window', 'door', 'window']
-  wall(m, along(at(0, b, floor), u), length, bays, height, true, back, !mill)
-  wall(m, along(at(0, -b, floor), u.clone().negate()), length, bays, height, true, front, !mill)
+  const front = mill ? ['window', 'open', 'open', 'door', null] : loft ? back : ['window', 'door', 'window']
+  wall(m, along(at(0, b, floor), u), length, bays, height, true, back, !mill, loft)
+  wall(m, along(at(0, -b, floor), u.clone().negate()), length, bays, height, true, front, !mill, loft)
   const seed = m.plan.seed, cap = .072
   for (const sign of [-1, 1]) {
     const e = v.clone().multiplyScalar(-sign)
     const plane = along(at(a * sign, 0, floor), e)
-    wall(m, plane, width, 3, height, false, [null, 'window', null], true)
+    wall(m, plane, width, 3, height, false, [null, loft && sign > 0 ? 'loading' : 'window', null], true, loft)
     const gable = along(at(a * sign, 0, eave), e)
     const count = m.full ? 2 * Math.round(b / .205) : 2
     for (let i = 0; i < count; i++) {
@@ -125,7 +126,7 @@ export function cabin(m, f, { length, width, floor, height, pitch, mill = false 
       piece(m, 'gable-board', 'wood', plank, gable, shape, -.009 * (i % 2), -.042,
         { grain: 'y', tone: tones(seed ^ 544, i, .18) })
     }
-    if (m.full) {
+    if (m.full && !(loft && sign > 0)) {
       // The louvred loft shutter is hung on the gable face.
       const y = b * pitch * .31
       piece(m, 'loft-shutter', 'wood', heart, gable, box(-.28, .28, y, y + .5), .034, 0)
@@ -139,14 +140,24 @@ export function cabin(m, f, { length, width, floor, height, pitch, mill = false 
       return piece(m, role, 'wood', color, slope, [[lo, y(lo)], [hi, y(hi)], [hi, y(hi) + h], [lo, y(lo) + h]],
         -x + thick / 2, -x - thick / 2, { grain: Math.atan(-sign * pitch), tone })
     }
-    const rafters = m.full ? Math.ceil(length / .81) : 2
+    const rafters = m.full || loft ? Math.ceil(length / .81) : 2
     const outer = a - .117
     for (let j = 0; j <= rafters; j++) beam('rafter', 0, sign * eaves, 0, .132, outer * (j * 2 / rafters - 1), .096, heart)
-    const countBoards = m.full ? Math.ceil(end * 2 / .237) : 1, step = end * 2 / countBoards
+    // The hoist roof has two courses of laths between the rafters,
+    // supporting the narrow boards along both slopes.
+    if (loft) for (const z of [.53, b - .24]) {
+      let a = -end
+      for (let j = 0; j <= rafters + 1; j++) {
+        const x = j > rafters ? end : outer * (j * 2 / rafters - 1) - .048
+        beam('roof-lath', sign * z, sign * (z + .104), .058, .074, (a + x) / 2, x - a, oak)
+        a = x + .096
+      }
+    }
+    const countBoards = m.full || loft ? Math.ceil(end * 2 / .237) : 1, step = end * 2 / countBoards
     for (let j = 0; j < countBoards; j++) {
-      const x = -end + step * (j + .5), d = m.full ? random(seed ^ (j + sign * 67)) * .042 : 0
+      const x = -end + step * (j + .5), d = m.full || loft ? random(seed ^ (j + sign * 67)) * .042 : 0
       beam('roof-board', 0, sign * (eaves + d), .132, .039, x, step, slate, tones(seed + sign * 328, j, .22))
-      if (m.full && j) beam('cover-batten', sign * cap, sign * eaves, .171, .029, x - step / 2, .042, 0x806950, tones(seed, j))
+      if ((m.full || loft) && j) beam('cover-batten', sign * cap, sign * eaves, .171, .029, x - step / 2, .042, 0x806950, tones(seed, j))
     }
     for (const side of [-1, 1])
       beam('bargeboard', 0, sign * (eaves + .09), -.04, .211, (end + .023) * side, .046, red)

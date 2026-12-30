@@ -2,7 +2,7 @@ import {axisLimits} from '../src/index.js'
 import {attachIcons} from './icons.js'
 import {makeViewer} from './viewer.js'
 import {gateSummary,motionRecipe} from './motion.js'
-import {bridgeGround,millGround,riverGround,catalog,example,modelOptions,visible} from './catalog.js'
+import {bridgeGround,millGround,riverGround,catalog,separatePlate,example,modelOptions,visible} from './catalog.js'
 import {presets} from './presets.js'
 import {pathEditor} from './editor.js'
 import {bindStrip} from './strip.js'
@@ -91,7 +91,7 @@ function asLink(recipe,viewer) {
 function snippet({kind,points,options,slope},style,progress,motion) {
   options=modelOptions({kind,points,options})
   const survey=kind==='timberBridge'?'const {soil:heightAt} = ('+bridgeGround.toString()+')(points, '+slope+')':
-    selected(kind).family==='River bank'?"const heightAt = ("+riverGround.toString()+")('"+kind+"', points, "+slope+", options)":
+    selected(kind).family==='River bank'||kind==='lineShaft'?"const heightAt = ("+riverGround.toString()+")('"+kind+"', points, "+slope+", options)":
     kind==='waterMill'?'const heightAt = ('+millGround.toString()+')(points, '+slope+')':
     'const heightAt = (x, z) => '+(slope?'x * '+slope+' / 100':'0')+(kind==='courtWall'?' + z * 0.25':kind==='hillside'?' + Math.min(1.3, Math.max(0, (x + 1.4) * .43))':'')
   const tint=style==='smoked'?'0x836452, stone: 0x9ca5b3':style==='honey'?'0xffd69a, stone: 0xffdfa8':
@@ -182,6 +182,10 @@ async function start() {
       if(plan.weir)summary=plan.weir.bays.length+' bays · '+plan.weir.bays.reduce((n,b)=>n+b.count,0)+' planks'
       if(plan.fishWeir)summary=plan.fishWeir.stakes.length+' stakes · '+plan.fishWeir.clearWidth.toFixed(2)+' m throat'
       if(plan.ruinBridge)summary=plan.ruinBridge.clearWidth.toFixed(2)+' m clear · '+plan.ruinBridge.lanterns.length+' lanterns'
+      if(plan.fragment)summary=plan.fragment.blocks.reduce((n,b)=>n+b.contacts.length,0)+' ground contacts · '+plan.fragment.sockets.length+' beam sockets'
+      const load=plan.treadwheelCrane??plan.houseHoist
+      if(load)summary=load.rope.length.toFixed(2)+' m line · '+load.maxLift.toFixed(2)+' m travel'
+      if(plan.lineShaft)summary=plan.lineShaft.gear.teeth+' teeth · '+plan.lineShaft.gear.pins+' pins · '+(2*plan.lineShaft.saw.radius).toFixed(3)+' m stroke'
       if(plan.shipMill)summary=plan.shipMill.hulls.map(h=>h.draught.toFixed(2)+' m').join(' / ')+' draught · '+plan.shipMill.wheel.paddles+' floats'
       if(plan.waterMill)summary=plan.waterMill.roof.shape+' roof · '+(2*plan.waterMill.wheel.radius).toFixed(2)+' m wheel · '+plan.waterMill.wheel.paddles+' paddles'
       if(plan.timberBridge)summary=plan.timberBridge.bayCount+' bays · '+plan.width.toFixed(2)+' m deck'
@@ -265,6 +269,13 @@ async function start() {
     weir:'wehr stauwehr dammbalken holzwehr weir sluice stop logs mill pond',
     fishWeir:'fischzaun fischwehr reuse flechtwerk fish trap brushwood wicker wattle',
     ruinBridge:'ruine steinbrücke holzbrücke zollhaus bridge ruins stone timber pier historic',
+    fallenCapital:'corinthian capital acanthus volute column sockets platform lean-to',
+    columnDrum:'fluted fallen column stump shaft drum',
+    entablature:'architrave frieze cornice dentils moulding',
+    archSpringer:'voussoir impost arch springing stone',
+    treadwheelCrane:'tread wheel crane lifting pulley windlass',
+    lineShaft:'waterwheel mill drive transmission sawmill trip hammer frame saw',
+    houseHoist:'gable winch loft pulley loading gallery',
     shipMill:'schiffmühle schiffsmühle floating boat mill current outrigger',
     waterMill:'watermill wassermühle mühle flussmühle mühlrad wasserrad unterschlächtig mill house river water wheel undershot paddle',
     timberBridge:'holzbrücke gedeckt überdacht fachwerksteg holzsteg truss timber arcade covered footbridge',
@@ -275,7 +286,7 @@ async function start() {
     rainBarrel:'regentonne water butt',clothesline:'wäscheleine',compostBin:'kompost',poolCoping:'pool edge beckenrand',
     pool:'schwimmbecken schwimmbad pool wasser lamellen abdeckung roll cover swimming stairs'
   }
-  const columns=10,rows=Math.ceil(catalog.filter(c=>c.family!=='River bank').length/columns)
+  const columns=10,rows=Math.ceil(catalog.filter(c=>!separatePlate(c)).length/columns)
   document.body.style.setProperty('--thumb-size',columns*100+'% '+rows*100+'%')
   function cards(target,filter,query='') {
     target.replaceChildren()
@@ -290,7 +301,7 @@ async function start() {
       const img=document.createElement('span'),label=document.createElement('span')
       img.className='thumb'
       img.setAttribute('aria-hidden','true')
-      if(entry.family==='River bank'){
+      if(separatePlate(entry)){
         img.style.backgroundImage='url("docs/media/'+entry.kind+'.webp")'
         img.style.backgroundSize='contain'
         img.style.backgroundPosition='center'
@@ -429,7 +440,8 @@ async function start() {
   function settings(advanced) {
     const fields=[...selected(recipe.kind).fields]
     const axis=axisLimits(recipe.kind,recipe.options)
-    if(axis&&!['rotunda','gazebo','labyrinth','radialSteps'].includes(recipe.kind))fields.unshift({key:'axis',label:recipe.kind==='roundabout'?'Arm reach':['parasol','rainBarrel'].includes(recipe.kind)?'Diameter':'Length',min:axis[0],max:axis[1],step:.01,unit:'m'})
+    if(axis&&!['rotunda','gazebo','labyrinth','radialSteps'].includes(recipe.kind))fields.unshift({key:'axis',label:recipe.kind==='roundabout'?'Arm reach':
+      recipe.kind==='fallenCapital'?'Exposed height':['parasol','rainBarrel','columnDrum'].includes(recipe.kind)?'Diameter':'Length',min:axis[0],max:axis[1],step:.01,unit:'m'})
     const box=$('settings')
     const details=document.createElement('details')
     details.open=advanced

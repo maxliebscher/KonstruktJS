@@ -31,10 +31,10 @@ row.dispose()
 kit.dispose()
 ```
 
-- `prepareStructure(kind, points, options?, terrain?)` returns `plan`, `bounds` and `stats` without creating a scene, renderer or animation loop. For a height function, the second detail level is compiled on first use. Keep the function stable for both. Passing a [terrain object](terrain.md) captures both levels immediately, so a change in water level or the displayed cliff after construction cannot move a footing. Rebuild the prototype to change the design.
+- `prepareStructure(kind, points, options?, terrain?)` returns `plan`, `bounds` and `stats` without creating a scene, renderer or animation loop. For a height function, additional detail levels are compiled on first use. Keep the function stable for every level. Passing a [terrain object](terrain.md) captures all levels immediately, so a change in water level or the displayed cliff after construction cannot move a footing. Rebuild the prototype to change the design.
 - `kit.resources(detail?)` exposes borrowed `{name, geometry, material, matrix}` entries for your own renderer. The matrix includes any internal origin shift. Keep the vertex colours if replacing a material. For example, a host with separate sandstone and plaster shaders can route the courtyard wall's `stone` and `plaster` batches accordingly.
 - `kit.instantiate(placements, detail?)` creates one Three.js instanced mesh per source batch. Each placement needs a unique string ID and a finite rigid `Matrix4`. Yaw, pitch and roll are supported. Scaling, shear, reflection and perspective would change the physical frame and are rejected. The input matrices are copied.
-- Use one batch per spatial cell and detail level. The host chooses distances, culling and transitions. Use `'full'` and `'low'` for Wildwood, Stonecraft, Crossings and detailed fixtures. Simple boxes and the classic generators retain their original mesh at either setting. A second level can omit small members, so use a consistent plan for gameplay.
+- Use one batch per spatial cell and detail level. The host chooses distances, culling and transitions. The [ancient remains and machines](ancient-remains.md) accept `'full'`, `'medium'` and `'low'`. Use `'full'` and `'low'` for Wildwood, Stonecraft, Crossings and detailed fixtures. Simple boxes and the classic generators retain their original mesh at either setting. A second level can omit small members, so use a consistent plan for gameplay.
 - If a player can move the gates independently, add a [separate gate rig](yardFence.md) for each interactive fence. Instance static rows with the same pose.
 - A batch shares the template's geometry and materials. Applying finishes to one such batch also affects its siblings at that detail. `row.dispose()` detaches the row and releases its instance buffers. `kit.dispose()` also releases remaining batches and the cached geometries and materials. The host retains its own textures and material replacements.
 
@@ -124,8 +124,12 @@ console.log(pose.greenhouse.door.clearance.clearWidth)
 | --- | --- | --- |
 | `greenhouse` with `door:'leaf'` or `roofVents:true` | `door`, `vent-0` when present | 0–95° outwards and 0–45° above the roof |
 | `playFrame` with `mode:'swing'` | `seat-0` and, with two seats, `seat-1` | −45° to 45° with four ropes per seat |
+| `treadwheelCrane`, `houseHoist` | `lift`, `brake` | Hook lift from 0 to `maxLift` in metres and brake travel from 0 to 0.052 m |
+| `lineShaft` | `wheel`, `brake` | −360° to 360° on the waterwheel and brake travel from 0 to 0.052 m |
 | `waterMill` | `wheel` | −360° to 360° about the axle |
 | `vault` with `mode:'sluice'` | `gate-0`, `gate-1` | Metres from the floor to each shutter's lower edge, up to its measured `maxLift` |
+
+For [mechanical drives](ancient-remains.md#machines), set `brake: 0` to release a held shoe. The crank pin, saw frame, hammer, rope and pulleys follow their driving channel.
 
 Read `rig.channels` for the available IDs, `unit` (`'deg'` or `'m'`), `min`, `max`, `initial`, live `value` and `partIds`. Set absolute values from your own input or animation clock. Omitted channels keep their values. If a command names an unknown channel or puts any value outside its range, the entire command fails. `rig.reset()` restores the built pose, including any initial angles or lifts.
 

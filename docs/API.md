@@ -14,6 +14,8 @@ All distances are in metres. The path lies in the XZ plane and Y points up. With
 - [Fences and planting](#fences-and-planting)
 - [Wildwood and living willow](wildwood.md)
 - [Crossings, landings and rope rails](crossings.md)
+- [Corinthian capital, column drums, entablature and arch springer](ancient-remains.md)
+- [Treadwheel crane, waterwheel drive and house hoist](ancient-remains.md#machines)
 - [Ship mill, timber toll bridge, quays, pile landings and weirs](river-bank.md)
 - [Stonecraft and courtyard walls](stonecraft.md)
 - [Terrace stairs, gates, arcades and rotundas](stonecraft.md#terraces-and-openings)
@@ -76,7 +78,7 @@ Timber parts with an axis expose `from` and `to`. Stone blocks carry `triangleSt
 
 ## Operating a finished model
 
-Use [`createMotionRig(model)`](placement.md#moving-parts) to drive swing seats, sluice gates, greenhouse doors, roof vents and mill wheels. Read each channel's current value and limits, set a pose with `rig.set({door:75})` and query it with `rig.describe()`. Pass a live placement to [`walk.replace`](terrain.md#game-queries) when clearance changes.
+Use [`createMotionRig(model)`](placement.md#moving-parts) to drive swing seats, sluice gates, greenhouse doors, roof vents, mill wheels, hoists and the line shaft. Read each channel's current value and limits, set a pose with `rig.set({door:75})` and query it with `rig.describe()`. Pass a live placement to [`walk.replace`](terrain.md#game-queries) when clearance changes.
 
 ## Assembly animation
 
@@ -183,6 +185,13 @@ For stairs and decks, choose `railing` from `both`, `left`, `right` or `none`, a
 | `shelter` | Two end centres 2.4–18 m apart. Choose `profile` (`cycle`, `shed`, `stop`, `market`), `width`, `height`, `eaveHeight`, `bay`, `roofShape`, `roof`, `sideWalls`, `weatherboard`, `paving`, `stoneBases` and `plinthHeight`. Read `plan.shelter.entrances` for clear dimensions. |
 | `playFrame` | `mode` selects `swing` (2.4–6 m), `net` (1.8–8 m) or `arch` (2–12 m). Set `seatCount` to 1 or 2 and `angle` between −45° and 45°. Each swing seat reports its pivot, axis and individual part IDs. A net needs `railHeight` at least 0.2 m above `deckHeight`. |
 | `greenhouse` | Two end centres 3–20 m apart. Set `profile` to `'gable'`, `'arched'` or `'tunnel'`. Choose `skin` (`'glass'` or `'film'`), `width`, `height`, `bay`, `plinthHeight`, `doorAt` and `door`. A `door:'leaf'` accepts `doorAngle` (0–95°). Glazed roofs accept `roofVents:true` and `ventAngle` (0–45°). |
+| `fallenCapital` | Two points 5–7 m apart set the exposed height and fall direction. Set `tilt` from 55° to 74°. [Ground contact and timber fittings](ancient-remains.md#stone-and-timber). |
+| `columnDrum` | The 4–7 m axis sets the diameter. Choose `pose: 'standing'` or `'fallen'`. |
+| `entablature` | Set the length to 6–11 m. Both halves share the moulding section and course elevation. |
+| `archSpringer` | A 4.5–6.5 m axis sets the scale and the direction of the arch. |
+| `treadwheelCrane` | Two points 6.4–8.6 m apart along the jib. Set `lift` in metres or hold the drive with `brake: true`. [Hoisting gear](ancient-remains.md#machines). |
+| `lineShaft` | Two points 8.2–11.8 m apart along the shaft. `wheelAngle` sets the drive position in degrees. Set `waterLevel` or supply a gauge. |
+| `houseHoist` | Two points 5.8–8.2 m apart towards the loading gable. Set `lift` in metres and `brake` as on the treadwheel crane. |
 | `shipMill` | Two points along the house boat, 12–16 m downstream. Set the two masses, water level and bank hinge. [Hull outlines, flow, draught and drive](river-bank.md#ship-mill). |
 | `ruinBridge` | Use two points 48–62 m apart. `foundation` accepts `'ruins'` or `'sound'`. [Deck, lanterns and pier survey](river-bank.md#timber-toll-bridge). |
 | `quay` | River-facing polyline. `width` 1.6–3.2 m, `height` 0.85–2.4 m above `waterLevel`. `stairs` selects the longest face or a list of zero-based segments. Returns `quay.sections`, `stairs`, `fenders`, `rings` and clipped `wetBand.faces`. |
