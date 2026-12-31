@@ -30,6 +30,7 @@
   <a href="docs/API.md">API guide</a> ·
   <a href="docs/placement.md">Game integration</a> ·
   <a href="docs/facade.md">Facade ornament</a> ·
+  <a href="https://maxliebscher.github.io/KonstruktJS/rooms.html">Rooms behind glass</a> ·
   <a href="docs/roof.md">Tiled roofs</a> ·
   <a href="docs/castle.md">Castle walls</a> ·
   <a href="docs/star-fort.md">Bastioned forts</a> ·
@@ -399,6 +400,8 @@ Each link opens an editable example. Use the leaf button to hide the garden, **E
 
 ## Geometry and draw calls
 
+[Look into a window from three metres](https://maxliebscher.github.io/KonstruktJS/rooms.html?view=near) or [walk down the street at dusk](https://maxliebscher.github.io/KonstruktJS/rooms.html?view=street&amp;daylight=.16). The optional [room material](docs/rooms.md) projects a painted box behind the real glass mesh. As you pass, the table and curtains shift against the far wall. These flat layers can give themselves away at a sharp angle. Only the pane has depth in the scene, so you cannot walk into the room or pick up the furniture. Adjust daylight, exposure and the share of lit windows live, with optional [light on sills and paving](docs/rooms.md#light-on-the-sill-and-street). The same material runs on both WebGPURenderer backends.
+
 | Studio example | Planned parts | Triangles | Low detail | Mesh batches |
 | --- | ---: | ---: | ---: | ---: |
 | Pergola | 160 | 2,528 | Same | 2 |
@@ -441,6 +444,7 @@ Open [the studio](http://127.0.0.1:4878/), [Sandstone Gorge](http://127.0.0.1:48
 | `node tools/qa.mjs --dist --exports` | Compares every exported GLB with its source geometry after a build. |
 | `npm run check:renderers` | Draws every generator and selected field-study models in WebGLRenderer and WebGPURenderer, checks assembly, reverse seeks and silhouettes, and reports the active backend. |
 | `npm run check:pages` | Serves the built site under the repository path and checks the published examples locally in Chrome. |
+| `node --max-old-space-size=2500 tools/rooms-photos.mjs` | Saves ten 1080p views of [the window street](http://127.0.0.1:4878/rooms.html) in `test-results/rooms/`. Add `--gl` for the WebGL 2 fallback. |
 | `npm run gallery -- --collection` | Rebuilds the transparent studio thumbnails in catalogue order. Run after adding or reordering designs. |
 | `npm run gallery` | Regenerates the documentation images. Add `-- gardenPortal-preset-loschwitz` for one variant, `-- --terrace passage temple` for two garden views or `-- --gorge` for the river comparison. |
 | `npm run reel -- --preview` · `npm run reel` | Renders a contact sheet or a 1080p60 film to `test-results/`. Requires Chrome, FFmpeg and ffprobe. Use `--loop` for the README and `--poster` for the cover. After rendering, `npm run reel -- --post` makes a smaller H.264 copy. |

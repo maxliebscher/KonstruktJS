@@ -27,6 +27,8 @@ All distances are in metres. The path lies in the XZ plane and Y points up. With
 
 ## Rendering
 
+For [rooms behind glass](rooms.md), pass a shared `createRoomMaterial()` from `konstruktjs/webgpu` to a facade, log house or castle. It also works on ordinary and instanced planes. Call `setLighting({ daylight, litShare, dayExposure })` to adjust the scene without rebuilding. Use the optional [spill node](rooms.md#light-on-the-sill-and-street) on reveals and paving.
+
 Meshes use Three.js buffer geometry, linear vertex colours and standard materials. The studio, gardens and gorge use WebGL 2. Open the [WebGPU example](https://maxliebscher.github.io/KonstruktJS/example.html?backend=gpu) for the same pergola in WebGPURenderer. That renderer can fall back to WebGL 2. The label shows the active backend. See [wet materials](terrain.md#wet-materials) for both rendering paths.
 
 `buildStructure` marks its finished group with `userData.staticSubtree` and `userData.staticShadow`. Hosts can use these hints to cache the finished model. The assembly, gate, motion, pool cover and rain barrel rigs keep the source intact and clear both hints on their own nodes. The rig root has `userData.animated = true`. The root and each mesh have `userData.dynamicShadow = true` so shadow passes can classify a branch or individual casters.

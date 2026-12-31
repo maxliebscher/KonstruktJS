@@ -273,7 +273,7 @@ function foot(m, f, role, x, z, y, width, height) {
   }
 }
 
-function lantern(m, f, x, z, sign, y) {
+export function lantern(m, f, x, z, sign, y) {
   const { at, u, v } = f
   const a = at(x, z, y), tilt = (random(m.plan.seed ^ Math.round(x * 13)) - .5) * .077
   const h = y + 2.67, top = at(x + tilt, z, h)

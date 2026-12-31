@@ -2,6 +2,7 @@ import { counts, measures } from '../limits.js'
 import { Vector3 } from 'three'
 import { Frame } from './mesh.js'
 import { arc, heads } from './arches.js'
+import { glazedFace } from '../rooms/pane.js'
 
 const tau = Math.PI * 2
 const lerp = (a, b, t) => a + (b - a) * t
@@ -274,16 +275,18 @@ export function scrolledGable(mesh, frame, { s, half, wall = 'brick', zone = 'st
  * `uprights` adds thin vertical glazing bars to each light.
  * `cols` and `rows` are the number of lights or arrays of relative positions; stone mullions separate them.
  */
-export function windowLights(mesh, frame, o, { d = -.16, cols = 1, rows = [], mullion = .16, transom = .14, stone = 'stone', sash = 'sash', glass = 'glass', room = 'room', curtain = 'curtain', bars = 1, uprights = 0, stoneDepth = .14, frameWidth = .055, detail = 'full' } = {}) {
+export function windowLights(mesh, frame, o, { d = -.16, cols = 1, rows = [], mullion = .16, transom = .14, stone = 'stone', sash = 'sash', glass = 'glass', room = 'room', curtain = 'curtain', bars = 1, uprights = 0, stoneDepth = .14, frameWidth = .055, detail = 'full', rooms = mesh.rooms } = {}) {
   if (!Array.isArray(cols)) counts({ cols })
   if (!Array.isArray(rows)) { counts({ rows }); rows = Array.from({ length: rows - 1 }, (_, i) => (i + 1) / rows) }
   measures({ bars: Number(bars), uprights: Number(uprights) }, 0, 256)
   measures({ d, mullion, transom, stoneDepth, frameWidth })
   const a = o.s - o.w / 2, top = o.y + o.h, outline = openingOutline(o)
-  mesh.face(frame, outline, glass, { d: d - .03 })
-  mesh.face(frame, outline, room, { d: d - .5 })
-  mesh.loft([...outline, outline[0]].map(([s, y]) => [frame.at(s, y, d - .03), frame.at(s, y, d - .5)]), room)
-  if (curtain && detail !== 'low') {
+  glazedFace(mesh, frame, o, outline, glass, d - .03, rooms)
+  if (!rooms) {
+    mesh.face(frame, outline, room, { d: d - .5 })
+    mesh.loft([...outline, outline[0]].map(([s, y]) => [frame.at(s, y, d - .03), frame.at(s, y, d - .5)]), room)
+  }
+  if (!rooms && curtain && detail !== 'low') {
     const c = o.w * .3, h = o.head === 'round' ? o.h - o.w * .5 : o.h
     for (const side of [0, 1]) {
       const n = 10, rows2 = []
