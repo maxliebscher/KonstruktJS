@@ -7,6 +7,7 @@ import { axis, checkSolids, near, vec } from './river-geometry.js'
 
 const examples = [['fallenCapital',6], ['columnDrum',5.8], ['columnDrum',5.8,{pose:'fallen'}],
   ['entablature',8.4], ['archSpringer',5.4]]
+const alike = (a,b) => a.length===b.length && a.every((v,i)=>v===b[i])
 const levels = ['full','medium','low']
 const ground = (x,z) => 16.4 + (x-32007)*.063 + (z+451)*.021 + .014*Math.cos(x+z)
 
@@ -102,7 +103,7 @@ test('the tilted capital keeps two carved leaf courses, turned tips and a six me
     for (const row of [0,1]) {
       const leaves = parts.filter(p=>p.role==='acanthus' && p.row===row)
       assert.equal(leaves.length,8)
-      for (const leaf of leaves) assert.ok(leaf.triangleCount>360 && leaf.lobes === 4+row)
+      for (const leaf of leaves) assert.ok(leaf.triangleCount>360 && leaf.lobes === 7)
     }
     const hits = fragment.blocks[0].contacts
     assert.ok(hits.some(p=>p.id==='abacus-0'))
@@ -111,46 +112,90 @@ test('the tilted capital keeps two carved leaf courses, turned tips and a six me
   }
 })
 
-test('individual leaves have closed edges, distinct backs and no folds through the return',()=>{
-  const m=buildStructure('fallenCapital',axis(6))
-  const g=m.group.children[0].geometry, ray=new Ray(), hit=new Vector3()
-  function crosses({points}, {points:tri}) {
-    for(let i=0;i<3;i++) {
-      const a=points[i], b=points[(i+1)%3]
-      ray.origin.copy(a)
-      ray.direction.subVectors(b,a)
-      if(ray.intersectTriangle(...tri,false,hit)) {
-        const t=hit.distanceToSquared(a)/ray.direction.lengthSq()
-        if(t>1e-5 && t<1-1e-5)return true
-      }
+const ray=new Ray(), hit=new Vector3()
+function crosses({points}, {points:tri}) {
+  for(let i=0;i<3;i++) {
+    const a=points[i], b=points[(i+1)%3]
+    ray.origin.copy(a)
+    ray.direction.subVectors(b,a)
+    if(ray.intersectTriangle(...tri,false,hit)) {
+      const t=hit.distanceToSquared(a)/ray.direction.lengthSq()
+      if(t>1e-5 && t<1-1e-5)return true
     }
-    return false
   }
-  for(const part of m.plan.parts.filter(p=>p.role==='acanthus')) {
-    const edges=new Map(), tris=[]
-    for(let j=0;j<part.triangleCount;j++) {
-      const points=[0,1,2].map(k=>new Vector3().fromBufferAttribute(g.attributes.position,
-        g.index.array[(part.triangleStart+j)*3+k]))
-      const keys=points.map(v=>v.toArray().join(','))
-      for(const [i,a] of keys.entries()) {
+  return false
+}
+function facets(m,part) {
+  const g=m.group.children[0].geometry, tris=[]
+  for(let j=0;j<part.triangleCount;j++) {
+    const points=[0,1,2].map(k=>new Vector3().fromBufferAttribute(g.attributes.position,
+      g.index.getX((part.triangleStart+j)*3+k)))
+    tris.push({points,keys:points.map(v=>v.toArray().join(',')),box:new Box3().setFromPoints(points)})
+  }
+  return tris.sort((a,b)=>a.box.min.x-b.box.min.x)
+}
+const leavesOf=m=>m.plan.parts.filter(p=>p.role==='acanthus')
+
+test('each leaf is one closed carving, pierced by ten eyes and clear of itself and its neighbours',()=>{
+  for(const detail of levels) {
+    const m=buildStructure('fallenCapital',axis(6),{detail}), carved=[]
+    for(const part of leavesOf(m)) {
+      const edges=new Set(), corners=new Set(), tris=facets(m,part)
+      for(const {keys} of tris)for(const [i,a] of keys.entries()) {
         const b=keys[(i+1)%3]
-        if(!edges.delete(b+'/'+a))edges.set(a+'/'+b,true)
+        corners.add(a)
+        if(!edges.delete(b+'/'+a))edges.add(a+'/'+b)
       }
-      tris.push({points,keys,box:new Box3().setFromPoints(points)})
-    }
-    assert.equal(edges.size,0,part.id+' is a closed carving')
-    tris.sort((a,b)=>a.box.min.x-b.box.min.x)
-    for(let i=0;i<tris.length;i++) {
-      const a=tris[i]
-      for(let j=i+1;j<tris.length;j++) {
-        const b=tris[j]
+      assert.equal(edges.size,0,part.id+' is a closed carving')
+      // A closed surface with n triangles has 3n/2 edges. Each bore
+      // through both faces lowers the Euler characteristic by two.
+      const bores=1-(corners.size-tris.length/2)/2
+      assert.ok(part.crushed?bores>=4&&bores<=10:bores===10,part.id+' has '+bores+' eyes')
+      for(let i=0;i<tris.length;i++)for(let j=i+1;j<tris.length;j++) {
+        const a=tris[i], b=tris[j]
         if(b.box.min.x>a.box.max.x)break
         if(!a.box.intersectsBox(b.box)||a.keys.some(k=>b.keys.includes(k)))continue
         assert.ok(!crosses(a,b)&&!crosses(b,a),part.id)
       }
+      carved.push({part,tris,box:tris.reduce((box,t)=>box.union(t.box),new Box3())})
+    }
+    for(const [i,a] of carved.entries())for(const b of carved.slice(i+1)) {
+      if(!a.box.intersectsBox(b.box))continue
+      const near=b.tris.filter(t=>t.box.intersectsBox(a.box))
+      for(const t of a.tris)if(t.box.intersectsBox(b.box))for(const u of near) {
+        if(u.box.min.x>t.box.max.x)break
+        assert.ok(!t.box.intersectsBox(u.box)||!crosses(t,u)&&!crosses(u,t),a.part.id+' / '+b.part.id)
+      }
+    }
+    m.dispose()
+  }
+})
+
+test('the tips stand free, two or three are lost and the lowest are crushed at the ground',()=>{
+  for(const seed of [3,71,134]) {
+    let first
+    for(const detail of levels) {
+      const m=buildStructure('fallenCapital',axis(6),{seed,detail}), {breaks,blocks}=m.plan.fragment
+      const leaves=leavesOf(m), crushed=leaves.filter(p=>p.crushed), lost=leaves.filter(p=>p.broken&&!p.crushed)
+      assert.ok(lost.length===2||lost.length===3)
+      assert.ok(crushed.length>=3&&crushed.length<=8)
+      for(const p of crushed)assert.ok(p.bounds.min.y<.2,p.id+' reaches the ground')
+      for(const p of [...lost,...crushed]) {
+        const scar=breaks.find(b=>b.id===p.id)
+        assert.equal(scar.age,p.crushed?'old':'fresh')
+        near(distance(m,p.id,scar.position),0,.06)
+      }
+      const state=leaves.map(p=>Number(p.broken)+Number(p.crushed)).join('')
+      first??=state
+      assert.equal(state,first)
+      const y=vec(blocks[0].axis), toe=new Vector3(), scale=m.plan.parts.find(p=>p.role==='bell')
+      const radius=p=>toe.copy(p).sub(blocks[0].origin).addScaledVector(y,-toe.dot(y)).length()
+      const widest=p=>facets(m,p).reduce((r,t)=>Math.max(r,...t.points.map(radius)),0)
+      const bell=widest(scale)
+      for(const p of leaves.filter(p=>!p.broken))assert.ok(widest(p)>1.25*bell,p.id+' stands clear of the bell')
+      m.dispose()
     }
   }
-  m.dispose()
 })
 
 test('the metric stone grain retains its scale around the carved returns', () => {
@@ -181,10 +226,10 @@ test('a dressed seat can be left empty or fitted, and a different seed changes t
   const build = (seed,reuse) => buildStructure('columnDrum',axis(6),{seed,reuse,pose:'fallen',detail:'low'})
   const m = build(19,'sockets'), same=build(19,'sockets'), other=build(71,'sockets'), deck=build(19,'platform')
   const positions = model => model.group.children[0].geometry.attributes.position.array
-  assert.deepEqual(positions(m),positions(same))
-  assert.notDeepEqual(positions(m),positions(other))
+  assert.ok(alike(positions(m),positions(same)))
+  assert.ok(!alike(positions(m),positions(other)))
   assert.deepEqual(deck.plan.fragment.sockets,m.plan.fragment.sockets)
-  assert.deepEqual(positions(m),positions(deck))
+  assert.ok(alike(positions(m),positions(deck)))
   assert.equal(m.plan.surfaces.length,0)
   assert.equal(deck.plan.surfaces.length,1)
   assert.equal(deck.plan.parts.some(p=>p.role==='shelter-post'),false)
@@ -218,8 +263,8 @@ test('the seed repeats each stone cut and machine frame at distance', () => {
     const build = seed => buildStructure(kind,axis(length),{...options,detail:'low',seed})
     const a=build(62), same=build(62), other=build(301)
     const points = m => m.group.children.map(o=>o.geometry.attributes.position.array)
-    assert.deepEqual(points(a),points(same),kind)
-    assert.notDeepEqual(points(a),points(other),kind)
+    assert.ok(points(a).every((p,i)=>alike(p,points(same)[i])),kind)
+    assert.ok(points(a).some((p,i)=>!alike(p,points(other)[i])),kind)
     for (const m of [a,same,other]) m.dispose()
   }
 })
