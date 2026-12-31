@@ -8,7 +8,7 @@
   "repository": { "type": "git", "url": "git+https://github.com/maxliebscher/KonstruktJS.git" },
   "bugs": { "url": "https://github.com/maxliebscher/KonstruktJS/issues" },
   "type": "module",
-  "sideEffects": false,
+  "sideEffects": ["./src/rooms/worker.js"],
   "keywords": [
     "threejs",
     "webgl2",
@@ -75,6 +75,14 @@
     "./webgpu": {
       "types": "./src/terrain/webgpu.d.ts",
       "import": "./src/terrain/webgpu.js"
+    },
+    "./rooms": {
+      "types": "./src/rooms/index.d.ts",
+      "import": "./src/rooms/index.js"
+    },
+    "./rooms/worker": {
+      "types": "./src/rooms/worker.d.ts",
+      "import": "./src/rooms/worker.js"
     }
   },
   "files": [
