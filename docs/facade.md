@@ -52,6 +52,8 @@ F.ledge(mesh, gate, 0, gate.length, 8, F.profiles.cornice())
 
 ## Windows and finishes
 
+On WebGPURenderer, `new FacadeMesh({ rooms })` gives `windowLights` and `casement` a shared [room material](rooms.md). You can also pass `rooms` to either window function. The option replaces the backing and curtains with an opaque view through the glass. An opening can carry a `roomId` and `roomKind`.
+
 `windowLights` draws stone mullions (`cols`, `rows`), horizontal glazing bars (`bars`) and thin vertical ones (`uprights`) in one opening. `createFacadeFinishes({ variation })` sets how much single bricks differ: 1 is lively hand-made brick, 0 one even firing.
 
 `createAshlar` returns a material for coursed stone. Its joints come from the UVs, so courses run on across neighbouring faces of a straight or curved front. `stones` mixes in blocks from other quarries.

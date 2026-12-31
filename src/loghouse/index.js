@@ -1,6 +1,7 @@
 import { measures } from '../limits.js'
 // Block houses: round logs notched at the corners, a boarded hipped or gabled roof, small windows, a bell on the ridge.
 import { Frame } from '../facade/mesh.js'
+import { glazedFace } from '../rooms/pane.js'
 import { hash, pole, stick, V } from '../timber/sticks.js'
 
 const range = (v, name, min, max, fallback) => { if (v === undefined) return fallback; if (!(v >= min && v <= max)) throw new RangeError(`Choose ${name} between ${min} and ${max}.`); return v }
@@ -10,7 +11,7 @@ export const logHouseZones = ['log', 'logEnd', 'chink', 'board', 'window', 'iron
  * Builds a log house into a FacadeMesh. The front looks along +z of the house before `turn`; its floor lies at `position`.
  * `openings` lists windows and doors by side; `s` is the middle along the wall seen from outside, `y` the sill.
  */
-export function logHouse(m, { position: [x0, y0, z0] = [0, 0, 0], turn = 0, width = 5, depth = 4, height = 2.7, log = .22, ends = .2, base = .3, openings = {}, roof = 'hipped', pitch = 32, eaves = .6, hip = .3, board = .2, bell = false, seed = 1 } = {}) {
+export function logHouse(m, { position: [x0, y0, z0] = [0, 0, 0], turn = 0, width = 5, depth = 4, height = 2.7, log = .22, ends = .2, base = .3, openings = {}, roof = 'hipped', pitch = 32, eaves = .6, hip = .3, board = .2, bell = false, seed = 1, rooms = m.rooms } = {}) {
   measures({ base, turn })
   measures({ board }, .001, 100000)
   range(width, 'width', 2, 16); range(depth, 'depth', 2, 12); range(height, 'height', 1.6, 6); range(log, 'log', .1, .45); range(pitch, 'pitch', 12, 60); range(hip, 'hip', 0, .5); range(eaves, 'eaves', 0, 1.5)
@@ -42,7 +43,11 @@ export function logHouse(m, { position: [x0, y0, z0] = [0, 0, 0], turn = 0, widt
         const n = Math.max(3, Math.round(o.w / .17)), w = (o.w - 2 * j) / n, d = -log * .55; for (let i = 0; i < n; i++) stick(m, f.at(a + j + (i + .5) * w, o.y + .01, d + hash(i, 4, seed) * .006), f.at(a + j + (i + .5) * w, t, d), w - .006, .04, 'board', f.at(0, 0, 1).sub(f.at(0, 0, 0)), i + q * 9)
         for (const y of [.22, .78]) m.box(f, a + j + .02, b - j - .12, o.y + o.h * y - .025, o.y + o.h * y + .025, d + .02, d + .034, 'iron'); m.box(f, b - j - .1, b - j - .07, o.y + o.h * .46, o.y + o.h * .54, d + .02, d + .06, 'iron')
         m.box(f, a, b, o.y - .1, o.y + .01, -log, .12, 'board')
-      } else { m.face(f, hole(o), 'window', { d: -log * .5 }); const n = Math.max(1, Math.round(o.w / .5)); for (let i = 1; i < n; i++) m.box(f, a + o.w * i / n - .018, a + o.w * i / n + .018, o.y, t, -log * .5, -log * .5 + .03, 'board') }
+      } else {
+        glazedFace(m, f, o, hole(o), 'window', -log * .5, rooms)
+        const n = Math.max(1, Math.round(o.w / .5))
+        for (let i = 1; i < n; i++) m.box(f, a + o.w * i / n - .018, a + o.w * i / n + .018, o.y, t, -log * .5, -log * .5 + .03, 'board')
+      }
     }
   })
   // roof: sheathing with boards laid down the slope; the weather side stands up over the ridge

@@ -412,6 +412,15 @@ try {
     console.log(gpu?'WebGPURenderer':'WebGLRenderer',backend)
     await shot(gpu?'gpu':'gl')
   }
+  await page.goto(url+'rooms.html')
+  await visible('canvas[data-ready]')
+  await page.getByRole('button',{name:'Dusk'}).click()
+  await page.selectOption('[name=view]','tilted')
+  await page.fill('[name=lit]','45')
+  await visible('canvas[data-ready]')
+  assert.equal(await page.textContent('form output'),'45%')
+  assert.match(await page.textContent('#backend'),/^WebGPU|^WebGL 2 fallback/)
+  await idle()
   assert.deepEqual(errors,[])
   console.log('Mounted navigation, reel controls, covers, restore, mobile layouts and minimal scenes passed.')
 } catch(error) {

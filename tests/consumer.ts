@@ -3,7 +3,7 @@ import {createMotionRig,type MotionChannel} from 'konstruktjs'
 import {createRainBarrelRig} from 'konstruktjs'
 import {planFenceSection,buildWireRun,planWireRun,type WireAnchor} from 'konstruktjs'
 import {createAssemblyRig,type AssemblyStep} from 'konstruktjs'
-import {createWetness as wetGPU} from 'konstruktjs/webgpu'
+import { createWetness as wetGPU, createRoomMaterial, type RoomMaterial } from 'konstruktjs/webgpu'
 import {createTerrainMesh,createWalkSurface,createWetness,type Terrain} from 'konstruktjs'
 import {createCoverRig,createGateRig,prepareStructure,describePlacement,spanBetween,approachTo,axisLimits,buildStructure,createFinishes,kinds,type Kind} from 'konstruktjs'
 import { createSnapIndex, roadOnBridge, type RoadProfile, type SnapHit } from 'konstruktjs'
@@ -462,6 +462,20 @@ brokenHouse.add(debris(rubble, [-6, -6, 8, 6], [{ size: [.4, .3, .3], count: 100
 // @ts-expect-error The break needs a distance function.
 breakGroup(brokenHouse, 4)
 import { logHouse } from 'konstruktjs/loghouse'
+import { casement, windowLights } from 'konstruktjs/facade'
+const rooms: RoomMaterial = createRoomMaterial({ kind: '19th-century', seed: 3, fadeDistance: 50, bars: 'lead', glass: 'crown' })
+rooms.setLighting({ daylight: .14 }).setLighting({ litShare: .36 })
+const roomFront = new FacadeMesh({ rooms })
+casement(roomFront, facadeFront, { s: 2, y: 1, w: 1, h: 1.4, roomKind: 'workshop', roomId: 7 })
+windowLights(roomFront, facadeFront, { s: 4, y: 1, w: 1, h: 1.4 }, { rooms })
+logHouse(roomFront, { rooms, openings: { left: [{ s: 2, y: 1, w: .8, h: .8, roomKind: 'medieval' }] } })
+polygonTower(new Stonework({ rooms }), { outline: ring([0, 0], 4, 8), base: -1, top: 12,
+  sides: [[{ u: 1.5, v: 2, w: .8, h: 1.2, back: 'glass', roomKind: 'baroque' }]] })
+// @ts-expect-error Room kinds are named.
+createRoomMaterial({ kind: 'any' })
+// @ts-expect-error A fraction is numeric.
+rooms.setLighting({ litShare: '30%' })
+rooms.dispose()
 import { createPumpingWheel, launder, waterFall } from 'konstruktjs/waterwheel'
 const hutRidge: number = logHouse(facadeMesh, { roof: 'hipped', bell: true, openings: { front: [{ s: 1, y: 1, w: .6, h: .5 }] } }).ridge
 createPumpingWheel({ radius: 2, ground: () => -2.4 }).set(hutRidge).group.clear()

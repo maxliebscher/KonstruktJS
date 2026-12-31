@@ -1,0 +1,98 @@
+# Rooms behind glass
+
+[Walk past a window](https://maxliebscher.github.io/KonstruktJS/rooms.html?view=near) or [see the street at dusk](https://maxliebscher.github.io/KonstruktJS/rooms.html?view=street&daylight=.16). Drag to change the angle, scroll to move closer and use **Day**, **Dusk** or **Night** to change the light. The second slider controls how many lamps come on.
+
+## One pane
+
+```js
+import { Mesh, PlaneGeometry, WebGPURenderer } from 'three/webgpu'
+import { createRoomMaterial } from 'konstruktjs/webgpu'
+
+const renderer = new WebGPURenderer({ antialias: true })
+await renderer.init()
+const rooms = createRoomMaterial({ kind: 'renaissance', seed: 13, litShare: .3 })
+const pane = new Mesh(new PlaneGeometry(1.4, 1.8), rooms)
+pane.position.y = 1.85
+scene.add(pane)
+
+// From the host's clock, before the next draw
+rooms.setLighting({ daylight: .14 })
+rooms.setLighting({ litShare: .42 })
+```
+
+Use the outside face, with UV from (0, 0) at bottom left to (1, 1) at top right. Rotate and scale the plane or put it in an `InstancedMesh` or `BatchedMesh`. Leave a real frame and a little reveal in front of it. One continuous rectangle spans the whole window, even when glazing bars divide it.
+
+The material is opaque. It writes the depth of the pane. Seen from outside it suggests a furnished room. Walking inside still needs geometry, for example [vaults, panelling and drapery](facade.md#rooms). No lights, reflections of the entire scene, collision surfaces or render loop are added to the host.
+
+Use **WebGPURenderer** on native WebGPU or its WebGL 2 backend. The same TSL graph runs on both. The demo labels the fallback and drops exterior shadows there. To force it open [the WebGL 2 study](https://maxliebscher.github.io/KonstruktJS/rooms.html?backend=gl). On a plain `WebGLRenderer`, omit `rooms` and keep the original materials. The main entry and the building modules do not import TSL.
+
+## Options
+
+| Name | Default | Meaning |
+| --- | --- | --- |
+| `kind` | `'renaissance'` | `'medieval'`, `'renaissance'`, `'baroque'`, `'19th-century'`, `'workshop'` or `'modern'` |
+| `seed` | 1 | Signed or unsigned 32-bit integer for the whole material |
+| `depth` | 3.8 | Mean room depth in metres, 1–24. Rooms vary by up to 12% either way. |
+| `glass` | By kind | `'crown'`, `'cylinder'` or `'clear'` |
+| `bars` | By kind | `'lead'` diamonds, `'timber'` grid or `'none'` to leave the divisions to the joinery |
+| `daylight` | 1 | From 1 in daylight to 0 at night |
+| `litShare` | .3 | Fraction of rooms with a lamp, 0–1 |
+| `fadeDistance` | 48 | End of the fade in metres from the eye. The transition starts at 68% of this distance. |
+
+`setLighting({ daylight, litShare })` changes only uniforms. Omitted values stay as they were. An opening keeps its place in the lighting order. Each lamp dims across two percentage points as the share passes it. The fraction is a target, so a small set can differ from it. Lamp output also scales with `1 - daylight`. The host controls exterior lighting separately.
+
+Early windows have wavy discs of glass and lead diamonds. Later houses and shops use cylinder glass and timber, modern windows a clear sheet. Each light has its own tilt. Edge dust dulls the reflection, which grows stronger at a grazing angle. The material uses the scene environment when available, including cube, equirectangular and prefiltered maps. A simple directional colour stands in when the scene has none.
+
+## Houses and castles
+
+```js
+import { FacadeMesh, Frame, casement, windowLights, createFacadeFinishes } from 'konstruktjs/facade'
+import { logHouse } from 'konstruktjs/loghouse'
+import { Stonework, ridgedHouse, createCastleMaterials } from 'konstruktjs/castle'
+
+const front = new Frame([-3, 0], [3, 0])
+const m = new FacadeMesh({ rooms })
+casement(m, front, { s: 1.5, y: 1, w: 1.2, h: 1.7, roomId: 7 })
+windowLights(m, front, { s: 4.5, y: 1, w: 1.4, h: 2, head: 'round', roomKind: 'baroque' }, { bars: 0 })
+const finishes = createFacadeFinishes()
+scene.add(m.toGroup(finishes.materials))
+
+const cabin = new FacadeMesh()
+logHouse(cabin, { rooms, openings: { front: [{ s: 2, y: 1, w: .9, h: .8, roomKind: 'medieval' }] } })
+// Supply the other log-house materials as usual.
+
+const stone = new Stonework({ rooms })
+ridgedHouse(stone, {
+  quad: [[0, 0], [8, 0], [8, 5], [0, 5]], base: 0, eaves: 4,
+  openings: { 0: [{ u: 2, v: 1, w: 1.3, h: 2, back: 'glass', roomKind: 'workshop' }] }
+})
+scene.add(stone.toGroup(createCastleMaterials()))
+```
+
+- A `FacadeMesh` passes its material through `repeat` and `bake`. Pass `{ rooms }` directly to `casement`, `windowLights` or `logHouse` to opt in just that part. The builder keeps the frame, mullions and physical bars. The window replaces the closed recess and cloth. For an open casement the room sits behind the swung wings and the glass effect across the opening is suppressed.
+- A `Stonework` uses rooms on `back: 'glass'` openings throughout a house, tower or fort. Boards, dark recesses and hollow ruins retain their usual treatment. Hand-built `glass` quads keep their original material. When both are present the room geometry gets a separate `glass:rooms` slot.
+- On the opening, `roomKind` overrides the style and `roomId` sets a stable integer from 0 to 16777215. The default comes from the sill at the wall face in the builder's coordinates. Opening the casement or moving the finished mesh leaves it unchanged. Separately built copies at identical local coordinates repeat their rooms. Give them different IDs, for example `houseIndex * 100 + windowIndex` for houses with fewer than 100 windows, or use instances.
+- The builders leave existing UVs alone. For custom merged panes, set the float attribute `roomPane` to four components per vertex. Use normalised window U and V, the same address on all vertices of one window, and 0 for the material's kind. Without that attribute a standalone mesh uses its ordinary UVs and address 0. Instances vary by slot. Batched meshes use the stable indirect instance ID, so sorting does not reseed them.
+- Builders borrow the material. Remove the meshes and dispose of their geometries and regular finishes normally. Call `rooms.dispose()` after the last user. The last room material releases the shared paintings. Host environment textures remain yours.
+
+## What a pixel costs
+
+The view ray starts on the glass. Screen derivatives of the position and window coordinates give two axes with their lengths in metres, after the object and instance transforms. Three exit distances suffice, one for each axis. The first hit selects the back, a side, the floor or the ceiling. Furniture and the lamp occupy one cutout plane. Cloth, shutters, jars and flowers share another just behind the sill. Only layers in front of the hit contribute. Daylight falls with depth and distance from the aperture. The warm source lights nearby surfaces with distance falloff. There are no people.
+
+| Work | Cost |
+| --- | --- |
+| Per vertex | Up to nine hashes for the seeded choices, lamp weight and a distant colour. A `BatchedMesh` also looks up the stable instance index. |
+| Near and through the fade | Four screen derivatives, one box exit, two plane positions, four trilinear array samples (surface, furniture, cloth, sill), arithmetic for occlusion, lighting, glass, Fresnel and bars. Each sample can read up to eight texels. All four run even where cloth hides the room. |
+| Environment | One additional lookup for a cube or equirectangular map, up to two for Three's prefiltered cube-UV map. A custom environment node has its own cost. |
+| At and beyond `fadeDistance` | Interpolated position, derivatives, distance, branch and the window's average colour. No room or environment sampling on this path. Neighbouring pixels can still share execution across the branch. |
+| Storage | One shared 256 × 256 × 31 RGBA8 array, 7.75 MiB of generated bytes and about 10.33 MiB on the device including mipmaps. Builder metadata costs 16 bytes per glass vertex. |
+
+The first material paints the shared array on the CPU and Three builds mipmaps on upload. After that the room adds no geometry, extra render pass or per-window draw. A merged or instanced pane batch takes one draw per pass. Three can split `BatchedMesh` submissions depending on the backend and multi-draw support. Full-screen glass still has a substantial fragment cost. These are operation and storage counts. Actual frame rates depend on the scene and device.
+
+At very oblique angles the thin cutouts reveal their flatness. A curved front uses a local tangent for each triangle. Depth, picking and shadows still belong to the building shell.
+
+## Checks and reference
+
+`tests/rooms.test.js` compares the shared ray expressions with raycasts into real boxes and builds the node graph for both backends without opening a graphics context. On a graphics machine with Chrome, run `node --max-old-space-size=2500 tools/rooms-photos.mjs` to save ten 1920 × 1080 views to `test-results/rooms/`. Add `--gl` for the fallback or `--dist` for a built site. Watch the lamp move behind the fixed bars in views 4–6. View 8 raises the lit share to 60% to show light through the roof curtain. The last two views use 30% and frame the same 50 windows from 60 m and 26 m.
+
+The virtual-wall method follows Joost van Dongen, *Interior Mapping: A New Technique for Rendering Realistic Buildings*, Computer Graphics International, 2008. The TSL implementation and all panel designs are original to this project.

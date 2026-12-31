@@ -34,7 +34,7 @@ scene.add(s.toGroup(createCastleMaterials()))
 - **Materials** · `createCastleMaterials` draws all textures in the browser. Stains below copings and moss at the foot come from the `wear` attribute, height above the foot and distance below the top. Any other material works too, by the same names.
 - **Cost** · One mesh per material and `Stonework`. A tower has about 2,000 to 8,000 triangles.
 
-The parts have no interiors, floors or collision surfaces.
+The parts have no walkable interiors, floors or collision surfaces. On WebGPURenderer, `new Stonework({ rooms })` puts [virtual rooms](rooms.md) behind `back: 'glass'` in towers, `ridgedHouse` and whole fortified towns. Set `roomKind` or `roomId` on an individual opening.
 
 ## Town walls
 
