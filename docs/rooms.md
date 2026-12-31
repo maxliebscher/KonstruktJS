@@ -18,6 +18,7 @@ scene.add(pane)
 // From the host's clock, before the next draw
 rooms.setLighting({ daylight: .14 })
 rooms.setLighting({ litShare: .42 })
+rooms.setLighting({ dayExposure: 4 })
 ```
 
 Use the outside face, with UV from (0, 0) at bottom left to (1, 1) at top right. Rotate and scale the plane or put it in an `InstancedMesh` or `BatchedMesh`. Leave a real frame and a little reveal in front of it. One continuous rectangle spans the whole window, even when glazing bars divide it.
@@ -36,12 +37,15 @@ Use **WebGPURenderer** on native WebGPU or its WebGL 2 backend. The same TSL gra
 | `glass` | By kind | `'crown'`, `'cylinder'` or `'clear'` |
 | `bars` | By kind | `'lead'` diamonds, `'timber'` grid or `'none'` to leave the divisions to the joinery |
 | `daylight` | 1 | From 1 in daylight to 0 at night |
+| `dayExposure` | 3.5 | Difference in stops between outdoors and the room in full daylight, 0–10 |
 | `litShare` | .3 | Fraction of rooms with a lamp, 0–1 |
 | `fadeDistance` | 48 | End of the fade in metres from the eye. The transition starts at 68% of this distance. |
 
-`setLighting({ daylight, litShare })` changes only uniforms. Omitted values stay as they were. An opening keeps its place in the lighting order. Each lamp dims across two percentage points as the share passes it. The fraction is a target, so a small set can differ from it. Lamp output also scales with `1 - daylight`. The host controls exterior lighting separately.
+`setLighting({ daylight, litShare, dayExposure })` changes only uniforms. Omitted values stay as they were. Each opening keeps its place in the lighting order, its lamp colour and its brightness. Each lamp dims across two percentage points as the share passes it. The fraction is a target, so a small set can differ from it. Lamp output also scales with `1 - daylight`. The host controls exterior lighting separately.
 
-Early windows have wavy discs of glass and lead diamonds. Later houses and shops use cylinder glass and timber, modern windows a clear sheet. Each light has its own tilt. Edge dust dulls the reflection, which grows stronger at a grazing angle. The material uses the scene environment when available, including cube, equirectangular and prefiltered maps. A simple directional colour stands in when the scene has none.
+Set the exterior exposure first. In full daylight, each extra stop of `dayExposure` halves the daylight reaching the deep interior. Distance and the upper part of the glass favour reflections. You can still see into the shadows just above a nearby sill. The curtains and objects against the glass receive direct window light. This adjustment fades with the square of `daylight` and has no effect at night. Use 0 for an evenly exposed study or try `rooms.html?dayExposure=4` in the demo.
+
+Early windows have wavy discs of glass and lead diamonds. Later houses and shops use cylinder glass and timber, modern windows a clear sheet. Each light has its own tilt. Edge dust dulls the reflection, which grows stronger at a grazing angle. Supply a cube, equirectangular or prefiltered map in `scene.environment` to reflect your surroundings. Without one, the material draws an approximate street silhouette and sky from the reflection direction. This cannot show actual neighbouring buildings or moving objects. Scene-wide reflection passes belong to the host.
 
 ## Houses and castles
 
@@ -75,19 +79,47 @@ scene.add(stone.toGroup(createCastleMaterials()))
 - The builders leave existing UVs alone. For custom merged panes, set the float attribute `roomPane` to four components per vertex. Use normalised window U and V, the same address on all vertices of one window, and 0 for the material's kind. Without that attribute a standalone mesh uses its ordinary UVs and address 0. Instances vary by slot. Batched meshes use the stable indirect instance ID, so sorting does not reseed them.
 - Builders borrow the material. Remove the meshes and dispose of their geometries and regular finishes normally. Call `rooms.dispose()` after the last user. The last room material releases the shared paintings. Host environment textures remain yours.
 
+## Light on the sill and street
+
+The optional `rooms.spillNode` adds a faint warm contribution to an existing surface. Give each receiving vertex a `roomSpill` attribute with the opening's ID, its kind and a linear strength. The kind is 0 for the material default or 1–6 in the order listed above. For example, the following lights the inward-facing return of a reveal beside window 7.
+
+```js
+import { Float32BufferAttribute, MeshStandardNodeMaterial } from 'three/webgpu'
+
+const { position, normal } = reveal.geometry.attributes
+const weights = new Float32BufferAttribute(new Float32Array(position.count * 3), 3)
+for (let i = 0; i < weights.count; i++) {
+  const inward = Math.max(0, normal.getX(i)) // left jamb facing +X
+  weights.setXYZ(i, 7, 0, .08 * inward)
+}
+reveal.geometry.setAttribute('roomSpill', weights)
+const stone = new MeshStandardNodeMaterial().copy(reveal.material)
+stone.emissiveNode = rooms.spillNode
+reveal.material = stone
+```
+
+The same uniforms drive the pane and the receiving vertices. For instances, use matching instance slots on both meshes. On a shared pavement choose one nearby opening at each vertex and taper the weight to zero outside its reach. Light interpolates over the existing triangles, so a single long quad cannot show several separate pools. The host chooses the surfaces and weights. There is no shadow or visibility test for the spill.
+
+The [street example](../demo/rooms-street.js) assigns the 48 upright windows to their sashes and stonework, and the 12 ground-floor windows to the paving. Set `?spill=0` to omit the attributes and the effect.
+
 ## What a pixel costs
 
-The view ray starts on the glass. Screen derivatives of the position and window coordinates give two axes with their lengths in metres, after the object and instance transforms. Three exit distances suffice, one for each axis. The first hit selects the back, a side, the floor or the ceiling. Furniture and the lamp occupy one cutout plane. Cloth, shutters, jars and flowers share another just behind the sill. Only layers in front of the hit contribute. Daylight falls with depth and distance from the aperture. The warm source lights nearby surfaces with distance falloff. There are no people.
+The view ray starts on the glass. Screen derivatives of the position and window coordinates give two axes with their lengths in metres, after the object and instance transforms. Three exit distances suffice, one for each axis. The first hit selects the back, a side, the floor or the ceiling. Furniture and the lamp occupy one cutout plane. Cloth, shutters, jars and flowers share another just behind the sill. Only layers in front of the hit contribute. Daylight falls with depth and distance from the aperture. The shaded lamp lights nearby surfaces with distance falloff. There are no people.
+
+At creation, the CPU builds small reliefs from boards, turned profiles, fabric folds and other shapes. Heights give surface normals, glints and soft contact shadows from up to 24 neighbours per texel. The cutouts use four subpixel samples and store premultiplied colour. The reusable scratch arrays total 3.25 MiB and can be collected after generation. The more detailed paintings increase this one-time CPU work. Three builds the mipmaps on upload. The fine net selects a coarser level early so the weave averages away before the folds do.
 
 | Work | Cost |
 | --- | --- |
-| Per vertex | Up to nine hashes for the seeded choices, lamp weight and a distant colour. A `BatchedMesh` also looks up the stable instance index. |
-| Near and through the fade | Four screen derivatives, one box exit, two plane positions, four trilinear array samples (surface, furniture, cloth, sill), arithmetic for occlusion, lighting, glass, Fresnel and bars. Each sample can read up to eight texels. All four run even where cloth hides the room. |
-| Environment | One additional lookup for a cube or equirectangular map, up to two for Three's prefiltered cube-UV map. A custom environment node has its own cost. |
-| At and beyond `fadeDistance` | Interpolated position, derivatives, distance, branch and the window's average colour. No room or environment sampling on this path. Neighbouring pixels can still share execution across the branch. |
-| Storage | One shared 256 × 256 × 31 RGBA8 array, 7.75 MiB of generated bytes and about 10.33 MiB on the device including mipmaps. Builder metadata costs 16 bytes per glass vertex. |
+| Per glass vertex | Up to nine hashes for the seeded choices and light. A `BatchedMesh` also looks up the stable instance index. |
+| Near and through the fade | Four vector derivatives and **1–4 trilinear array samples**, each covering up to eight texels. The curtain layer always runs. Sill objects need a second sample inside their bounds. When the deep room is visible, add a box exit, a surface sample and a second plane for the furniture. Only rays reaching that cutout read it. Lighting, glass, Fresnel and bar coverage add arithmetic. |
+| Reflection | One extra lookup for a cube or equirectangular map, up to two for Three's prefiltered cube-UV map. A custom environment node has its own cost. The fallback uses arithmetic for the sky, with the opposite facades evaluated only near the horizon. |
+| At and beyond `fadeDistance` | **Zero texture samples** and no room intersections. The bar filter, a vertical sky gradient, curtain edges and a lamp pool still take arithmetic. Both views run during the fade, sharing the bar calculation. Neighbouring pixels can share execution across branches. |
+| Optional spill | Three hashes per receiving vertex, one interpolated colour and an emissive contribution. A float attribute costs 12 bytes per receiving vertex. No additional light, texture, pass or draw. |
+| Storage | One shared 256 × 256 × 29 RGBA8 array, 7.25 MiB of generated bytes and about 9.67 MiB on the device including mipmaps. Builder metadata costs 16 bytes per glass vertex. |
 
-The first material paints the shared array on the CPU and Three builds mipmaps on upload. After that the room adds no geometry, extra render pass or per-window draw. A merged or instanced pane batch takes one draw per pass. Three can split `BatchedMesh` submissions depending on the backend and multi-draw support. Full-screen glass still has a substantial fragment cost. These are operation and storage counts. Actual frame rates depend on the scene and device.
+The deep room fades out when its light contribution becomes negligible, for instance behind bright reflections or in an unlit room at night. This leaves curtains and sill objects visible. Moving the exposure or lamp controls brings the room back gradually.
+
+The room adds no geometry, extra render pass or per-window draw. A merged or instanced pane batch takes one draw per pass. Three can split `BatchedMesh` submissions depending on the backend and multi-draw support. Full-screen glass still has a substantial fragment cost. The distant pattern and the fallback reflection use more arithmetic than flat colours. These are operation and storage counts. Actual frame rates depend on the scene and device.
 
 At very oblique angles the thin cutouts reveal their flatness. A curved front uses a local tangent for each triangle. Depth, picking and shadows still belong to the building shell.
 

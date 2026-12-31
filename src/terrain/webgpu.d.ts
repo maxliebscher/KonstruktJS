@@ -1,4 +1,4 @@
-import type { MeshBasicNodeMaterial } from 'three/webgpu'
+import type { MeshBasicNodeMaterial, Node } from 'three/webgpu'
 export { createWetness } from '../index.js'
 
 export type RoomKind = 'medieval' | 'renaissance' | 'baroque' | '19th-century' | 'workshop' | 'modern'
@@ -7,6 +7,8 @@ export interface RoomLighting {
   daylight?: number
   /** Fraction of rooms with a light, 0 to 1. Default .3. */
   litShare?: number
+  /** Exposure difference in stops between outdoors and the room in full sun. 0–10, default 3.5. */
+  dayExposure?: number
 }
 export interface RoomOptions extends RoomLighting {
   kind?: RoomKind
@@ -20,6 +22,8 @@ export interface RoomOptions extends RoomLighting {
 }
 export interface RoomMaterial extends MeshBasicNodeMaterial {
   readonly isRoomMaterial: true
+  /** Optional emissive node for surfaces carrying [roomId, kind index + 1 or 0, strength] in roomSpill. */
+  readonly spillNode: Node<'vec3'>
   /** Uniform-only update. Omitted values stay as they were. */
   setLighting(values: RoomLighting): this
 }

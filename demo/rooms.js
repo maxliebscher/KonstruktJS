@@ -1,4 +1,4 @@
-import { ACESFilmicToneMapping, Color, DirectionalLight, HemisphereLight, PerspectiveCamera, Scene, WebGPURenderer } from 'three/webgpu'
+import { ACESFilmicToneMapping, Color, DirectionalLight, HemisphereLight, PerspectiveCamera, Scene, TSL, WebGPURenderer } from 'three/webgpu'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { roomsStreet, views } from './rooms-street.js'
 
@@ -33,8 +33,10 @@ async function start() {
   controls.minAzimuthAngle = -1.1; controls.maxAzimuthAngle = 1.1
   controls.minPolarAngle = .32; controls.maxPolarAngle = Math.PI / 2 + .22
   controls.enablePan = false
-  const street = roomsStreet(), sun = new DirectionalLight(0xffe6c6), fill = new HemisphereLight(0xe4efff, 0xdbc0a2)
-  sun.position.set(-19, 22, 16)
+  const street = roomsStreet({ spill: query.get('spill') !== '0' })
+  if (query.has('dayExposure')) street.rooms.setLighting({ dayExposure: Number(query.get('dayExposure')) })
+  const sun = new DirectionalLight(), fill = new HemisphereLight()
+  sun.position.set(-21, 17, 14)
   sun.castShadow = native
   Object.assign(sun.shadow.camera, { left: -29, right: 29, top: 28, bottom: -21, near: .5, far: 86 })
   sun.shadow.camera.updateProjectionMatrix()
@@ -42,8 +44,20 @@ async function start() {
   sun.shadow.normalBias = .018
   sun.shadow.autoUpdate = false; sun.shadow.needsUpdate = true
   scene.add(street.group, sun, fill)
-  const night = new Color(0x121e32), day = new Color(0xb7d2dc)
-  scene.background = night.clone()
+  // A three-colour backdrop. Keep the low peach light near the roofline,
+  // leaving the slates and chimneys in silhouette against the cooler sky.
+  const { mix, positionWorldDirection, smoothstep, uniform } = TSL
+  const horizon = uniform(new Color()), middle = uniform(new Color()), upper = uniform(new Color())
+  const y = positionWorldDirection.y
+  scene.backgroundNode = mix(mix(horizon, middle, smoothstep(-.025, .535, y)), upper, smoothstep(.28, .89, y))
+  const palette = [
+    [horizon.value, 0x566785, 0xf6bd8b, 0xe9eff0],
+    [middle.value, 0x2d4164, 0xaa8591, 0xa2c5dd],
+    [upper.value, 0x101f38, 0x374978, 0x597fa8],
+    [sun.color, 0x7d92bf, 0xffc28e, 0xffecd3],
+    [fill.color, 0x95ace5, 0xa3bcdf, 0xe4efff],
+    [fill.groundColor, 0x726562, 0xc3a598, 0xe1d0b9]
+  ].map(([target, ...colours]) => [target, ...colours.map(hex => new Color(hex))])
 
   let pending = 0, last = -Infinity, frames = 0
   function draw(now) {
@@ -64,20 +78,25 @@ async function start() {
     street.rooms.setLighting({ daylight, litShare })
     form.querySelector('output').value = lit.value + '%'
     evening.setAttribute('aria-valuetext', Math.round(daylight * 100) + '% daylight')
-    scene.background.copy(night).lerp(day, daylight ** 1.55)
-    sun.intensity = 2.95 * daylight
-    fill.intensity = .24 + 1.62 * daylight
-    fill.color.set(0x758acc).lerp(day, Math.sqrt(daylight))
+    const dawn = Math.min(1, daylight / .16), noon = Math.max(0, (daylight - .16) / .84)
+    for (const [out, night, dusk, day] of palette) out.lerpColors(night, dusk, dawn).lerp(day, noon)
+    sun.intensity = .14 + .48 * dawn + 2.08 * noon
+    fill.intensity = .63 + .38 * dawn + .71 * noon
     invalidate()
   }
   function pose() {
-    const { eye, target, fov } = views[view.value]
+    const { eye, target, fov, lift = 0 } = views[view.value]
     camera.position.fromArray(eye)
     controls.target.fromArray(target)
     const aspect = { row: 16 / 9, fronts: 16 / 9, street: 1.1 }[view.value] ?? .85
     const half = Math.tan(fov * Math.PI / 360) * Math.max(1, aspect / camera.aspect)
     camera.fov = Math.min(100, Math.atan(half) * 360 / Math.PI)
-    camera.updateProjectionMatrix()
+    // A shifted lens frames the upper storeys with parallel verticals.
+    camera.clearViewOffset()
+    if (lift) {
+      const shift = lift * Math.tan(fov * Math.PI / 360) / Math.tan(camera.fov * Math.PI / 360)
+      camera.setViewOffset(innerWidth, innerHeight, 0, -shift * innerHeight, innerWidth, innerHeight)
+    }
     controls.update()
     invalidate()
   }

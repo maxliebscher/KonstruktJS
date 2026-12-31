@@ -11,6 +11,7 @@ import { logHouse } from 'konstruktjs/loghouse'
 import { planeMap, polygonTower, ridgedHouse, Stonework } from 'konstruktjs/castle'
 import { paneFrame, roomRay } from '../src/rooms/ray.js'
 import { layers, roomPanels, size } from '../src/rooms/panels.js'
+import { Relief } from '../src/rooms/relief.js'
 import { instanceStep, roomKinds } from '../src/rooms/pane.js'
 import { roomsStreet, views } from '../demo/rooms-street.js'
 
@@ -258,8 +259,9 @@ test('the street study frames the same sill while passing, a leaded light and a 
     for (let i = 0; i < a.count; i++) { ids.add(a.getZ(i)); kinds.add(a.getW(i)) }
     assert.ok(ids.size === 50 && kinds.size === 6)
     const ray = new Raycaster()
-    for (const [view, { eye, target, fov }] of Object.entries(views)) {
+    for (const [view, { eye, target, fov, lift }] of Object.entries(views)) {
       const camera = new PerspectiveCamera(fov, 16 / 9, .05, 165)
+      if (lift) camera.setViewOffset(1920, 1080, 0, -lift * 1080, 1920, 1080)
       camera.position.fromArray(eye)
       camera.lookAt(...target)
       camera.updateMatrixWorld(true)
@@ -273,7 +275,13 @@ test('the street study frames the same sill while passing, a leaded light and a 
         }
         continue
       }
-      if (view === 'street') continue
+      if (view === 'street') {
+        const sill = new Vector3(0, .93, -.18).project(camera)
+        const head = new Vector3(0, 10.53, -.18).project(camera)
+        close(sill.x, head.x)
+        assert.ok(sill.y > -.9 && sill.y < -.5 && head.y > .7 && head.y < 1)
+        continue
+      }
       // The meeting rail is at the centre of the casement.
       ray.setFromCamera(new Vector2(view === 'lead' ? -.08 : 0, 0), camera)
       const hit = ray.intersectObject(group, true)[0]
@@ -282,6 +290,60 @@ test('the street study frames the same sill while passing, a leaded light and a 
       if (view === 'tilted') close(hit.face.normal.y, Math.sin(.93))
     }
   } finally { dispose() }
+})
+
+test('spill follows the matching panes on both backends and adds no meshes, lamps or triangles', () => {
+  const street = roomsStreet(), plain = roomsStreet({ spill: false })
+  try {
+    const inspect = ({ group, rooms }) => {
+      const receivers = [], kinds = new Map()
+      let meshes = 0, triangles = 0, pane
+      group.traverse(o => {
+        assert.ok(!o.isLight)
+        if (!o.isMesh) return
+        const { position, roomPane, roomSpill } = o.geometry.attributes
+        assert.ok(position.array.every(Number.isFinite))
+        meshes++
+        triangles += (o.geometry.index ?? position).count / 3
+        if (o.material === rooms) {
+          pane = o
+          for (let i = 0; i < roomPane.count; i++) kinds.set(roomPane.getZ(i), roomPane.getW(i))
+        }
+        if (roomSpill) receivers.push(o)
+      })
+      assert.ok(meshes === 14 && triangles <= 41720)
+      return { receivers, kinds, pane, triangles }
+    }
+    const { receivers, kinds, pane, triangles } = inspect(street), off = inspect(plain)
+    assert.ok(off.triangles === triangles && off.receivers.length === 0 && receivers.length === 3)
+    const counts = []
+    for (const mesh of receivers) {
+      assert.ok(mesh.material.emissiveNode === street.rooms.spillNode)
+      const { roomSpill: a, position } = mesh.geometry.attributes, ids = new Set()
+      assert.ok(a.itemSize === 3 && a.count === position.count && a.array.every(Number.isFinite))
+      for (let i = 0; i < a.count; i++) {
+        assert.ok(a.getZ(i) >= 0 && a.getZ(i) <= .12)
+        if (a.getZ(i) === 0) continue
+        const id = a.getX(i)
+        assert.ok(kinds.get(id) === a.getY(i))
+        if (position.getZ(i) > .3) assert.ok((id - 19) % 8 < 2)
+        ids.add(id)
+      }
+      counts.push(ids.size)
+    }
+    assert.ok(counts.sort((a, b) => a - b).join(',') === '12,48,48')
+    street.rooms.setLighting({ daylight: .13, litShare: .36 })
+    for (const gl of [false, true]) {
+      const uniforms = code(pane, gl).uniforms.vertex.map(u => u.node).filter(n => n.value === .13 || n.value === .36)
+      assert.ok(uniforms.length === 2)
+      for (const mesh of receivers) {
+        const b = code(mesh, gl)
+        assert.ok(b.vertexShader.includes('roomSpill'))
+        assert.ok(uniforms.every(n => b.uniforms.vertex.some(u => n === u.node)))
+        assert.ok(!b.uniforms.fragment.some(u => u.node.value?.isDataArrayTexture))
+      }
+    }
+  } finally { street.dispose(); plain.dispose() }
 })
 
 // Code generation only. No DOM, renderer.init(), device, context, render or
@@ -317,6 +379,13 @@ test('one node graph generates both backends, with all four image samples behind
     assert.ok(start > 0 && end > start)
     const reads = Array.from(fs.matchAll(/texture(?:SampleLevel|Lod)\(/g))
     assert.ok(reads.length === 4 && reads.every(r => r.index > start && r.index < end))
+    // Inside the close path, only cloth is unconditional. The room needs
+    // enough light, and the table and sill each have a further bounds test.
+    const scope = i => fs.slice(0, i).split('{').length - fs.slice(0, i).split('}').length
+    assert.ok(reads.map(r => scope(r.index) - scope(start)).join(',') === '2,3,1,2')
+    const far = fs.indexOf('> 31.96')
+    assert.ok(far > 0 && far < start && fs.slice(0, far).includes('fract('))
+    assert.ok(fs.slice(far, start).includes('dot(') && fs.slice(far, start).includes('smoothstep('))
     assert.ok(!fs.includes('NaN') && !fs.includes('undefined') && !vs.includes('undefined'))
     assert.ok(vs.includes('roomPane') === (obj === glass))
     if (obj === instances) assert.ok(/instanceIndex|gl_InstanceID/.test(vs))
@@ -331,6 +400,25 @@ test('one node graph generates both backends, with all four image samples behind
   assert.ok(rooms.isNodeMaterial && !rooms.transparent && rooms.depthWrite)
   for (const m of facade.children) m.geometry.dispose()
   g.dispose(); instances.dispose(); batch.dispose(); rooms.dispose()
+})
+
+test('day exposure changes with daylight and validates the whole update before touching uniforms', () => {
+  const rooms = createRoomMaterial(), mesh = new Mesh(new PlaneGeometry(), rooms)
+  const b = code(mesh, false), version = rooms.version
+  const gain = b.uniforms.fragment.find(u => u.node.value === 1 - 2 ** -3.5).node
+  rooms.setLighting({ dayExposure: 4 }).setLighting({ daylight: .5 }).setLighting({ litShare: .51 })
+  close(gain.value, (1 - 2 ** -4) * .25)
+  assert.throws(() => rooms.setLighting({ daylight: 1, litShare: 0, dayExposure: 11 }), RangeError)
+  close(gain.value, (1 - 2 ** -4) * .25)
+  for (const v of [.5, .51]) assert.ok(b.uniforms.vertex.some(u => u.node.value === v))
+  rooms.setLighting({ daylight: 0, dayExposure: 10 })
+  close(gain.value, 0)
+  rooms.setLighting({ daylight: 1 })
+  close(gain.value, 1 - 2 ** -10)
+  rooms.setLighting({ dayExposure: 0 })
+  close(gain.value, 0)
+  assert.ok(rooms.version === version)
+  mesh.geometry.dispose(); rooms.dispose()
 })
 
 test('reflection consumes the scene cube, latitude-longitude or prefiltered texture on both backends', () => {
@@ -371,10 +459,26 @@ test('seeds, uniform-only light changes, atomic validation and shared panel life
   g.dispose()
 })
 
+test('the relief casts a soft contact shadow and lights curved porcelain on the window side', () => {
+  const p = new Relief(), image = new Uint8Array(size * size * 4)
+  p.begin(1)
+  const grey = 0xbfbfbf
+  p.block(0, 0, size, size, 0, grey, 0)
+  p.block(96, 60, 60, 141, 12, grey, 2)
+  p.turn(210, 30, 1, [[0, 8], [23, 16], [42, 8]], grey, .63)
+  p.finish(image, [128, 128, 100], 0)
+  const at = (x, y) => image[(size * y + x) * 4]
+  assert.ok(at(156, 145) + 18 < at(160, 145) && at(160, 145) + 10 < at(178, 145))
+  assert.ok(at(204, 53) > 213 && at(204, 53) > at(210, 53) + 25 && at(210, 53) > at(223, 53) + 55)
+  p.begin(2)
+  p.finish(image, [128, 128, 100], .5)
+  assert.ok(image.every(x => x === 0), 'reusing a slice must leave transparent black behind')
+})
+
 test('the generated room library has solid walls, transparent furniture and distinct curtain coverage', () => {
   const owner = new MeshBasicMaterial(), map = roomPanels(owner)
   const data = map.image.data, area = size * size
-  assert.ok(map.image.depth === layers.count && map.generateMipmaps)
+  assert.ok(map.image.depth === layers.count && map.generateMipmaps && data.byteLength <= 7.25 * 1024 ** 2)
   const coverage = i => {
     let alpha = 0
     for (let k = i * area; k < (i + 1) * area; k++) alpha += data[4 * k + 3]
@@ -385,6 +489,16 @@ test('the generated room library has solid walls, transparent furniture and dist
   for (let i = layers.floor; i < layers.curtain; i++) assert.ok(coverage(i) === 1)
   const c = layers.curtain
   assert.ok(coverage(c) < .35 && coverage(c + 1) > .45 && coverage(c + 1) < .7 && coverage(c + 2) > .97)
+  // The net has broad vertical folds. A high-contrast repeating mesh would
+  // show as large adjacent differences in both directions before filtering.
+  let across = 0, along = 0, samples = 0
+  for (let y = 12; y < size - 20; y++) for (let x = 14; x < size - 14; x++) {
+    const k = 4 * ((c + 3) * area + y * size + x)
+    across += Math.abs(data[k] - data[k + 4])
+    along += Math.abs(data[k] - data[k + 4 * size])
+    samples++
+  }
+  assert.ok(coverage(c + 3) === 1 && along / samples < 3 && across / samples < 10 && across > along * 2)
   for (let i = layers.sill; i < layers.count; i++) assert.ok(coverage(i) > .1 && coverage(i) < .4)
   for (const kind of roomKinds) createRoomMaterial({ kind }).dispose()
   owner.dispose()
@@ -392,7 +506,8 @@ test('the generated room library has solid walls, transparent furniture and dist
 
 test('reject impossible window options before allocating images or building a batch', () => {
   for (const bad of [{ kind: 'unknown' }, { bars: 'plastic' }, { glass: 'ice' }, { depth: 0 }, { fadeDistance: Infinity },
-    { daylight: NaN }, { litShare: 1.1 }, { seed: .5 }]) assert.throws(() => createRoomMaterial(bad), RangeError)
+    { daylight: NaN }, { litShare: 1.1 }, { dayExposure: -1 }, { dayExposure: NaN }, { seed: .5 }])
+    assert.throws(() => createRoomMaterial(bad), RangeError)
   assert.throws(() => new Stonework({ rooms: plain }), TypeError)
   assert.throws(() => new FacadeMesh({ rooms: plain }), TypeError)
 })

@@ -400,7 +400,7 @@ Each link opens an editable example. Use the leaf button to hide the garden, **E
 
 ## Geometry and draw calls
 
-[Look into a window from three metres](https://maxliebscher.github.io/KonstruktJS/rooms.html?view=near), walk past it or [see the street at dusk](https://maxliebscher.github.io/KonstruktJS/rooms.html?view=street&amp;daylight=.16). The optional [room material](docs/rooms.md) gives each opening a seeded interior on the existing glass triangles. Change daylight and the share of lit rooms without rebuilding. It uses WebGPURenderer on WebGPU or its WebGL 2 backend.
+[Look into a window from three metres](https://maxliebscher.github.io/KonstruktJS/rooms.html?view=near), walk past it or [see the street at dusk](https://maxliebscher.github.io/KonstruktJS/rooms.html?view=street&amp;daylight=.16). The optional [room material](docs/rooms.md) gives each opening a seeded interior on the existing glass triangles. Adjust daylight, exposure and the share of lit rooms without rebuilding. Lit windows can cast a faint glow on [sills and paving](docs/rooms.md#light-on-the-sill-and-street). It uses WebGPURenderer on WebGPU or its WebGL 2 backend.
 
 | Studio example | Planned parts | Triangles | Low detail | Mesh batches |
 | --- | ---: | ---: | ---: | ---: |

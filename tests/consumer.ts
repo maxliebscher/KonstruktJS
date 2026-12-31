@@ -463,8 +463,11 @@ brokenHouse.add(debris(rubble, [-6, -6, 8, 6], [{ size: [.4, .3, .3], count: 100
 breakGroup(brokenHouse, 4)
 import { logHouse } from 'konstruktjs/loghouse'
 import { casement, windowLights } from 'konstruktjs/facade'
-const rooms: RoomMaterial = createRoomMaterial({ kind: '19th-century', seed: 3, fadeDistance: 50, bars: 'lead', glass: 'crown' })
-rooms.setLighting({ daylight: .14 }).setLighting({ litShare: .36 })
+import { MeshStandardNodeMaterial } from 'three/webgpu'
+const rooms: RoomMaterial = createRoomMaterial({ kind: '19th-century', seed: 3, fadeDistance: 50, bars: 'lead', glass: 'crown', dayExposure: 3 })
+rooms.setLighting({ daylight: .14, dayExposure: 4.5 }).setLighting({ litShare: .36 })
+const reveal = new MeshStandardNodeMaterial()
+reveal.emissiveNode = rooms.spillNode
 const roomFront = new FacadeMesh({ rooms })
 casement(roomFront, facadeFront, { s: 2, y: 1, w: 1, h: 1.4, roomKind: 'workshop', roomId: 7 })
 windowLights(roomFront, facadeFront, { s: 4, y: 1, w: 1, h: 1.4 }, { rooms })
