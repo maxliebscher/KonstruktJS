@@ -152,7 +152,7 @@ export function foliage(f) {
   }
   const crushed = []
   for (const leaf of leaves) {
-    const { order, a, seed, reach } = leaf, crush = reach < 1 ? Math.max(.46, Math.min(.76, reach - .02)) : 1
+    const { order, a, seed, reach } = leaf, crush = reach < 1 ? Math.max(.34, Math.min(.56, reach - .02)) : 1
     if (crush < 1) crushed.push({ order, a, crush })
     acanthus(f, order, a, seed, { broken: lost.includes(leaf), crush })
   }

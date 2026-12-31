@@ -115,7 +115,7 @@ function cutter(batch, origin, ground, seed) {
     const face = plane(normal)
     for (const p of [a, b, c]) batch.indices.push(mapped(p, normal, face, tone))
   }
-  function grid(rows, { reverse = false, loop = false, flat = false, short = false, tone = 1 } = {}) {
+  function grid(rows, { reverse = false, loop = false, flat = false, tone = 1 } = {}) {
     const cols = rows[0].length, w = cols + Number(loop), count = w * rows.length
     const at = i => rows[Math.floor(i / w)][i % w % cols]
     const normals = flat ? null : samples(count, () => vec(0, 0, 0))
@@ -131,11 +131,6 @@ function cutter(batch, origin, ground, seed) {
       tris.push(i, j, k)
     }
     for (let j = 1; j < rows.length; j++) for (let i = (j - 1) * w; i < j * w - 1; i++) {
-      if (short && at(i + 1).distanceToSquared(at(i + w)) < at(i).distanceToSquared(at(i + 1 + w))) {
-        face(i, i + 1, i + w)
-        face(i + 1, i + 1 + w, i + w)
-        continue
-      }
       face(i, i + 1, i + 1 + w)
       face(i, i + 1 + w, i + w)
     }
@@ -196,12 +191,12 @@ function cutter(batch, origin, ground, seed) {
       }
     }
   }
-  // The two faces of a leaf share their triangles. Their normals have been
-  // weighted by angle, so only the projection of the grain opens a seam.
-  function skin(points, faces, normals, reverse = false) {
+  // The faces of a leaf and its rounded edge share their vertices. Their
+  // normals are given, so only the projection of the grain opens a seam.
+  function skin(points, faces, normals) {
     const slots = new Int32Array(3 * points.length).fill(-1)
-    for (const [i, j, k] of faces) {
-      const ids = reverse ? [i, k, j] : [i, j, k], [a, b, c] = ids.map(h => points[h])
+    for (const ids of faces) {
+      const [a, b, c] = ids.map(h => points[h])
       normal.subVectors(b, a).cross(edge.subVectors(c, a))
       if (normal.lengthSq() < 1e-19) continue
       const axis = plane(normal.normalize())

@@ -4,7 +4,7 @@ Use two survey points in local metres. The positive Y axis points up. All seven 
 
 ## Stone and timber
 
-The [fallen capital](https://maxliebscher.github.io/KonstruktJS/?kind=fallenCapital) has a broken fluted neck, two staggered courses of acanthus, four corner volutes and eight smaller helices. Each leaf is developed flat, drilled between the lobes and then turned over the bell. A raised midrib runs from the base to the tip. Six side lobes and the terminal lobe carry up to five rounded points, with a vein cut from each point towards the stem. The leaves have two carved faces, a rounded edge and a hollow return. Two or three tips have snapped off. The lowest leaves are crushed where they meet the ground, with a few pieces beside them. The abacus has a broad fascia and a recessed bed. At the default size it measures 0.95 m through the outer rim. A corner break exposes the section. The middle of the low edge and both wings supply contact samples. On a slope, the capital settles far enough to keep these seats below grade. The upper face has a dowel seat, clamp beds, lifting bosses and narrow runnels.
+The [fallen capital](https://maxliebscher.github.io/KonstruktJS/?kind=fallenCapital) has a broken fluted neck, two staggered courses of acanthus, four corner volutes and eight smaller helices. Each leaf is developed flat, drilled between the lobes and then turned over the bell. A raised midrib runs from the base to the return. Five broad lobes at each side carry three rounded points each, and the tip rolls over as one full lobe. A shallow runner leads from each eye down to the foot. The leaves have two carved faces, a rounded edge and a hollow underside, with dirt left in the eyes. A few points are chipped. Two or three tips have snapped off, leaving a pale break. The lowest leaves are crushed where they meet the ground, with a few pieces beside them. The abacus has a broad fascia and a recessed bed. At the default size it measures 0.95 m through the outer rim. A corner break exposes the section. The middle of the low edge and both wings supply contact samples. On a slope, the capital settles far enough to keep these seats below grade. The upper face has a dowel seat, clamp beds, lifting bosses and narrow runnels.
 
 ```js
 import { buildStructure, describePlacement } from 'konstruktjs'
@@ -87,10 +87,10 @@ Counts use the [studio](https://maxliebscher.github.io/KonstruktJS/?kind=fallenC
 
 | Example | Full triangles | Medium | Low | Static draws | Moving draws |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Fallen capital | 178,708 | 71,428 | 25,132 | 1 | — |
-| Capital with open sockets | 178,720 | 71,444 | 25,160 | 1 | — |
-| Capital with platform | 180,304 | 71,780 | 25,496 | 3 / 2 / 2 | — |
-| Capital with lean-to | 180,464 | 72,132 | 25,848 | 3 / 2 / 2 | — |
+| Fallen capital | 132,772 | 52,286 | 19,052 | 1 | — |
+| Capital with open sockets | 132,784 | 52,302 | 19,080 | 1 | — |
+| Capital with platform | 134,368 | 52,638 | 19,416 | 3 / 2 / 2 | — |
+| Capital with lean-to | 134,528 | 52,990 | 19,768 | 3 / 2 / 2 | — |
 | Standing drum | 11,638 | 4,312 | 1,628 | 1 | — |
 | Drum with platform | 13,314 | 4,708 | 2,030 | 3 / 2 / 2 | — |
 | Fallen drum | 18,532 | 6,790 | 2,410 | 1 | — |

@@ -413,7 +413,7 @@ Each link opens an editable example. Use the leaf button to hide the garden, **E
 | Pool with slatted cover | 251 | 7,556 | 3,728 | 4 |
 | Brushwood hedge | 1,769 | 114,348 | 37,686 | 2 |
 
-The [fallen capital and machines](docs/ancient-remains.md#geometry) have three detail levels. The studio’s six-metre Corinthian capital uses one stone batch and 178,708, 71,428 or 25,132 triangles. [Open the capital](https://maxliebscher.github.io/KonstruktJS/?kind=fallenCapital) to inspect the two leaf courses or fit a timber platform to the abacus.
+The [fallen capital and machines](docs/ancient-remains.md#geometry) have three detail levels. The studio’s six-metre Corinthian capital uses one stone batch and 132,772, 52,286 or 19,052 triangles. [Open the capital](https://maxliebscher.github.io/KonstruktJS/?kind=fallenCapital) to inspect the two leaf courses or fit a timber platform to the abacus.
 
 Counts cover the selected structure. The studio reports the separate cost of the scene and shadow passes. In a game, use `prepareStructure` to share a model across a row of plots with the same terrain profile. Each material batch needs one draw per pass, even with multiple instances. [Placement, picking and collision boxes](docs/placement.md)
 

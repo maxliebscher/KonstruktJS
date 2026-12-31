@@ -103,11 +103,19 @@ test('the tilted capital keeps two carved leaf courses, turned tips and a six me
     for (const row of [0,1]) {
       const leaves = parts.filter(p=>p.role==='acanthus' && p.row===row)
       assert.equal(leaves.length,8)
-      for (const leaf of leaves) assert.ok(leaf.triangleCount>360 && leaf.lobes === 7)
+      for (const leaf of leaves) assert.ok(leaf.triangleCount>240 && leaf.lobes === 11)
     }
     const hits = fragment.blocks[0].contacts
     assert.ok(hits.some(p=>p.id==='abacus-0'))
     assert.ok(hits.some(p=>p.id==='broken-neck-0'))
+    m.dispose()
+  }
+})
+
+test('no crest of a leaf rises above the surveyed height at the steepest tilt', () => {
+  for (const seed of [5,27,42,71]) {
+    const m = buildStructure('fallenCapital',axis(7),{tilt:74,seed,detail:'low'})
+    for (const p of m.plan.parts) assert.ok(p.bounds.max.y<7.001,p.id+' with seed '+seed)
     m.dispose()
   }
 })
@@ -150,7 +158,7 @@ test('each leaf is one closed carving, pierced by ten eyes and clear of itself a
       // A closed surface with n triangles has 3n/2 edges. Each bore
       // through both faces lowers the Euler characteristic by two.
       const bores=1-(corners.size-tris.length/2)/2
-      assert.ok(part.crushed?bores>=4&&bores<=10:bores===10,part.id+' has '+bores+' eyes')
+      assert.ok(part.crushed?bores>=3&&bores<=10:bores===10,part.id+' has '+bores+' eyes')
       for(let i=0;i<tris.length;i++)for(let j=i+1;j<tris.length;j++) {
         const a=tris[i], b=tris[j]
         if(b.box.min.x>a.box.max.x)break
