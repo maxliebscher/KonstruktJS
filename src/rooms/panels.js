@@ -1,13 +1,32 @@
 // Six furnished interiors, modelled as small orthographic reliefs. Each
 // slice gets its own mip chain. Paint in metres scaled to a 256-unit wall.
-import { DataArrayTexture, LinearFilter, LinearMipmapLinearFilter, SRGBColorSpace } from 'three'
-import { draw } from '../facade/drapery.js'
+// No import of Three or the DOM, a plain module worker can run this file.
+import { draw } from '../facade/draw.js'
 import { roomKinds } from './pane.js'
 import { Relief, grain, mix, noise, size, smooth } from './relief.js'
 
 export { size }
 export const layers = { walls: 0, furniture: 12, floor: 16, ceiling: 18, curtain: 21, sill: 26, count: 29 }
 export const lamp = [108, 119]
+// Height of the flame on the wall, strength and colour (0 ember, 1 lamp glass)
+// for each kind of light. An electric lamp keeps its own seeded colour.
+export const flames = {
+  candle: { y: 100, power: .56, hue: .3 },
+  candlestick: { y: 126, power: .8, hue: .38 },
+  oil: { y: 111, power: .9, hue: .62 },
+  electric: { y: lamp[1], power: 1, hue: 1 }
+}
+
+/** `lamp` wins over `year`. Without either the rooms have electric lamps. */
+export function lampStyle({ lamp, year } = {}) {
+  if (lamp !== undefined) {
+    if (!Object.hasOwn(flames, lamp)) throw new RangeError('Choose ' + Object.keys(flames).join(', ') + ' for lamp.')
+    return lamp
+  }
+  if (year === undefined) return 'electric'
+  if (!Number.isInteger(year) || year < -4000 || year > 3000) throw new RangeError('year must be a whole number from -4000 to 3000.')
+  return year < 1550 ? 'candle' : year < 1790 ? 'candlestick' : year < 1890 ? 'oil' : 'electric'
+}
 // Crop the empty space around the table to give the lamp more texels.
 export const furnitureBox = [32, 0, 180, 158]
 
@@ -38,7 +57,69 @@ function jar(p, x, y, z, r, colour, shape = 0) {
   })
 }
 
-function lampStand(p, kind) {
+// A flame is taller than wide, blue at the wick and widest below the middle.
+function flame(p, x, y, z, h) {
+  p.rod(x, y - 1.2, x, y + .8, .3, z, 0x2a211a)
+  p.area(x - h, y, 2 * h, h, (k, u, v) => {
+    const t = (v - y) / h, w = h * .27 * Math.sin(Math.PI * t ** .62) ** .8
+    const q = (u - x) / w
+    if (Math.abs(q) < 1) p.put(k, z + 4, t < .15 ? 0xf0a869 : 0xfff0c4, 1.9 - .5 * q * q)
+  })
+}
+
+function candle(p, x, y, z, h, r) {
+  p.block(x - r, y, 2 * r, h, z + r, 0xeadfbe, .6, '', .1)
+  p.oval(x, y + h - .2, r, .55, z + r + .2, .2, 0xf6e6bd, 0, 1.15)
+  // Wax that ran down one side and set.
+  p.rod(x - r * .7, y + h - .6, x - r * .8, y + h * .56, .5, z + r, 0xeadfbe, .1)
+  flame(p, x, y + h + 1, z + r, 7.4)
+}
+
+function flameStand(p, light) {
+  const x = lamp[0], table = 76
+  if (light === 'candle') {
+    p.oval(x, table + 1, 11.5, 2.3, 18, 1.1, 0x77736a, .4)
+    p.oval(x, table + 1.7, 9, 1.4, 19, .5, 0x4d4a44, .3)
+    for (let i = 0; i < 9; i++) {
+      const a = i * .7 - .4, b = a + .7
+      p.rod(x + 14 + 3.4 * Math.cos(a), table + 3.4 + 2.9 * Math.sin(a), x + 14 + 3.4 * Math.cos(b), table + 3.4 + 2.9 * Math.sin(b), .75, 18, 0x77736a, .4)
+    }
+    p.turn(x, table + 1, 16, [[0, 3.4], [1, 3.8], [4, 2.6], [5, 3.1]], 0x77736a, .5)
+    candle(p, x, table + 5, 17, 14, 1.75)
+  } else if (light === 'candlestick') {
+    p.oval(x, table + .7, 9.6, 1.8, 18, 1.2, 0x7d6138, .5)
+    p.turn(x, table, 15, [[0, 8.7], [1.4, 9.3], [2.8, 7.6], [4, 3.4], [6, 2.2], [8, 3.9], [10, 2.1], [18, 1.5], [20, 2.8], [22, 1.5], [29, 1.7], [31, 3.2], [33, 2.4]], brass, .86)
+    for (const s of [-1, 1]) {
+      let u = x, v = table + 27
+      for (let i = 1; i <= 9; i++) {
+        const a = i / 9 * Math.PI * .86, U = x + s * 15.6 * (1 - Math.cos(a)) / 1.9, V = table + 27 - 4.4 * Math.sin(a) + 6 * (i / 9) ** 3
+        p.rod(u, v, U, V, .95, 16, brass, .86)
+        u = U; v = V
+      }
+      p.turn(u, v - .5, 15, [[0, 1.4], [1, 3.4], [2, 3.5], [2.6, 2.1], [5, 2.2]], brass, .86)
+      candle(p, u, v + 4, 16, 9.5, 1.4)
+    }
+    p.turn(x, table + 32, 15, [[0, 1.6], [1, 3.5], [2, 3.6], [2.6, 2.1], [5, 2.2]], brass, .86)
+    candle(p, x, table + 37, 16, 9.5, 1.4)
+  } else {
+    p.oval(x, table + .8, 9.4, 1.7, 18, 1.2, 0x554331, .38)
+    p.turn(x, table, 15, [[0, 8.6], [1.4, 9], [3, 6.8], [5, 3], [9, 2.1], [12, 3.4], [14, 2.6]], brass, .86)
+    p.turn(x, table + 13, 15, [[0, 3], [2, 7.2], [5, 9], [8, 8.4], [11, 4.2], [12, 3.7]], 0x6d7f74, .8)
+    p.turn(x, table + 24.5, 15, [[0, 4], [1, 4.5], [3, 4.3], [4, 3.4]], brass, .86)
+    p.rod(x + 4, table + 26.5, x + 8, table + 26.5, .55, 17, brass, .8)
+    p.oval(x + 8.6, table + 26.5, 1.5, 1.5, 18, .5, brass, .8)
+    // The glass keeps a bright edge and a veil of light around the flame.
+    const y = table + 28.5
+    p.area(x - 6, y, 12, 27, (k, u, v) => {
+      const t = (v - y) / 27, r = 3 + 2.4 * Math.exp(-sq((t - .24) * 5.4)) - .5 * t, q = Math.abs(u - x) / r
+      if (q < 1) p.put(k, 18 + r * Math.sqrt(1 - q * q), q > .8 ? 0xe5dccb : 0xf2d3a0, q > .8 ? .82 : .62 + .9 * Math.exp(-sq((t - .24) * 4)), .5)
+    })
+    flame(p, x, y + 1.6, 22, 9)
+  }
+}
+
+function lampStand(p, kind, light) {
+  if (light !== 'electric') return flameStand(p, light)
   const [x, y] = lamp, pendant = kind >= 4
   if (pendant) {
     p.rod(x, y + 9, x, 161, .68, 13, 0x3a3731)
@@ -86,7 +167,7 @@ function runner(p, colour) {
   })
 }
 
-function furniture(p, kind) {
+function furniture(p, kind, light) {
   const modern = kind === 5, shop = kind === 4, old = kind < 2
   const timber = modern ? 0xb19978 : shop ? 0x866644 : 0x775038
   const left = shop ? 40 : 47, right = shop ? 204 : 186
@@ -123,7 +204,7 @@ function furniture(p, kind) {
     p.block(180, 61, 13, 26, 20, 0x454947, 1.4, '', .33)
     p.block(173, 85, 29, 6, 23, 0x77756d, 1.2, '', .5)
   }
-  lampStand(p, kind)
+  lampStand(p, kind, light)
 }
 
 function books(p, x, y, width, seed) {
@@ -403,8 +484,9 @@ function curtain(p, i) {
   }
 }
 
-function paintPanels() {
-  const bytes = size * size * 4, data = new Uint8Array(bytes * layers.count)
+/** The paintings of every room, one plain array of bytes. The same options give the same bytes in a worker and on the page. */
+export function paintPanels(options) {
+  const light = lampStyle(options), bytes = size * size * 4, data = new Uint8Array(bytes * layers.count)
   const p = new Relief()
   for (let i = 0; i < layers.count; i++) {
     const table = i >= layers.furniture && i < layers.floor, cutout = table || i >= layers.curtain
@@ -412,31 +494,11 @@ function paintPanels() {
     if (i < layers.furniture) wall(p, i % roomKinds.length, i >= roomKinds.length)
     // The early houses share a trestle table and the two later ones share
     // turned legs. The workshop and modern room each have their own plate.
-    else if (table) furniture(p, [0, 2, 4, 5][i - layers.furniture])
+    else if (table) furniture(p, [0, 2, 4, 5][i - layers.furniture], light)
     else if (i < layers.curtain) horizontal(p, i - layers.floor)
     else if (i < layers.sill) curtain(p, i - layers.curtain)
     else sill(p, i - layers.sill)
-    p.finish(data.subarray(i * bytes, (i + 1) * bytes), [...lamp, table ? 48 : 122], table ? .55 : cutout ? .16 : .35)
+    p.finish(data.subarray(i * bytes, (i + 1) * bytes), [lamp[0], table ? flames[light].y : lamp[1], table ? 48 : 122], table ? .55 : cutout ? .16 : .35)
   }
-  const map = new DataArrayTexture(data, size, size, layers.count)
-  map.name = 'KonstruktJS room panels'
-  map.colorSpace = SRGBColorSpace
-  map.magFilter = LinearFilter
-  map.minFilter = LinearMipmapLinearFilter
-  map.generateMipmaps = map.needsUpdate = true
-  return map
-}
-
-// One set for the whole town, even when different streets have different
-// lighting controls. The material borrows it until the last dispose().
-let panels = null, users = 0
-export function roomPanels(material) {
-  panels ??= paintPanels()
-  users++
-  function release() {
-    material.removeEventListener('dispose', release)
-    if (--users === 0) { panels.dispose(); panels = null }
-  }
-  material.addEventListener('dispose', release)
-  return panels
+  return data
 }

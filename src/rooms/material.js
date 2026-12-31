@@ -2,10 +2,11 @@
 import { MeshBasicNodeMaterial, TSL } from 'three/webgpu'
 import { counts, measures } from '../limits.js'
 import { instanceStep, roomKind, roomKinds } from './pane.js'
-import { furnitureBox, lamp, layers, roomPanels, size } from './panels.js'
+import { flames, furnitureBox, lamp, lampStyle, layers, size } from './panels.js'
+import { roomPanels } from './texture.js'
 import { paneFrame, roomRay } from './ray.js'
 
-const { Fn, If, attribute, cameraWorldMatrix, dFdx, dFdy, drawIndex, equirectUV, float, hash, instanceIndex, int,
+const { Fn, If, attribute, cameraWorldMatrix, cubeTexture, dFdx, dFdy, drawIndex, equirectUV, float, hash, instanceIndex, int,
   ivec2, materialEnvIntensity, materialEnvRotation, max, min, mix, pmremTexture, positionView, positionViewDirection,
   select, smoothstep, step, texture, textureLoad, uint, uniform, uv, varying, vec2, vec3, vec4 } = TSL
 
@@ -21,14 +22,14 @@ function instanceId(builder) {
 
 // Receivers and windows share the seed, lamp order and both lighting uniforms.
 // A receiver can use a different geometry, including the street below a house.
-function windowLight(builder, address, label, { seed, kind, daylight, litShare }) {
+function windowLight(builder, address, label, { seed, kind, daylight, litShare, light }) {
   const id = address.toUint().add(instanceId(builder).mul(uint(instanceStep))).bitAnd(uint(0xffffff)).add(uint(seed))
   const random = i => hash(id.add(uint(i * 92821))).min(.99999)
   const era = select(label.equal(0), float(kind), label.sub(1))
   const rank = random(9).mul(.98)
   const lit = smoothstep(rank, rank.add(.02), litShare).mul(daylight.oneMinus())
   const power = random(8).mul(.67).add(.64), offset = random(6), hue = offset.mul(.54).add(step(3, era).mul(.41))
-  const warm = mix(vec3(1, .32, .077), vec3(1, .72, .414), hue).mul(lit.mul(power))
+  const warm = mix(vec3(1, .32, .077), vec3(1, .72, .414), hue.mul(flames[light].hue)).mul(lit.mul(power).mul(flames[light].power))
   return { random, era, warm, power, offset }
 }
 
@@ -37,7 +38,7 @@ function spill(options) {
     if (!builder.hasGeometryAttribute('roomSpill')) return vec3(0)
     const a = attribute('roomSpill', 'vec3')
     const { warm } = windowLight(builder, a.x, a.y, options)
-    return varying(warm.mul(a.z))
+    return varying(warm.mul(a.z).mul(options.exposure))
   })()
 }
 
@@ -117,21 +118,26 @@ function streetReflection(direction, daylight, roughness, grazing) {
 }
 
 // No scene capture. Cube and equirectangular maps use a single explicit-LOD
-// lookup. A prefiltered scene uses Three's own cube-UV convention.
-function reflection(builder, direction, roughness, day, grazing) {
-  const env = builder.environmentNode
+// lookup. A prefiltered scene uses Three's own cube-UV convention. The host's
+// own surroundings stay in its units, only the parts painted here follow the
+// exposure of the material.
+function reflection(builder, direction, roughness, day, grazing, { environment, exposure }) {
+  if (typeof environment === 'function') return vec3(environment(direction, roughness)).div(exposure)
+  const own = environment !== undefined
+  const env = own ? environment?.isTexture ? environment.isCubeTexture ? cubeTexture(environment) : texture(environment) : environment
+    : builder.environmentNode
   if (!env) return streetReflection(direction, day, roughness, grazing)
   const map = env.value
   let sample
   if (map?.isPMREMTexture || map?.mapping === 306) {
     sample = pmremTexture(map, direction, roughness)
   } else if (env.isTextureNode) {
-    const at = env.isCubeTextureNode ? direction : equirectUV(materialEnvRotation.mul(direction).xyz)
+    const at = env.isCubeTextureNode ? direction : equirectUV(own ? direction : materialEnvRotation.mul(direction).xyz)
     sample = env.sample(at).level(roughness.mul(7))
   } else {
     sample = env.context({ getUV: () => direction, getTextureLevel: () => roughness })
   }
-  return sample.rgb.mul(materialEnvIntensity)
+  return (own ? sample.rgb : sample.rgb.mul(materialEnvIntensity)).div(exposure)
 }
 
 // The same bars survive both resolutions. Integrate their width over the
@@ -144,7 +150,8 @@ function divisions(r, du, dv) {
   return { q, edge, cover: max(coverage.x, coverage.y).mul(r.divided).toVar() }
 }
 
-function glazing(builder, colour, frame, uv, pixel, r, bars, { daylight, contrast }) {
+function glazing(builder, colour, frame, uv, pixel, r, bars, options) {
+  const { daylight, contrast } = options
   const { right, up, normal, width, height } = frame
   const { old, crown, lead, divided } = r
   const p = uv.sub(.5).mul(vec2(width, height))
@@ -170,7 +177,7 @@ function glazing(builder, colour, frame, uv, pixel, r, bars, { daylight, contras
   const fresnel = grazing.pow(5).mul(.957).add(.043)
   const dust = smoothstep(0, .021, edge).oneMinus().mul(.27).mul(old.mul(.58).add(.42))
   const roughness = dust.mul(.44).add(old.mul(.05)).add(.036).add(detail.oneMinus().mul(.2))
-  const sky = reflection(builder, direction, roughness, daylight, grazing)
+  const sky = reflection(builder, direction, roughness, daylight, grazing, options)
   const outside = daylight.mul(.95).add(.05)
   const through = colour.mul(vec3(.89, .954, .91)).mul(tilt.x.mul(old).mul(.093).add(1))
   const glare = mix(fresnel, 1, contrast.mul(uv.y.mul(.245).add(.18)))
@@ -196,7 +203,7 @@ function distant(uv, r, bars, daylight) {
 
 // Expensive layers behind the curtains. The exit and both lookups stay
 // inside the light branch even on the WebGL 2 backend.
-function chamber(r, pane, ray, { width, height, depth, sill }, daylight, read, flip) {
+function chamber(r, pane, ray, { width, height, depth, sill }, daylight, read, flip, light) {
   const { a, b, kind, warm, paintings } = r
   const back = step(depth, ray.z), side = step(ray.side, ray.horizontal).mul(back.oneMinus())
   const flat = back.add(side).oneMinus()
@@ -213,7 +220,7 @@ function chamber(r, pane, ray, { width, height, depth, sill }, daylight, read, f
   const contact = smoothstep(.405, .5, max(seam.x, seam.y)).mul(-.57).add(1)
 
   const furnitureZ = depth.mul(b.y.mul(.21).add(.33)), table = ray.at(furnitureZ)
-  const source = vec3(flip(float(lamp[0] / size)).sub(.5).mul(width), height.mul(lamp[1] / size), furnitureZ)
+  const source = vec3(flip(float(lamp[0] / size)).sub(.5).mul(width), height.mul(flames[light].y / size), furnitureZ)
   const outside = hit.xy.sub(vec2(0, sill.add(pane.y.mul(.4)))).abs().sub(pane.mul(.5)).max(0)
   const bounce = float(.86).div(ray.z.mul(ray.z).mul(.54).add(outside.dot(outside).mul(1.45)).add(1)).add(.041)
   // A shaded lamp produces a broad band on the wall and a smaller bright
@@ -222,14 +229,15 @@ function chamber(r, pane, ray, { width, height, depth, sill }, daylight, read, f
   const pool = float(2.26).div(delta.dot(delta.mul(vec3(1.5, 2.7, .89))).add(.74)).add(.049)
   const floor = vec2(flip(u).sub(.44).mul(3.4), ray.z.sub(furnitureZ).mul(1.95))
   const shadow = smoothstep(.28, 1.5, floor.dot(floor).add(ray.y.mul(8))).mul(.51).add(.49)
-  const light = warm.mul(pool).add(daylight.mul(bounce)).add(.004)
-  const room = paint.mul(tint).mul(contact.mul(shadow)).mul(light)
+  const lighting = warm.mul(pool).add(daylight.mul(bounce)).add(.004)
+  const room = paint.mul(tint).mul(contact.mul(shadow)).mul(lighting)
   const [left, bottom, w, h] = furnitureBox
   const tableUV = vec2(flip(table.x.div(width).add(.5)), table.y.div(height))
     .mul(size).sub(vec2(left, bottom)).div(vec2(w, h))
   const view = room.toVar()
   // The pendant cord continues from the top texel to the ceiling.
-  const inReach = tableUV.x.sub(.5).abs().lessThan(.5).and(tableUV.y.lessThan(1).or(kind.greaterThanEqual(4)))
+  const below = tableUV.y.lessThan(1)
+  const inReach = tableUV.x.sub(.5).abs().lessThan(.5).and(light === 'electric' ? below.or(kind.greaterThanEqual(4)) : below)
   If(ray.z.greaterThanEqual(furnitureZ).and(inReach), () => {
     const tableIndex = kind.mul(.5).floor().add(step(5, kind))
     const furniture = read(tableIndex.add(layers.furniture), tableUV, height.mul(h / size))
@@ -269,7 +277,7 @@ function interior(frame, uv, pixel, r, options, map, distance) {
   const dark = vec3(.0017, .0018, .002)
   const view = dark.toVar()
   If(visible.greaterThanEqual(.032), () => {
-    const room = chamber(r, pane, ray, { width, height, depth, sill }, daylight, read, flip)
+    const room = chamber(r, pane, ray, { width, height, depth, sill }, daylight, read, flip, options.light)
     view.assign(mix(dark, room, smoothstep(.032, .051, visible)))
   })
 
@@ -323,35 +331,43 @@ function roomColour(options, panels) {
       const near = glazing(builder, room, frame, r.coords.xy, pixel, r, bars, options)
       colour.assign(mix(near, colour, smoothstep(start, options.fadeDistance, distance)))
     })
-    return vec4(colour, 1)
+    return vec4(colour.mul(options.exposure), 1)
   })()
 }
 
 /** Opaque window for WebGPURenderer. A plain plane uses full-range UVs. */
 export function createRoomMaterial({ kind = 'renaissance', seed = 1, depth = 3.8, fadeDistance = 48,
-  daylight = 1, litShare = .3, dayExposure = 3.5, glass, bars } = {}) {
-  const index = roomKind(kind)
+  daylight = 1, litShare = .3, dayExposure = 3.5, exposure = 1, glass, bars, lamp, year, environment, panels } = {}) {
+  const index = roomKind(kind), light = lampStyle({ lamp, year })
   counts({ seed }, -2147483648, 4294967295)
   measures({ depth }, 1, 24)
   measures({ fadeDistance }, 1, 100000)
   if (glass !== undefined && !['crown', 'cylinder', 'clear'].includes(glass)) throw new RangeError('Choose crown, cylinder or clear glass.')
   if (bars !== undefined && !['lead', 'timber', 'none'].includes(bars)) throw new RangeError('Choose lead, timber or none for bars.')
+  if (environment != null && typeof environment !== 'function' && !environment.isTexture && !environment.isNode)
+    throw new TypeError('environment must be a texture, a node, a function of direction and roughness, or null for the painted street.')
+  measures({ exposure }, 1e-4, 1e4)
   const material = new MeshBasicNodeMaterial({ name: 'Window rooms' })
   material.isRoomMaterial = true
-  const day = uniform(1), share = uniform(0), contrast = uniform(0)
+  const day = uniform(1), share = uniform(0), contrast = uniform(0), gain = uniform(1)
   let stops = dayExposure
-  material.setLighting = ({ daylight = day.value, litShare = share.value, dayExposure = stops }) => {
+  material.setLighting = ({ daylight = day.value, litShare = share.value, dayExposure = stops, exposure = gain.value }) => {
     measures({ daylight, litShare }, 0, 1)
+    measures({ exposure }, 1e-4, 1e4)
     measures({ dayExposure }, 0, 10)
     day.value = daylight
     share.value = litShare
     stops = dayExposure
+    gain.value = exposure
     contrast.value = (1 - 2 ** -stops) * daylight * daylight
     return material
   }
-  material.setLighting({ daylight, litShare })
-  const options = { kind: index, seed: seed >>> 0, depth, fadeDistance, glass, bars, daylight: day, litShare: share, contrast }
-  material.fragmentNode = roomColour(options, roomPanels(material))
+  material.setLighting({ daylight, litShare, exposure })
+  const options = { kind: index, seed: seed >>> 0, depth, fadeDistance, glass, bars, daylight: day, litShare: share, contrast,
+    exposure: gain, light, environment }
+  const set = roomPanels(material, light, panels)
+  material.ready = set.ready
+  material.fragmentNode = roomColour(options, set.map)
   material.spillNode = spill(options)
   return material
 }

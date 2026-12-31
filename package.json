@@ -75,6 +75,14 @@
     "./webgpu": {
       "types": "./src/terrain/webgpu.d.ts",
       "import": "./src/terrain/webgpu.js"
+    },
+    "./rooms": {
+      "types": "./src/rooms/index.d.ts",
+      "import": "./src/rooms/index.js"
+    },
+    "./rooms/worker": {
+      "types": "./src/rooms/worker.d.ts",
+      "import": "./src/rooms/worker.js"
     }
   },
   "files": [

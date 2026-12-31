@@ -2,19 +2,22 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import {
-  BackSide, BatchedMesh, Box3, BoxGeometry, Color, CubeTexture, CubeUVReflectionMapping, DataTexture, DirectionalLight,
+  BackSide, BatchedMesh, Box3, BoxGeometry, Color, CubeTexture, DataTexture, DirectionalLight,
   Group, HemisphereLight, InstancedMesh, MathUtils, Matrix4, Mesh, MeshBasicMaterial, PerspectiveCamera, PlaneGeometry,
   PointLight, Raycaster, Scene, Vector2, Vector3
 } from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { TSL, WebGPURenderer } from 'three/webgpu'
 import { createRoomMaterial } from 'konstruktjs/webgpu'
+import { Worker as Thread } from 'node:worker_threads'
 import { casement, FacadeMesh, Frame, windowLights } from 'konstruktjs/facade'
 import { logHouse } from 'konstruktjs/loghouse'
 import { planeMap, polygonTower, ridgedHouse, Stonework } from 'konstruktjs/castle'
 import { paneFrame, roomRay } from '../src/rooms/ray.js'
 import { reflectedSky } from '../src/rooms/material.js'
-import { layers, roomPanels, size } from '../src/rooms/panels.js'
+import { flames, layers, size } from '../src/rooms/panels.js'
+import { roomPanels } from '../src/rooms/texture.js'
+import { loadRoomPanels, paintRoomPanels } from 'konstruktjs/rooms'
 import { Relief } from '../src/rooms/relief.js'
 import { instanceStep, roomKinds } from '../src/rooms/pane.js'
 import { roomsStreet, views } from '../demo/rooms-street.js'
@@ -553,7 +556,7 @@ test('steep sky reflections gain luminance and lose saturation on the upper and 
 test('reflection consumes the scene cube, latitude-longitude or prefiltered texture on both backends', () => {
   const rooms = createRoomMaterial({ bars: 'timber', glass: 'cylinder' }), mesh = new Mesh(new PlaneGeometry(), rooms)
   const pmrem = new DataTexture(new Uint8Array(336 * 128 * 4), 336, 128)
-  pmrem.mapping = CubeUVReflectionMapping
+  pmrem.mapping = 306 // CubeUVReflectionMapping, no longer exported by Three 0.187
   for (const env of [new CubeTexture(), new DataTexture(new Uint8Array(32), 4, 2), pmrem]) {
     for (const gl of [false, true]) {
       const { uniforms, fragmentShader } = code(mesh, gl, env)
@@ -605,7 +608,7 @@ test('the relief casts a soft contact shadow and lights curved porcelain on the 
 })
 
 test('the generated room library has solid walls, transparent furniture and distinct curtain coverage', () => {
-  const owner = new MeshBasicMaterial(), map = roomPanels(owner)
+  const owner = new MeshBasicMaterial(), { map } = roomPanels(owner)
   const data = map.image.data, area = size * size
   assert.ok(map.image.depth === layers.count && map.generateMipmaps && data.byteLength <= 7.25 * 1024 ** 2)
   const coverage = i => {
@@ -633,9 +636,89 @@ test('the generated room library has solid walls, transparent furniture and dist
   owner.dispose()
 })
 
+const atlasOf = b => b.uniforms.fragment.find(u => u.node.value?.isDataArrayTexture).node.value
+
+test('a year or a lamp changes only the two tables and their light, and never the rest of the house', () => {
+  const area = 4 * size * size, slice = (b, i) => Buffer.from(b.buffer, b.byteOffset + i * area, area)
+  const plain = paintRoomPanels()
+  assert.ok(Buffer.compare(plain, paintRoomPanels({ year: 1950 })) === 0)
+  for (const [year, lamp] of [[1300, 'candle'], [1605, 'candlestick'], [1840, 'oil']]) {
+    const painted = paintRoomPanels({ lamp })
+    assert.ok(Buffer.compare(painted, paintRoomPanels({ year })) === 0)
+    assert.ok(Buffer.compare(painted, paintRoomPanels({ year: 1950, lamp })) === 0)
+    for (let i = 0; i < layers.count; i++) {
+      const table = i >= layers.furniture && i < layers.floor
+      assert.ok(slice(painted, i).equals(slice(plain, i)) !== table, lamp + ' layer ' + i)
+      if (!table) continue
+      // The brightest texels are the flames. They sit where the light of the shader comes from.
+      let y = 0, n = 0, lit = 0
+      for (let k = 0; k < size * size; k++) {
+        const o = i * area + 4 * k
+        if (painted[o + 3] > 250 && painted[o + 1] > 250 && painted[o] > 250) { y += Math.floor(k / size) * 158 / size; n++; lit = Math.max(lit, painted[o + 2]) }
+      }
+      assert.ok(n > 8 && Math.abs(y / n - flames[lamp].y) < 9, lamp + ' flame at ' + y / n)
+    }
+  }
+})
+
+test('finished panels come from a worker, arrive late and are shared by their source', async () => {
+  const worker = new Thread(`const { parentPort } = require('node:worker_threads'); globalThis.self = { postMessage: (m, t) => parentPort.postMessage(m, t) }
+    import(${JSON.stringify(new URL('../src/rooms/worker.js', import.meta.url).href)}).then(() => parentPort.on('message', data => self.onmessage({ data })))`, { eval: true })
+  let ended = false
+  const like = { postMessage: m => worker.postMessage(m), terminate() { ended = true; return worker.terminate() } }
+  worker.on('message', data => like.onmessage({ data })); worker.on('error', e => like.onerror(e))
+  const panels = loadRoomPanels({ year: 1605, createWorker: () => like })
+  const a = createRoomMaterial({ year: 1605, panels }), b = createRoomMaterial({ year: 1605, panels, seed: 4 })
+  const g = new PlaneGeometry(), map = atlasOf(code(new Mesh(g, a), false)), version = map.version
+  assert.ok(map === atlasOf(code(new Mesh(g, b), false)) && map.image.data.every(x => x === 0))
+  await a.ready; await b.ready
+  const local = paintRoomPanels({ lamp: 'candlestick' })
+  assert.ok(ended && map.version > version && Buffer.compare(map.image.data, local) === 0)
+  // No worker, or one that fails, gives the same bytes from the page.
+  const warn = console.warn; let warnings = 0; console.warn = () => warnings++
+  const broken = { postMessage() { queueMicrotask(() => this.onerror({ message: 'blocked' })) }, terminate() {} }
+  for (const createWorker of [undefined, () => broken, () => { throw new Error('no workers') }])
+    assert.ok(Buffer.compare(await loadRoomPanels({ year: 1605, createWorker }), local) === 0)
+  console.warn = warn
+  assert.ok(warnings === 2)
+  const c = createRoomMaterial({ panels: local })
+  assert.ok(atlasOf(code(new Mesh(g, c), false)).image.data === local)
+  const late = createRoomMaterial({ panels: Promise.resolve(new Uint8Array(4)) })
+  await assert.rejects(late.ready, TypeError)
+  assert.throws(() => createRoomMaterial({ panels: new Uint8Array(4) }), TypeError)
+  let released = 0; map.addEventListener('dispose', () => released++)
+  a.dispose(); assert.ok(released === 0); b.dispose(); assert.ok(released === 1)
+  c.dispose(); late.dispose(); g.dispose()
+})
+
+test('glass can have surroundings of its own, and exposure leaves them alone', () => {
+  const panels = paintRoomPanels()
+  const g = new PlaneGeometry(), scene = new CubeTexture(), own = new CubeTexture(), flat = new DataTexture(new Uint8Array(32), 4, 2)
+  const used = (b, t) => b.uniforms.fragment.some(u => u.node.value === t)
+  for (const gl of [false, true]) {
+    for (const environment of [own, flat, TSL.cubeTexture(own), (direction, roughness) => TSL.cubeTexture(own, direction).level(roughness).rgb]) {
+      const rooms = createRoomMaterial({ environment, panels }), b = code(new Mesh(g, rooms), gl, scene)
+      assert.ok(used(b, environment === flat ? flat : own) && !used(b, scene))
+      rooms.dispose()
+    }
+    const rooms = createRoomMaterial({ environment: null, panels }), b = code(new Mesh(g, rooms), gl, scene)
+    assert.ok(!used(b, scene) && b.fragmentShader.includes('reflect('))
+    rooms.dispose()
+  }
+  const rooms = createRoomMaterial({ exposure: .3, panels }), b = code(new Mesh(g, rooms), false), version = rooms.version
+  const gain = b.uniforms.fragment.find(u => u.node.value === .3).node
+  rooms.setLighting({ exposure: .115 })
+  assert.ok(gain.value === .115 && rooms.version === version)
+  assert.throws(() => rooms.setLighting({ exposure: -1, daylight: 0 }), RangeError)
+  assert.ok(gain.value === .115)
+  for (const environment of ['sky', 4, {}]) assert.throws(() => createRoomMaterial({ environment }), TypeError)
+  rooms.dispose(); g.dispose()
+})
+
 test('reject impossible window options before allocating images or building a batch', () => {
   for (const bad of [{ kind: 'unknown' }, { bars: 'plastic' }, { glass: 'ice' }, { depth: 0 }, { fadeDistance: Infinity },
-    { daylight: NaN }, { litShare: 1.1 }, { dayExposure: -1 }, { dayExposure: NaN }, { seed: .5 }])
+    { daylight: NaN }, { litShare: 1.1 }, { dayExposure: -1 }, { dayExposure: NaN }, { seed: .5 },
+    { exposure: 0 }, { lamp: 'neon' }, { year: 1605.5 }])
     assert.throws(() => createRoomMaterial(bad), RangeError)
   assert.throws(() => new Stonework({ rooms: plain }), TypeError)
   assert.throws(() => new FacadeMesh({ rooms: plain }), TypeError)

@@ -1,4 +1,5 @@
-import type { MeshBasicNodeMaterial, Node } from 'three/webgpu'
+import type { MeshBasicNodeMaterial, Node, Texture } from 'three/webgpu'
+import type { RoomPeriod } from '../rooms/index.js'
 export { createWetness } from '../index.js'
 
 export type RoomKind = 'medieval' | 'renaissance' | 'baroque' | '19th-century' | 'workshop' | 'modern'
@@ -9,8 +10,10 @@ export interface RoomLighting {
   litShare?: number
   /** Exposure difference in stops between outdoors and the room in full sun. 0–10, default 3.5. */
   dayExposure?: number
+  /** Factor on everything painted here, for scenes that are not exposed near 1. A host environment keeps its own units. Default 1. */
+  exposure?: number
 }
-export interface RoomOptions extends RoomLighting {
+export interface RoomOptions extends RoomLighting, RoomPeriod {
   kind?: RoomKind
   seed?: number
   /** Mean depth in metres. Default 3.8. */
@@ -19,11 +22,17 @@ export interface RoomOptions extends RoomLighting {
   fadeDistance?: number
   glass?: 'crown' | 'cylinder' | 'clear'
   bars?: 'lead' | 'timber' | 'none'
+  /** Reflected by the glass alone, instead of the scene's environment. Null gives the painted street. */
+  environment?: Texture | Node | ((direction: Node<'vec3'>, roughness: Node<'float'>) => Node<'vec3'>) | null
+  /** Finished panels from konstruktjs/rooms, or a promise of them. They fix the lamp in the picture, so paint them with the same `lamp` or `year`. */
+  panels?: Uint8Array | Promise<Uint8Array>
 }
 export interface RoomMaterial extends MeshBasicNodeMaterial {
   readonly isRoomMaterial: true
   /** Optional emissive node for surfaces carrying [roomId, kind index + 1 or 0, strength] in roomSpill. */
   readonly spillNode: Node<'vec3'>
+  /** Settles when promised panels are in place. Until then the rooms are dark. */
+  readonly ready: Promise<void>
   /** Uniform-only update. Omitted values stay as they were. */
   setLighting(values: RoomLighting): this
 }

@@ -39,13 +39,40 @@ Use **WebGPURenderer** on native WebGPU or its WebGL 2 backend. The same TSL gra
 | `daylight` | 1 | From 1 in daylight to 0 at night |
 | `dayExposure` | 3.5 | Difference in stops between outdoors and the room in full daylight, 0–10 |
 | `litShare` | .3 | Fraction of rooms with a lamp, 0–1 |
+| `lamp` | `'electric'` | `'candle'` in a dish, three-armed `'candlestick'`, `'oil'` lamp with a glass chimney, or `'electric'`: a shaded lamp, a pendant in the workshop and a drum in the modern room |
+| `year` | | Picks the lamp for the date of the house: a candle before 1550, a candlestick before 1790, an oil lamp before 1890. `lamp` wins. |
+| `exposure` | 1 | Factor on the painted room, lamps, bars and spill for scenes that are not exposed near 1. An environment you supply keeps its own units. |
+| `environment` | From the scene | Reflected by the glass alone: a cube, equirectangular or prefiltered texture, a node, or a function `(direction, roughness) => node`. `null` gives the painted street. |
+| `panels` | Painted at once | Finished paintings, see [below](#paint-the-rooms-in-a-worker) |
 | `fadeDistance` | 48 | End of the fade in metres from the eye. The transition starts at 68% of this distance. |
 
-`setLighting({ daylight, litShare, dayExposure })` changes only uniforms. Omitted values stay as they were. Each opening keeps its place in the lighting order, its lamp colour and its brightness. Each lamp dims across two percentage points as the share passes it. The fraction is a target, so a small set can differ from it. Lamp output also scales with `1 - daylight`. The host controls exterior lighting separately.
+`setLighting({ daylight, litShare, dayExposure, exposure })` changes only uniforms. Omitted values stay as they were. Each opening keeps its place in the lighting order, its lamp colour and its brightness. Each lamp dims across two percentage points as the share passes it. The fraction is a target, so a small set can differ from it. Lamp output also scales with `1 - daylight`. The host controls exterior lighting separately.
 
 Set the exterior exposure first. In full daylight, each extra stop of `dayExposure` halves the daylight reaching the deep interior. Distance and the upper part of the glass favour reflections. You can still see into the shadows just above a nearby sill. The curtains and objects against the glass receive direct window light. This adjustment fades with the square of `daylight` and has no effect at night. Use 0 for an evenly exposed study or try `rooms.html?dayExposure=4` in the demo.
 
 Early windows have wavy discs of glass and lead diamonds. Later houses and shops use cylinder glass and timber, modern windows a clear sheet. Each light has its own tilt. Edge dust dulls the reflection, which grows stronger at a grazing angle. Supply a cube, equirectangular or prefiltered map in `scene.environment` to reflect your surroundings. Without one, the material draws an approximate street silhouette and a pale sky that brightens as the reflected ray points higher. This cannot show actual neighbouring buildings or moving objects. Scene-wide reflection passes belong to the host.
+
+`scene.environment` lights every standard material in the scene. If the other surfaces have baked light, give the surroundings to the glass with `environment` instead. The function form suits a box projection, where the reflection of a courtyard depends on the place of the window as well as on the direction. A cube target must not be sampled by a material that is drawn into it. WebGPU then rejects the whole pass.
+
+The years are a rough guide to what people could buy, not a statement about a particular house. Tables and flames are painted, so all rooms with the same options share a set. Two kinds of lamp in one scene keep two sets in memory. Candles give 56% of the light of an electric lamp and a deeper colour.
+
+## Paint the rooms in a worker
+
+Painting takes one to one and a half seconds on a desktop processor and would hold the page for that long. `konstruktjs/rooms` has the painter without Three.
+
+```js
+import { loadRoomPanels } from 'konstruktjs/rooms'
+import { createRoomMaterial } from 'konstruktjs/webgpu'
+
+const panels = loadRoomPanels({
+  year: 1605,
+  createWorker: () => new Worker(new URL('konstruktjs/rooms/worker', import.meta.url), { type: 'module' })
+})
+const rooms = createRoomMaterial({ year: 1605, panels })
+await rooms.ready // optional, the rooms are dark until then
+```
+
+Give both calls the same `year` or `lamp`, because the panels contain the lamp and the material its light. The bytes are identical to those painted on the page. If the worker cannot start, `loadRoomPanels` paints on the page and says so in the console. Not every bundler resolves a package name inside `new URL()`. With esbuild, bundle `konstruktjs/rooms/worker` as an entry of its own and pass its address. A host with a worker of its own can call `paintRoomPanels({ year })` there and transfer the buffer. A rejected promise in `panels` also rejects `rooms.ready`.
 
 ## Houses and castles
 

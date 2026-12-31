@@ -4,6 +4,7 @@ import {createRainBarrelRig} from 'konstruktjs'
 import {planFenceSection,buildWireRun,planWireRun,type WireAnchor} from 'konstruktjs'
 import {createAssemblyRig,type AssemblyStep} from 'konstruktjs'
 import { createWetness as wetGPU, createRoomMaterial, type RoomMaterial } from 'konstruktjs/webgpu'
+import { loadRoomPanels, paintRoomPanels, type RoomLamp } from 'konstruktjs/rooms'
 import {createTerrainMesh,createWalkSurface,createWetness,type Terrain} from 'konstruktjs'
 import {createCoverRig,createGateRig,prepareStructure,describePlacement,spanBetween,approachTo,axisLimits,buildStructure,createFinishes,kinds,type Kind} from 'konstruktjs'
 import { createSnapIndex, roadOnBridge, type RoadProfile, type SnapHit } from 'konstruktjs'
@@ -479,6 +480,13 @@ createRoomMaterial({ kind: 'any' })
 // @ts-expect-error A fraction is numeric.
 rooms.setLighting({ litShare: '30%' })
 rooms.dispose()
+const lampKind: RoomLamp = 'oil'
+const painted = loadRoomPanels({ year: 1605, createWorker: () => new Worker('/rooms-worker.js', { type: 'module' }) })
+const early = createRoomMaterial({ year: 1605, panels: painted, exposure: .3, environment: null })
+early.ready.then(() => early.setLighting({ exposure: .1 }))
+createRoomMaterial({ lamp: lampKind, panels: paintRoomPanels({ lamp: lampKind }), environment: d => d.abs() })
+// @ts-expect-error unknown lamp
+createRoomMaterial({ lamp: 'neon' })
 import { createPumpingWheel, launder, waterFall } from 'konstruktjs/waterwheel'
 const hutRidge: number = logHouse(facadeMesh, { roof: 'hipped', bell: true, openings: { front: [{ s: 1, y: 1, w: .6, h: .5 }] } }).ridge
 createPumpingWheel({ radius: 2, ground: () => -2.4 }).set(hutRidge).group.clear()

@@ -1,7 +1,7 @@
 // Orthographic reliefs for the room paintings. Coordinates are in the
 // painter's plane, y up, positive height towards the window. Only the four
 // finished bytes per texel survive. No canvas, lights or geometry at runtime.
-import { draw } from '../facade/drapery.js'
+import { draw } from '../facade/draw.js'
 
 export const size = 256
 const clamp = t => Math.max(0, Math.min(1, t))
