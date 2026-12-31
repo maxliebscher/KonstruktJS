@@ -28,3 +28,9 @@ for (const root of builds) {
     assert.ok(size < 60000 && !worker[1].imports.some(i => result.metafile.outputs[i.path].inputs['node_modules/three/build/three.core.js']))
   })
 }
+
+test('an application can import the room worker without a name', async () => {
+  const result = await build({ stdin: { contents: "import 'konstruktjs/rooms/worker'", resolveDir: '.' }, bundle: true, format: 'esm', write: false, logLevel: 'silent' })
+  assert.equal(result.warnings.length, 0)
+  assert.ok(/onmessage/.test(result.outputFiles[0].text))
+})
