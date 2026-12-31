@@ -105,10 +105,14 @@
   },
   "devDependencies": {
     "@types/three": "0.185.0",
+    "alltagjs": "https://codeload.github.com/maxliebscher/AlltagJS/tar.gz/089695bd38be380a4f86e158a0f699d4e874db1b",
+    "allweatherjs": "https://codeload.github.com/maxliebscher/AllWeatherJS/tar.gz/82f95ce21570ee7bb2e5c1ab3733316d4773ae79",
     "esbuild": "0.25.12",
+    "groundsjs": "https://codeload.github.com/maxliebscher/GroundsJS/tar.gz/d475ec5cfc5eeace678a6c20feaae9991093001f",
     "playwright": "1.60.0",
     "three": "0.185.1",
     "typescript": "5.9.3",
-    "wateryjs": "https://codeload.github.com/maxliebscher/WateryJS/tar.gz/0a1d5e12cc7a63490e03d7fa4d8d19f2d94758ac"
+    "wateryjs": "https://codeload.github.com/maxliebscher/WateryJS/tar.gz/0a1d5e12cc7a63490e03d7fa4d8d19f2d94758ac",
+    "weedsjs": "https://codeload.github.com/maxliebscher/WeedsJS/tar.gz/ffd691e7a6c3a971dd07d5c565cfee4055730a9a"
   }
 }

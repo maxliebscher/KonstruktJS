@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>KonstruktJS · Rooms behind glass</title>
 <link rel="icon" href="./demo/mark.svg">
+<link rel="preload" href="./demo/rooms-props.glb" as="fetch" crossorigin>
 <style>
   *{box-sizing:border-box}
   body{margin:0;background:#20323a;color:#fff7e7;font:14px/1.35 system-ui}
@@ -34,7 +35,7 @@
   @media(max-width:360px){form{grid-template-columns:1fr}#backend{max-width:105px}}
   @media(max-height:500px) and (min-width:540px){header{padding:10px 16px 24px}form{grid-template-columns:1.2fr 1.1fr 1fr;gap:12px;padding:10px;bottom:8px}select{grid-column:auto;font-size:12px}}
 </style>
-<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/webgpu":"./node_modules/three/build/three.webgpu.js","three/addons/":"./node_modules/three/examples/jsm/","konstruktjs":"./src/index.js","konstruktjs/facade":"./src/facade/index.js","konstruktjs/castle":"./src/castle/index.js","konstruktjs/webgpu":"./src/terrain/webgpu.js"}}</script>
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.webgpu.js","three/webgpu":"./node_modules/three/build/three.webgpu.js","three/addons/":"./node_modules/three/examples/jsm/","konstruktjs/facade":"./src/facade/index.js","konstruktjs/roof":"./src/roof/index.js","konstruktjs/webgpu":"./src/terrain/webgpu.js"}}</script>
 </head>
 <body>
 <canvas aria-label="Street of windows. Drag to turn and scroll to zoom."></canvas>

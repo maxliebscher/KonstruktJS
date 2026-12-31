@@ -23,7 +23,7 @@ rooms.setLighting({ dayExposure: 4 })
 
 Use the outside face, with UV from (0, 0) at bottom left to (1, 1) at top right. Rotate and scale the plane or put it in an `InstancedMesh` or `BatchedMesh`. Leave a real frame and a little reveal in front of it. One continuous rectangle spans the whole window, even when glazing bars divide it.
 
-The material is opaque. It writes the depth of the pane. Seen from outside it suggests a furnished room. Walking inside still needs geometry, for example [vaults, panelling and drapery](facade.md#rooms). No lights, reflections of the entire scene, collision surfaces or render loop are added to the host.
+The room is a painted box projection behind a real glass mesh. Each view ray finds a wall, floor or ceiling and passes through up to two flat layers of furnishings. The changing overlap gives a sense of depth from the street, though a sharp angle can expose the flat layers. The material is opaque and writes the depth of the pane. The furniture has no geometry to pick, collide with or cast shadows into the scene. For a room you can enter, build the [interior in 3D](facade.md#rooms).
 
 Use **WebGPURenderer** on native WebGPU or its WebGL 2 backend. The same TSL graph runs on both. The demo labels the fallback and drops exterior shadows there. To force it open [the WebGL 2 study](https://maxliebscher.github.io/KonstruktJS/rooms.html?backend=gl). On a plain `WebGLRenderer`, omit `rooms` and keep the original materials. The main entry and the building modules do not import TSL.
 
@@ -45,7 +45,7 @@ Use **WebGPURenderer** on native WebGPU or its WebGL 2 backend. The same TSL gra
 
 Set the exterior exposure first. In full daylight, each extra stop of `dayExposure` halves the daylight reaching the deep interior. Distance and the upper part of the glass favour reflections. You can still see into the shadows just above a nearby sill. The curtains and objects against the glass receive direct window light. This adjustment fades with the square of `daylight` and has no effect at night. Use 0 for an evenly exposed study or try `rooms.html?dayExposure=4` in the demo.
 
-Early windows have wavy discs of glass and lead diamonds. Later houses and shops use cylinder glass and timber, modern windows a clear sheet. Each light has its own tilt. Edge dust dulls the reflection, which grows stronger at a grazing angle. Supply a cube, equirectangular or prefiltered map in `scene.environment` to reflect your surroundings. Without one, the material draws an approximate street silhouette and sky from the reflection direction. This cannot show actual neighbouring buildings or moving objects. Scene-wide reflection passes belong to the host.
+Early windows have wavy discs of glass and lead diamonds. Later houses and shops use cylinder glass and timber, modern windows a clear sheet. Each light has its own tilt. Edge dust dulls the reflection, which grows stronger at a grazing angle. Supply a cube, equirectangular or prefiltered map in `scene.environment` to reflect your surroundings. Without one, the material draws an approximate street silhouette and a pale sky that brightens as the reflected ray points higher. This cannot show actual neighbouring buildings or moving objects. Scene-wide reflection passes belong to the host.
 
 ## Houses and castles
 
@@ -100,7 +100,7 @@ reveal.material = stone
 
 The same uniforms drive the pane and the receiving vertices. For instances, use matching instance slots on both meshes. On a shared pavement choose one nearby opening at each vertex and taper the weight to zero outside its reach. Light interpolates over the existing triangles, so a single long quad cannot show several separate pools. The host chooses the surfaces and weights. There is no shadow or visibility test for the spill.
 
-The [street example](../demo/rooms-street.js) assigns the 48 upright windows to their sashes and stonework, and the 12 ground-floor windows to the paving. Set `?spill=0` to omit the attributes and the effect.
+The [street example](../demo/rooms-street.js) assigns the 48 upright windows to their sashes and stonework, and the 12 ground-floor windows to the paving. Set `?spill=0` to omit the attributes and the effect. The separate street lantern comes on at dusk. The demo places a single short-range point light inside it, independent of the share of lit rooms.
 
 ## What a pixel costs
 
@@ -121,7 +121,9 @@ The deep room fades out when its light contribution becomes negligible, for inst
 
 The room adds no geometry, extra render pass or per-window draw. A merged or instanced pane batch takes one draw per pass. Three can split `BatchedMesh` submissions depending on the backend and multi-draw support. Full-screen glass still has a substantial fragment cost. The distant pattern and the fallback reflection use more arithmetic than flat colours. These are operation and storage counts. Actual frame rates depend on the scene and device.
 
-At very oblique angles the thin cutouts reveal their flatness. A curved front uses a local tangent for each triangle. Depth, picking and shadows still belong to the building shell.
+A curved front uses a local tangent for each triangle. For a continuous view across a window, keep its glass coplanar.
+
+The demo batches 48 facade windows, two rooflights and six door transoms into one glass draw. Each transom shows just the top of an entrance hall. Before culling, the street geometry accounts for 35 draws and 106,902 triangles, including all instances. Refreshing the cached sun shadow adds up to 18 draws and 35,175 triangles on WebGPU. These counts exclude the sky and output pass. Exterior material maps add about 3.52 MiB including mipmaps, separate from the room array, shadow map and render targets.
 
 ## Checks and reference
 

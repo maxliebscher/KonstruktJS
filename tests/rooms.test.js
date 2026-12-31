@@ -1,19 +1,25 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
 import {
-  BackSide, BatchedMesh, BoxGeometry, CubeTexture, CubeUVReflectionMapping, DataTexture, Group, InstancedMesh,
-  Matrix4, Mesh, MeshBasicMaterial, PerspectiveCamera, PlaneGeometry, Raycaster, Scene, Vector2, Vector3
+  BackSide, BatchedMesh, Box3, BoxGeometry, Color, CubeTexture, CubeUVReflectionMapping, DataTexture, DirectionalLight,
+  Group, HemisphereLight, InstancedMesh, MathUtils, Matrix4, Mesh, MeshBasicMaterial, PerspectiveCamera, PlaneGeometry,
+  PointLight, Raycaster, Scene, Vector2, Vector3
 } from 'three'
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { TSL, WebGPURenderer } from 'three/webgpu'
 import { createRoomMaterial } from 'konstruktjs/webgpu'
 import { casement, FacadeMesh, Frame, windowLights } from 'konstruktjs/facade'
 import { logHouse } from 'konstruktjs/loghouse'
 import { planeMap, polygonTower, ridgedHouse, Stonework } from 'konstruktjs/castle'
 import { paneFrame, roomRay } from '../src/rooms/ray.js'
+import { reflectedSky } from '../src/rooms/material.js'
 import { layers, roomPanels, size } from '../src/rooms/panels.js'
 import { Relief } from '../src/rooms/relief.js'
 import { instanceStep, roomKinds } from '../src/rooms/pane.js'
 import { roomsStreet, views } from '../demo/rooms-street.js'
+import { makeCoat } from '../demo/rooms-plaster.js'
+import { roofFrame } from '../demo/rooms-roof.js'
 
 // Evaluate the actual TSL ray expressions with numbers and Three vectors.
 // The reference is independent: cast from the camera through a real pane
@@ -248,16 +254,63 @@ test('repeating or baking a facade preserves coordinates and gives every copy it
   rooms.dispose()
 })
 
-test('the street study frames the same sill while passing, a leaded light and a tilted rooflight', () => {
-  const { group, rooms, dispose } = roomsStreet()
+async function streetAsset() {
+  const data = await readFile(new URL('../demo/rooms-props.glb', import.meta.url))
+  return new GLTFLoader().parseAsync(data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength), '')
+}
+
+const luminance = c => .2126 * c.r + .7152 * c.g + .0722 * c.b
+
+test('the street asset matches the pinned generators and contains complete courses and sky samples', async () => {
+  const { asset, scene } = await streetAsset()
+  const { devDependencies } = JSON.parse(await readFile(new URL('../package.json', import.meta.url)))
+  for (const name of ['alltagjs', 'allweatherjs', 'groundsjs', 'weedsjs']) {
+    assert.ok(asset.extras[name] === devDependencies[name] && /[0-9a-f]{40}$/.test(devDependencies[name]))
+  }
+  const { courses, sky } = scene.userData
+  assert.ok(courses.length === 24 && sky.length === 3)
+  for (const row of courses) {
+    assert.ok(row.length % 2 === 0 && row.at(-2) === 1024)
+    for (let k = 0; k < row.length; k += 2) {
+      const length = row[k] - (row[k - 2] ?? 0)
+      assert.ok(length > 0 && length < 32 && row[k + 1] > 0 && row[k + 1] <= 0xffffff)
+    }
+  }
+  for (const row of sky) {
+    const [night, dusk, day] = row.map(hex => luminance(new Color(hex)))
+    assert.ok(row.length === 3 && night < dusk && dusk < day)
+  }
+  scene.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose() } })
+})
+
+test('the street study frames the same sill while passing, a leaded light and a tilted rooflight', async () => {
+  const fields = makeCoat()
+  const { group, rooms, dispose, placeProps, ready } = roomsStreet({ coat: Promise.resolve(fields) })
   try {
+    await ready
+    const sources = new Set()
+    group.getObjectByName('lime').material.colorNode.traverse(n => {
+      if (n.value?.isTexture) sources.add(n.value.image.data)
+    })
+    assert.ok(fields.every(data => sources.has(data)))
+    placeProps((await streetAsset()).scene)
     group.updateMatrixWorld(true)
     const panes = []
     group.traverse(o => { if (o.material === rooms) panes.push(o) })
     assert.ok(panes.length === 1)
-    const a = panes[0].geometry.attributes.roomPane, ids = new Set(), kinds = new Set()
-    for (let i = 0; i < a.count; i++) { ids.add(a.getZ(i)); kinds.add(a.getW(i)) }
-    assert.ok(ids.size === 50 && kinds.size === 6)
+    const a = panes[0].geometry.attributes.roomPane, ids = new Set(), kinds = new Set(), open = new Set(), fans = new Set()
+    for (let i = 0; i < a.count; i++) {
+      const label = a.getW(i)
+      if (label < 0) open.add(a.getZ(i))
+      if (a.getZ(i) >= 69) {
+        fans.add(a.getZ(i))
+        assert.ok(a.getY(i) > .67 && a.getY(i) <= 1)
+        continue
+      }
+      ids.add(a.getZ(i)); kinds.add(label < 0 ? -label - 1 : label)
+    }
+    assert.ok(ids.size === 50 && kinds.size === 6 && fans.size === 6)
+    assert.ok(open.size === 1 && open.has(30))
     const ray = new Raycaster()
     for (const [view, { eye, target, fov, lift }] of Object.entries(views)) {
       const camera = new PerspectiveCamera(fov, 16 / 9, .05, 165)
@@ -292,6 +345,60 @@ test('the street study frames the same sill while passing, a leaded light and a 
   } finally { dispose() }
 })
 
+test('the complete street fits the frame budget even when refreshing the sun shadow', async () => {
+  const { group, lamp, dispose } = roomsStreet({ props: (await streetAsset()).scene })
+  try {
+    group.updateMatrixWorld(true)
+    let draws = 0, triangles = 0, casters = 0, shadow = 0
+    const horn = new Box3(), p = new Vector3()
+    group.traverse(o => {
+      if (!o.isMesh) return
+      const g = o.geometry, { position, lampGlass } = g.attributes
+      for (const attr of Object.values(g.attributes)) assert.ok(attr.array.every(Number.isFinite), o.name)
+      assert.ok(!Array.isArray(o.material))
+      const faces = (g.index ?? position).count / 3 * (o.isInstancedMesh ? o.count : 1)
+      draws++; triangles += faces
+      if (o.castShadow) { casters++; shadow += faces }
+      if (lampGlass) {
+        assert.ok(lampGlass.array.includes(0) && o.material.emissiveNode)
+        for (let i = 0; i < position.count; i++) if (lampGlass.getX(i))
+          horn.expandByPoint(p.fromBufferAttribute(position, i).applyMatrix4(o.matrixWorld))
+      }
+      if (o.material.isMeshStandardNodeMaterial) for (const gl of [false, true]) {
+        const b = code(o, gl)
+        assert.ok(!/\b(NaN|Infinity|undefined)\b/.test(b.vertexShader + b.fragmentShader), o.name)
+      }
+    })
+    assert.ok(horn.containsPoint(lamp.centre))
+    assert.ok(group.getObjectByName('handcart')?.isMesh && group.getObjectByName('planter flowers')?.count === 3)
+    assert.ok(group.getObjectByName('ridge')?.isInstancedMesh)
+    // Reserve room for the sky and output pass in addition to the complete,
+    // unculled street and the single cached directional shadow map.
+    assert.ok(draws + casters + 2 <= 60, draws + ' street draws + ' + casters + ' shadow draws')
+    assert.ok(triangles + shadow + 16 <= 150000, triangles + ' street triangles + ' + shadow + ' shadow triangles')
+
+    // Project the whole staggered slate cover back into the plane of the
+    // workshop. No corner of a trimmed tile may overhang either opening.
+    const inv = roofFrame(4.2, 9.87, .395).invert(), matrix = new Matrix4()
+    let slates = 0
+    group.traverse(o => {
+      if (!o.isInstancedMesh || !o.name.startsWith('square')) return
+      const { position } = o.geometry.attributes
+      slates += o.count
+      for (let i = 0; i < o.count; i++) {
+        o.getMatrixAt(i, matrix)
+        assert.ok(matrix.determinant() > 0)
+        matrix.premultiply(inv)
+        for (let j = 0; j < position.count; j++) {
+          p.fromBufferAttribute(position, j).applyMatrix4(matrix)
+          if (p.y > 1.5 && p.y < 2.74) assert.ok(Math.min(Math.abs(p.x - 2.6), Math.abs(p.x - 5.8)) >= .96)
+        }
+      }
+    })
+    assert.ok(slates > 2000)
+  } finally { dispose() }
+})
+
 test('spill follows the matching panes on both backends and adds no meshes, lamps or triangles', () => {
   const street = roomsStreet(), plain = roomsStreet({ spill: false })
   try {
@@ -304,18 +411,20 @@ test('spill follows the matching panes on both backends and adds no meshes, lamp
         const { position, roomPane, roomSpill } = o.geometry.attributes
         assert.ok(position.array.every(Number.isFinite))
         meshes++
-        triangles += (o.geometry.index ?? position).count / 3
+        triangles += (o.geometry.index ?? position).count / 3 * (o.isInstancedMesh ? o.count : 1)
         if (o.material === rooms) {
           pane = o
-          for (let i = 0; i < roomPane.count; i++) kinds.set(roomPane.getZ(i), roomPane.getW(i))
+          for (let i = 0; i < roomPane.count; i++) {
+            const label = roomPane.getW(i)
+            kinds.set(roomPane.getZ(i), label < 0 ? -label - 1 : label)
+          }
         }
         if (roomSpill) receivers.push(o)
       })
-      assert.ok(meshes === 14 && triangles <= 41720)
-      return { receivers, kinds, pane, triangles }
+      return { receivers, kinds, pane, triangles, meshes }
     }
-    const { receivers, kinds, pane, triangles } = inspect(street), off = inspect(plain)
-    assert.ok(off.triangles === triangles && off.receivers.length === 0 && receivers.length === 3)
+    const { receivers, kinds, pane, triangles, meshes } = inspect(street), off = inspect(plain)
+    assert.ok(off.triangles === triangles && off.meshes === meshes && off.receivers.length === 0 && receivers.length === 3)
     const counts = []
     for (const mesh of receivers) {
       assert.ok(mesh.material.emissiveNode === street.rooms.spillNode)
@@ -357,6 +466,8 @@ function code(mesh, forceWebGL, environment = null, multiDraw = false) {
   builder.camera = new PerspectiveCamera()
   builder.scene = new Scene()
   builder.context.material = mesh.material
+  if (mesh.material.isMeshStandardNodeMaterial)
+    builder.lightsNode = TSL.lights([new HemisphereLight(), new DirectionalLight(), new PointLight()])
   if (environment) {
     builder.scene.environment = environment
     builder.environmentNode = environment.isCubeTexture ? TSL.cubeTexture(environment) : TSL.texture(environment)
@@ -419,6 +530,24 @@ test('day exposure changes with daylight and validates the whole update before t
   close(gain.value, 0)
   assert.ok(rooms.version === version)
   mesh.geometry.dispose(); rooms.dispose()
+})
+
+test('steep sky reflections gain luminance and lose saturation on the upper and arched windows', () => {
+  const ops = {
+    max: Math.max, mix: (a, b, t) => a.lerp(b, t), vec3: (r, g, b) => new Color(r, g, b),
+    smoothstep: (a, b, x) => MathUtils.smoothstep(x, a, b)
+  }
+  const saturation = c => (c.b - c.r) / c.b
+  const sky = reflectedSky(ops, .52, .15)
+  for (const [height, angle] of [[.85, .45], [.52, .8]]) {
+    const steep = reflectedSky(ops, height, angle)
+    assert.ok(luminance(steep) > luminance(sky) && saturation(steep) < saturation(sky))
+  }
+  for (const [x, y] of [[0, 9.02], [-2.65, 9.02], [-5.75, 6.42], [-8.4, 6.42]]) {
+    const ray = new Vector3(x, y, -.18).sub(new Vector3(...views.street.eye)).normalize()
+    const c = reflectedSky(ops, ray.y, 1 - Math.abs(ray.z))
+    assert.ok(c.r < c.g && c.g < c.b && saturation(c) < .45 && luminance(c) > .64)
+  }
 })
 
 test('reflection consumes the scene cube, latitude-longitude or prefiltered texture on both backends', () => {

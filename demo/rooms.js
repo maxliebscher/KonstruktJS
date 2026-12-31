@@ -1,5 +1,6 @@
-import { ACESFilmicToneMapping, Color, DirectionalLight, HemisphereLight, PerspectiveCamera, Scene, TSL, WebGPURenderer } from 'three/webgpu'
+import { ACESFilmicToneMapping, Color, DirectionalLight, HemisphereLight, PerspectiveCamera, PointLight, Scene, TSL, WebGPURenderer } from 'three/webgpu'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { roomsStreet, views } from './rooms-street.js'
 
 const query = new URLSearchParams(location.search), canvas = document.querySelector('canvas')
@@ -19,10 +20,31 @@ function failure(error) {
   console.error(error)
 }
 
+// Work the lime coat alongside the room paintings. When workers are
+// blocked the finishes generate the same two fields on the main thread.
+function prepareCoat() {
+  let worker
+  try { worker = new Worker(new URL('./rooms-plaster.js', import.meta.url), { type: 'module' }) }
+  catch { return }
+  return new Promise(resolve => {
+    worker.onmessage = event => resolve(event.data)
+    worker.onerror = event => { event.preventDefault(); worker.terminate(); resolve() }
+  })
+}
+
 async function start() {
   const renderer = new WebGPURenderer({ canvas, antialias: true, forceWebGL: query.get('backend') === 'gl' })
   renderer.onError = failure
-  await renderer.init()
+  // Start loading the two static props and requesting the adapter while
+  // the CPU works through the shared room paintings and construction.
+  const ready = Promise.all([
+    new GLTFLoader().loadAsync(new URL('./rooms-props.glb', import.meta.url).href),
+    renderer.init()
+  ])
+  const street = roomsStreet({ spill: query.get('spill') !== '0', coat: prepareCoat() })
+  const [{ scene: props }] = await ready
+  await street.ready
+  street.placeProps(props)
   const native = !!renderer.backend.isWebGPUBackend
   document.querySelector('#backend').textContent = native ? 'WebGPU' : 'WebGL 2 fallback · shadows off'
   renderer.toneMapping = ACESFilmicToneMapping
@@ -33,7 +55,6 @@ async function start() {
   controls.minAzimuthAngle = -1.1; controls.maxAzimuthAngle = 1.1
   controls.minPolarAngle = .32; controls.maxPolarAngle = Math.PI / 2 + .22
   controls.enablePan = false
-  const street = roomsStreet({ spill: query.get('spill') !== '0' })
   if (query.has('dayExposure')) street.rooms.setLighting({ dayExposure: Number(query.get('dayExposure')) })
   const sun = new DirectionalLight(), fill = new HemisphereLight()
   sun.position.set(-21, 17, 14)
@@ -43,17 +64,20 @@ async function start() {
   sun.shadow.mapSize.set(2048, 2048)
   sun.shadow.normalBias = .018
   sun.shadow.autoUpdate = false; sun.shadow.needsUpdate = true
-  scene.add(street.group, sun, fill)
-  // A three-colour backdrop. Keep the low peach light near the roofline,
+  const lantern = new PointLight(0xffbb77, 0, 5.6)
+  lantern.position.copy(street.lamp.centre)
+  scene.add(street.group, sun, fill, lantern)
+  // Three AllWeatherJS samples. Keep the low peach light near the roofline,
   // leaving the slates and chimneys in silhouette against the cooler sky.
   const { mix, positionWorldDirection, smoothstep, uniform } = TSL
   const horizon = uniform(new Color()), middle = uniform(new Color()), upper = uniform(new Color())
   const y = positionWorldDirection.y
   scene.backgroundNode = mix(mix(horizon, middle, smoothstep(-.025, .535, y)), upper, smoothstep(.28, .89, y))
+  const { sky } = props.userData
   const palette = [
-    [horizon.value, 0x566785, 0xf6bd8b, 0xe9eff0],
-    [middle.value, 0x2d4164, 0xaa8591, 0xa2c5dd],
-    [upper.value, 0x101f38, 0x374978, 0x597fa8],
+    [horizon.value, ...sky[0]],
+    [middle.value, ...sky[1]],
+    [upper.value, ...sky[2]],
     [sun.color, 0x7d92bf, 0xffc28e, 0xffecd3],
     [fill.color, 0x95ace5, 0xa3bcdf, 0xe4efff],
     [fill.groundColor, 0x726562, 0xc3a598, 0xe1d0b9]
@@ -76,6 +100,9 @@ async function start() {
   function light() {
     const daylight = (1 - evening.valueAsNumber / 100) ** curve, litShare = lit.valueAsNumber / 100
     street.rooms.setLighting({ daylight, litShare })
+    const lampLevel = Math.min(1, Math.max(0, (.31 - daylight) / .23))
+    street.lamp.level.value = lampLevel
+    lantern.intensity = 6.4 * lampLevel
     form.querySelector('output').value = lit.value + '%'
     evening.setAttribute('aria-valuetext', Math.round(daylight * 100) + '% daylight')
     const dawn = Math.min(1, daylight / .16), noon = Math.max(0, (daylight - .16) / .84)

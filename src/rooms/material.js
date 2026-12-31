@@ -1,5 +1,5 @@
 // Only the optional konstruktjs/webgpu entry imports this file.
-import { CubeUVReflectionMapping, MeshBasicNodeMaterial, TSL } from 'three/webgpu'
+import { MeshBasicNodeMaterial, TSL } from 'three/webgpu'
 import { counts, measures } from '../limits.js'
 import { instanceStep, roomKind, roomKinds } from './pane.js'
 import { furnitureBox, lamp, layers, roomPanels, size } from './panels.js'
@@ -72,14 +72,22 @@ function choices(builder, tag, options) {
     sun: light.w, warm: light.xyz, kind: b.z, glazed: b.w }
 }
 
+// The pale sky above the street is separate from the reflected skyline.
+// Steep views lift towards white even when looking along a row of houses.
+export function reflectedSky({ max, mix, smoothstep, vec3 }, elevation, grazing) {
+  const blue = mix(vec3(.94, 1.09, 1.27), vec3(.49, .69, .88), smoothstep(.06, .54, elevation))
+  const lift = max(smoothstep(.46, .92, elevation), smoothstep(.27, .8, grazing))
+  return mix(blue, vec3(1.02, 1.12, 1.19), lift)
+}
+
 // An inexpensive reflection for scenes without an environment. The angular
 // skyline breaks across the tilted lights and falls away below the horizon.
-function streetReflection(direction, daylight, roughness) {
+function streetReflection(direction, daylight, roughness, grazing) {
   // Fold each quadrant onto a run of slates, chimneys and recessed windows.
   // Keep the horizon in the world frame as the eye moves past the pane.
   const scale = max(direction.x.abs(), direction.z.abs()).max(.35)
   const y = direction.y.div(scale).toVar()
-  const sky = mix(vec3(.94, 1.09, 1.27), vec3(.128, .325, .657), smoothstep(.06, .52, y))
+  const sky = reflectedSky(TSL, direction.y, grazing)
   const lane = vec3(.079, .076, .073)
   const reflected = mix(lane, sky, step(0, y)).toVar()
   // Only a narrow band around the horizon needs architecture.
@@ -110,12 +118,12 @@ function streetReflection(direction, daylight, roughness) {
 
 // No scene capture. Cube and equirectangular maps use a single explicit-LOD
 // lookup. A prefiltered scene uses Three's own cube-UV convention.
-function reflection(builder, direction, roughness, day) {
+function reflection(builder, direction, roughness, day, grazing) {
   const env = builder.environmentNode
-  if (!env) return streetReflection(direction, day, roughness)
+  if (!env) return streetReflection(direction, day, roughness, grazing)
   const map = env.value
   let sample
-  if (map?.isPMREMTexture || map?.mapping === CubeUVReflectionMapping) {
+  if (map?.isPMREMTexture || map?.mapping === 306) {
     sample = pmremTexture(map, direction, roughness)
   } else if (env.isTextureNode) {
     const at = env.isCubeTextureNode ? direction : equirectUV(materialEnvRotation.mul(direction).xyz)
@@ -158,10 +166,11 @@ function glazing(builder, colour, frame, uv, pixel, r, bars, { daylight, contras
   const slope = tilt.mul(.029).add(wave.mul(.0053).mul(detail)).mul(old.mul(.94).add(.06))
   const n = normal.add(right.mul(slope.x)).add(up.mul(slope.y)).normalize()
   const direction = positionViewDirection.negate().reflect(n).transformDirection(cameraWorldMatrix).toVar()
-  const fresnel = positionViewDirection.dot(n).abs().clamp().oneMinus().pow(5).mul(.957).add(.043)
+  const grazing = positionViewDirection.dot(n).abs().clamp().oneMinus()
+  const fresnel = grazing.pow(5).mul(.957).add(.043)
   const dust = smoothstep(0, .021, edge).oneMinus().mul(.27).mul(old.mul(.58).add(.42))
   const roughness = dust.mul(.44).add(old.mul(.05)).add(.036).add(detail.oneMinus().mul(.2))
-  const sky = reflection(builder, direction, roughness, daylight)
+  const sky = reflection(builder, direction, roughness, daylight, grazing)
   const outside = daylight.mul(.95).add(.05)
   const through = colour.mul(vec3(.89, .954, .91)).mul(tilt.x.mul(old).mul(.093).add(1))
   const glare = mix(fresnel, 1, contrast.mul(uv.y.mul(.245).add(.18)))
