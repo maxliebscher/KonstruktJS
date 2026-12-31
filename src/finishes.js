@@ -1,6 +1,8 @@
 import { DataTexture, RepeatWrapping, LinearFilter, LinearMipmapLinearFilter, Color } from 'three'
 
 const tau = Math.PI * 2
+// Untinted colours, shared by all sets so that a second set does not tint a tinted colour.
+const originals = new WeakMap()
 const smooth = t => t*t*(3-2*t)
 const lerp = (a,b,t) => a+(b-a)*t
 function periodicNoise(seed) {
@@ -63,7 +65,7 @@ export function createFinishes({size=512,seed=7}={}) {
   if (![128,256,512,1024].includes(size)) throw new RangeError('Choose 128, 256, 512 or 1024 texels.')
   if (!Number.isInteger(seed)) throw new TypeError('Expected an integer grain seed.')
   const noise = periodicNoise(seed)
-  const textures = new Map(), originals = new WeakMap()
+  const textures = new Map()
   return {
     apply(group, {wood=0xffffff,stone=0xffffff,relief=1}={}) {
       if (!Number.isFinite(relief) || relief < 0) throw new RangeError('Relief must be finite and non-negative.')

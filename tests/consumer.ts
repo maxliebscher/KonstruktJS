@@ -438,6 +438,7 @@ import { logHouse } from 'konstruktjs/loghouse'
 import { createPumpingWheel, launder, waterFall } from 'konstruktjs/waterwheel'
 const hutRidge: number = logHouse(facadeMesh, { roof: 'hipped', bell: true, openings: { front: [{ s: 1, y: 1, w: .6, h: .5 }] } }).ridge
 createPumpingWheel({ radius: 2, ground: () => -2.4 }).set(hutRidge).group.clear()
+const pumping = createPumpingWheel({ radius: 2 }); pumping.beam?.clear(); void pumping.pin; void pumping.pumps?.length; pumping.dispose()
 launder(facadeMesh, [[0, 3, -4], [0, 2.9, 0]], { fill: 0 }); waterFall(facadeMesh, [0, 3, 0], [0, 1], { to: 2 })
 // @ts-expect-error A log house has no flat roof.
 logHouse(facadeMesh, { roof: 'flat' })

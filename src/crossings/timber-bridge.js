@@ -310,7 +310,6 @@ function addCovered(model, site, o, deckY) {
 function addTrusses(model, site, o, deckY) {
   const bays = Math.max(2, Math.round(site.length / o.bay)), stations = stationsBetween(site,o,bays,.056)
   for (const side of signs) {
-    if (!sideEnabled(o.railing, side)) continue
     const offset = side * (o.width / 2 - .075)
     const lowerY = s => deckY(s) + .13, upperY = s => deckY(s) + o.trussHeight
     member(model, 'truss-chord', 'wood', darkOak,

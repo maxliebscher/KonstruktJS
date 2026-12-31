@@ -646,7 +646,8 @@ function addCycleRacks(model, s, f) {
 function entrances(model, s, f) {
   const { width, bayCount, profile, length } = s
   const { stations, world, groundAt, eaveY, postSize, padRaise, rx, rz } = f
-  const sides = profile === 'market' ? [1, -1] : [1]
+  // Boards close the back, and with side walls the ends too.
+  const sides = profile === 'market' && !s.weatherboard ? [1, -1] : [1]
   const result = []
   for (const side of sides) for (let bay = 0; bay < bayCount; bay++) {
     const stationA = stations[bay] + postSize / 2
@@ -677,7 +678,7 @@ function entrances(model, s, f) {
       direction: xyz(direction), width: clearWidth, clearHeight, role: 'shelter-entrance' })
   }
   // Axis-end thresholds support a continuous through-route on fully open forms.
-  if (profile === 'cycle' || profile === 'market') for (const endIndex of [0, 1]) {
+  if ((profile === 'cycle' || profile === 'market') && !(s.weatherboard && s.sideWalls)) for (const endIndex of [0, 1]) {
     const station = endIndex ? length + .22 : -.22
     const across = 0
     const floor = groundAt(station, across) + padRaise
@@ -701,7 +702,7 @@ export function buildShelter(kind, points, options = {}, heightAt = () => 0, sit
   const planShelter = {
     profile, length, width, bay: length / bayCount, bayCount, eaveY, crownY, floorY: datum,
     frontSide: 1, roof: { shape: s.roofShape, finish: s.roof, overhang: s.roofShape === 'hipped' ? .22 : .18 },
-    stoneBases: s.stoneBases, plinthHeight, weatherboard: s.weatherboard, sideWalls: s.sideWalls,
+    stoneBases: s.stoneBases, plinthHeight, weatherboard: s.weatherboard, sideWalls: s.weatherboard && s.sideWalls,
     sections: f.sections, entrances: [], racks: [], accessClearance: [], floorSections: [],
   }
   const model = new Assembly({

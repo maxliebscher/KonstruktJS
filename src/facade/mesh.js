@@ -315,8 +315,9 @@ export class FacadeMesh {
 
   /** Builds a part once and places it many times. Parts repeated inside it become part of its own triangles. */
   repeat(name, build, matrix) {
-    let part = this.shared.get(name)
-    if (!part) { const mesh = new FacadeMesh(); build(mesh); mesh.bake(); this.shared.set(name, part = { mesh, matrices: [] }) }
+    const key = this.tint || this.shift ? name + '|' + [this.tint, this.shift].join('|') : name // painted parts are built apart
+    let part = this.shared.get(key)
+    if (!part) { const mesh = new FacadeMesh(); mesh.tint = this.tint; mesh.shift = this.shift; build(mesh); mesh.bake(); this.shared.set(key, part = { mesh, matrices: [] }) }
     part.matrices.push(matrix.clone())
     return this
   }

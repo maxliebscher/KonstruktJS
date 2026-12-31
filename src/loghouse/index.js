@@ -46,7 +46,7 @@ export function logHouse(m, { position: [x0, y0, z0] = [0, 0, 0], turn = 0, widt
     }
   })
   // roof: sheathing with boards laid down the slope; the weather side stands up over the ridge
-  const k = 1 / Math.hypot(1, slope), drop = eaves * slope, over = roof === 'gabled' ? eaves * .7 : eaves, hx = roof === 'hipped' ? Math.max(.02, D * 2 * hip) : 0, lift = log * .42, E = [[-W - over, D + eaves], [W + over, D + eaves], [W + over, -D - eaves], [-W - over, -D - eaves]]
+  const k = 1 / Math.hypot(1, slope), drop = eaves * slope, over = roof === 'gabled' ? eaves * .7 : eaves, hx = roof === 'hipped' ? Math.min(W, Math.max(.02, D * 2 * hip)) : 0, lift = log * .42, E = [[-W - over, D + eaves], [W + over, D + eaves], [W + over, -D - eaves], [-W - over, -D - eaves]]
   const rx = roof === 'hipped' ? W - hx + .001 : W + over, low = top - drop + lift, high = ridge + lift, A = P(-rx, high, 0), B = P(rx, high, 0), e = E.map(([x, z]) => P(x, low, z))
   const planes = [[e[0], e[1], B, A], [e[2], e[3], A, B]]; if (roof === 'hipped') planes.push([e[1], e[2], B, B], [e[3], e[0], A, A])
   planes.forEach(([a, b, t1, t0], q) => {
@@ -62,7 +62,7 @@ export function logHouse(m, { position: [x0, y0, z0] = [0, 0, 0], turn = 0, widt
   // poles that carry the eaves
   const n = Math.round(width / .62), reach = eaves - .06, poles = (a, b) => pole(m, a, b, log * .24, 'log', { sides: 7, end: 'logEnd' })
   for (const z of [1, -1]) for (let i = 0; i <= n; i++) { const x = -W + .1 + (width - .2) * i / n; poles(P(x, top + .5 * slope * k, z * (D - .5)), P(x, top - reach * slope, z * (D + reach))) }
-  if (roof === 'hipped') { const g = Math.round(depth / .62), t = (top + rise - top) / hx; for (const x of [1, -1]) for (let i = 1; i < g; i++) { const z = -D + depth * i / g, q = eaves * slope / eaves; poles(P(x * (W - .4), top + Math.min(.4 * t, .3) * .6, z), P(x * (W + reach), top - reach * q, z)) } }
+  if (roof === 'hipped') { const g = Math.round(depth / .62), t = (top + rise - top) / hx; for (const x of [1, -1]) for (let i = 1; i < g; i++) { const z = -D + depth * i / g; poles(P(x * (W - .4), top + Math.min(.4 * t, .3) * .6, z), P(x * (W + reach), top - reach * slope, z)) } }
   let bellAt = null
   if (bell) { // a little open gable on the ridge with bell and vane
     const y = high - .1, w = .27, g = y + .62, t = .3; for (const x of [-w, w]) for (const z of [-.14, .14]) stick(m, P(x, y - .25, z), P(x, g + .02, z), .07, .07, 'board', V(s, 0, c))

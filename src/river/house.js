@@ -60,7 +60,7 @@ function wall(m, plane, length, bays, h, closeEnds, openings, rendered) {
         part('lock-plate', box(r - .193, r - .077, .89, 1.088), -.015, -.026, iron, 'y', 'metal')
         const stud = place(plane, r - .135, 1.02, .014)
         bar(m, 'latch-pin', place(plane, r - .135, 1.02, -.015), stud, .035)
-        eye(m, 'door-pull', stud.addScaledVector(up, -.053), plane.e, up, .054, .012)
+        eye(m, 'door-pull', stud.clone().addScaledVector(up, -.053), plane.e, up, .054, .012)
       }
       continue
     }

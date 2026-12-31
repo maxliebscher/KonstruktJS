@@ -890,8 +890,9 @@ export function buildGreenhouse(kind, points, options = {}, heightAt = () => 0, 
       }
     } else {
       addCurvedPanes(model, s, frame, a, b)
-      if (profile === 'arched') {
-        for (const side of [-1, 1]) addPlinthPanes(model, s, frame, a, b, side)
+      for (const side of [-1, 1]) {
+        addPlinthPanes(model, s, frame, a, b, side)
+        if (profile === 'arched') addGlassWall(model, s, frame, a, b, side) // the arch starts at the eave
       }
     }
   }

@@ -126,7 +126,7 @@ export function ballFinial(mesh, frame, s, y, { width = .42, height = 1.1, d = 0
 export function finial(mesh, frame, s, y, { width = .5, height = 2.4, d = 0, zone = 'stone', ball = true } = {}) {
   measures({ width, height, d })
   const w = width / 2 * Math.SQRT2, r = width * .17, h = height - (ball ? 2 * r : 0)
-  mesh.lathe(frame.at(s, y, d).toArray(), [[1, 0], [1, .05], [.88, .08], [.62, .15], [.54, .24], [.62, .27], [.84, .33], [.84, .37], [.6, .42], [.52, .46], [.58, .48], [.58, .5], [.46, .53], [.27, .9], [.46, .94], [.46, .97], [.2, 1], [0, 1]].map(([a, t]) => [a * w, t * h]), zone, { sides: 4, turn: turnOf(frame), crease: 12 })
+  mesh.lathe(frame.at(s, y, d).toArray(), [[1, 0], [1, .05], [.88, .08], [.62, .15], [.54, .24], [.62, .27], [.84, .33], [.84, .37], [.6, .42], [.52, .46], [.58, .48], [.58, .5], [.46, .53], [.27, .9], [.46, .94], [.46, .97], [.2, 1], [0, 1]].map(([a, t]) => [a * w, t * h]), zone, { sides: 4, turn: turnOf(frame, s), crease: 12 })
   if (ball) sphere(mesh, frame.at(s, y + h + r * .92, d), r, zone, 14)
 }
 /** Turned roof spike: shaft, bulbs and a small vane. */

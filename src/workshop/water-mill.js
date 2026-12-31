@@ -547,6 +547,10 @@ export function buildWaterMill(kind, points, options = {}, heightAt = () => 0, s
   const { plan } = model
   plan.surfaces.push({ id: 'mill-floor', role: 'floor', below: floorDepth,
     points: [[wall, wall], [length - wall, wall], [length - wall, width - wall], [wall, width - wall]].map(([x, t]) => xyz(f.at(x, t, f.floorY))) })
+  // The threshold leads from the floor through the wall to the first step.
+  const [left, right] = [door.station - door.width / 2, door.station + door.width / 2]
+  plan.surfaces.push({ id: 'mill-threshold', role: 'floor', below: floorDepth,
+    points: [[left, wall], [right, wall], [right, -.062], [left, -.062]].map(([x, t]) => xyz(f.at(x, t, f.floorY))) })
   plan.connectors.push({ id: 'door', position: door.threshold, direction: door.direction, width: door.width,
     clearHeight: door.height, role: 'mill-entrance' })
   plan.waterMill = { length, width, floorY: f.floorY, underY: f.underY, eaveY: f.eaveY, crownY: f.crownY, waterY: f.waterY,

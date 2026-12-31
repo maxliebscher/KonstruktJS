@@ -38,6 +38,7 @@ function settings(kind, points, options, heightAt) {
   const detail = options.detail ?? 'full'
   if (!['full', 'low'].includes(detail)) throw new RangeError('Choose low or full detail.')
   const steps = range(options.steps, 'steps', 1, 6, 3)
+  if (!Number.isInteger(steps)) throw new RangeError('Choose a whole number of steps.')
   const radius = range(options.radius, 'radius', 1.8, 5, 2.8)
   const baseRise = range(options.baseRise, 'baseRise', .35, 1.2, .58)
   const height = range(options.height, 'height', 2.1, 3.8, 2.55)
@@ -145,7 +146,7 @@ function measure(model, s, frame) {
       const bottomY = topY - courseHeight + .006
       if (topY <= wallBase + .02) continue
       const stagger = row % 2 ? .5 : 0
-      for (let block = 0; block < blocks; block++) {
+      for (let block = 0; block < blocks + stagger; block++) { // a half block closes a staggered row
         const t0 = inset + usable * Math.max(0, (block - stagger) / blocks) + .006
         const t1 = inset + usable * Math.min(1, (block + 1 - stagger) / blocks) - .006
         if (t1 - t0 < .1) continue
@@ -167,7 +168,8 @@ function measure(model, s, frame) {
     const cap = [outer[side].clone().setY(capTopY), outer[next].clone().setY(capTopY),
       inner[next].clone().setY(capTopY), inner[side].clone().setY(capTopY)]
     const capUnder = cap.map(p => p.clone().setY(capBottomY))
-    addSolidBlock(model, 'stone-cap', stoneColor, cap, capUnder, [tangent, outward], { side, measured: true })
+    const bearing = addSolidBlock(model, 'stone-cap', stoneColor, cap, capUnder, [tangent, outward], { side, measured: true })
+    model.plan.surfaces.push({ id: bearing.id, role: 'coping', points: cap.map(xyz), below: .16 })
   }
   // Corner pier stones meet the side courses and bear directly on a local footing.
   for (let i = 0; i < sides; i++) {
@@ -380,7 +382,7 @@ function addFrame(model, s, frame) {
       const post = support[end ? j : i]
       const toward = end ? -1 : 1
       const a = vec(post.x, eaveY - .18, post.z)
-      const b = vec(m.x + tangent.x * toward * .24, eaveY - .02, m.z + tangent.z * toward * .24)
+      const b = vec(post.x + tangent.x * toward * .24, eaveY - .02, post.z + tangent.z * toward * .24)
       beam(model, 'knee-bracket', 'wood', timber,
         a, b, .075, .075, { info: { side: i, support: end ? j : i } })
     }
