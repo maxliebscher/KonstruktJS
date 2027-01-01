@@ -206,7 +206,7 @@ export function strand(model, role, color, path, diameter, options = {}) {
 // A changing line can write the same vertex stream to an owned section
 // of a motion rig. Its index buffer and the original batches stay fixed.
 export function layStrand(batch, path, diameter, options, full) {
-  const { info = {}, sides = full ? 9 : 5, stripe = true, startSocket, endSocket } = options
+  const { info = {}, sides = full ? 9 : 5, stripe = true, startSocket, endSocket, heightScale = 1 } = options
   // A rotating frame can supply its own first radial direction. The
   // following sections transport it instead of re-seeding from world up.
   let u = options.radial?.clone(), last, distance = 0
@@ -218,7 +218,11 @@ export function layStrand(batch, path, diameter, options, full) {
     const joint = i === 0 ? startSocket : i === path.length - 1 ? endSocket : null
     const axis = joint ?? along(path[Math.max(0, i - 1)], path[Math.min(path.length - 1, i + 1)])
     if (i) distance += center.distanceTo(path[i - 1])
-    if (!u || (!options.closed && (joint || (startSocket && endSocket)))) u = Math.abs(axis.y) < .95 ? up.clone() : vec(1, 0, 0)
+    // Transport around a non-planar loop accumulates a small roll. Close
+    // the final socket with the first section's exact radial orientation.
+    if (i === path.length - 1 && options.closed && options.radial && endSocket && startSocket?.equals(endSocket) &&
+        center.distanceToSquared(path[0]) < 1e-14) u.copy(options.radial)
+    if (!u || heightScale !== 1 || (!options.closed && (joint || (startSocket && endSocket)))) u = Math.abs(axis.y) < .95 ? up.clone() : vec(1, 0, 0)
     u.projectOnPlane(axis).normalize()
     if (u.lengthSq() < .9) throw new RangeError('A cable reverses too sharply at a joint.')
     const v = axis.clone().cross(u)
@@ -226,9 +230,11 @@ export function layStrand(batch, path, diameter, options, full) {
     const width = diameter * (options.taper?.(i / (path.length - 1)) ?? 1)
     for (let k = 0; k <= sides; k++) {
       const angle = k % sides * tau / sides
-      radial.copy(u).multiplyScalar(Math.cos(angle)).addScaledVector(v, Math.sin(angle))
+      const x = Math.cos(angle), y = Math.sin(angle)
+      radial.copy(u).multiplyScalar(x * heightScale).addScaledVector(v, y)
       const lay = stripe && full && !joint ? Math.cos(3 * angle - distance * tau / (diameter * 4)) : 0
       vertex.copy(center).addScaledVector(radial, width * (.5 + .018 * lay))
+      if (heightScale !== 1) radial.copy(u).multiplyScalar(x / heightScale).addScaledVector(v, y).normalize()
       if (k < sides && !joint && (!i || i === path.length - 1)) cap.push(vertex.clone())
       ring.push(batch.vertex(vertex, radial, distance, k * Math.PI * diameter / sides, .94 + .10 * lay))
     }

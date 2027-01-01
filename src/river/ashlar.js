@@ -58,8 +58,12 @@ export function ashlar(m, role, plane, shape, from, to, info = {}, color, relief
       for (let i = 0; i < n; i++) {
         const j = (i + 1) % n, [a, b] = corners[i]
         const stain = tone * (.6 + random(seed + i) * .27)
-        if (a !== b) face(batch, [edge[i], a, b], normal, stain * .83)
-        face(batch, [edge[i], edge[j], corners[j][0], b], normal, stain)
+        // The back corner of a mitred quay block can move farther sideways
+        // than the chamfer is deep. Orient the bevel along that cut instead
+        // of the normal of the straight wall.
+        const out = plane.project ? at(polygon[i], d).sub(edge[i]) : normal
+        if (a !== b) face(batch, [edge[i], a, b], out, stain * .83)
+        face(batch, [edge[i], edge[j], corners[j][0], b], out, stain)
       }
     }
     // Each transverse joint retreats on a shared inset ring. Moving

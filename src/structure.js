@@ -50,6 +50,8 @@ import { buildDriveway } from './paths/driveway.js'
 import { buildDrain } from './paths/drain.js'
 import { build as stone } from './stone/index.js'
 import { readSite } from './terrain/site.js'
+import { compactAttributes, indexMembers } from './compact.js'
+import { ownMaterial, releaseMaterials } from './resources.js'
 
 const factories = new Map()
 for (const [factory, names] of [
@@ -180,8 +182,18 @@ export function buildStructure(kind, points, options = {}, terrain) {
   group.traverse(mesh => {
     if (!mesh.isMesh) return
     const g = mesh.geometry
-    geometries.add(g)
-    for (const m of [mesh.material].flat()) materials.add(m)
+    if (!geometries.has(g)) {
+      // The factory has finished applying wear, moisture and per-member tint.
+      // Reposing a leaf must agree with rotating the original normals. The
+      // surveyed masonry arch and coping also expose precise unit normals.
+      const hinged = plan.gates?.some(gate => gate.leaves) && mesh.name !== 'stone'
+      // The cover rig copies each slat's colour into a Float32 instance.
+      if (mesh.name !== 'cover') compactAttributes(g, hinged || plan.arch || plan.copingStyle === 'flat')
+      if (!g.index && mesh.name === 'metal' && (kind === 'gabion' || kind === 'rotunda'))
+        indexMembers(g, plan.parts.filter(p => p.material === mesh.name))
+      geometries.add(g)
+    }
+    ownMaterial(mesh, materials)
     triangles += (g.index?.count ?? g.attributes.position.count) / 3
     vertices += g.attributes.position.count
     batches++
@@ -192,7 +204,7 @@ export function buildStructure(kind, points, options = {}, terrain) {
     released = true
     group.removeFromParent()
     for (const g of geometries) g.dispose()
-    for (const m of materials) m.dispose()
+    releaseMaterials(materials)
   }
   const bounds = new Box3().setFromObject(group)
   if (!triangles || bounds.isEmpty() || ![...bounds.min,...bounds.max].every(Number.isFinite)) {

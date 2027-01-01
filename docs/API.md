@@ -67,9 +67,13 @@ console.table(walk.stats)
 | `plan.parts` | Members with a unique ID within the build, role, material and local `bounds.min/max`. IDs can change when a bay is added. |
 | `bounds` | A `THREE.Box3` for the newly built assembly, including buried parts. Recompute after transforming the group. |
 | `stats` | `members`, `vertices`, `triangles`, mesh `batches` and input polyline `pathLength`. Screen draw calls also depend on shadows and extra passes. |
-| `dispose()` | Detach the group and release its original materials and geometry. Safe to call twice. Shared finish textures and host replacements remain yours. |
+| `dispose()` | Detach the group, release geometry and drop its material references. The last owner releases a shared material. Safe to call twice. Shared finish textures and host replacements remain yours. |
 
 A member may be one of hundreds in a batch. For placement and quantities, use the plan. Looping over `group.children` only visits the batches.
+
+Matching builds share stock materials. Use `createFinishes().apply` for a model-specific tint. Before editing a material directly, assign `mesh.material = mesh.material.clone()` and dispose your copy when done. Finish sets with the same seed and size share each generated texture until the last set releases it. Treat those maps as read-only.
+
+On dense meshes, read colours and normals with `getX`, `getY`, `getZ` or `fromBufferAttribute` to decode normalized 16-bit attributes. Positions and UVs retain float precision. See the [catalogue measurements](measurements.md) for per-level costs.
 
 ```js
 const posts = walk.plan.parts.filter(part => part.role === 'pile')
