@@ -3,6 +3,9 @@ canvas{display:block}
 #panel{position:fixed;top:12px;left:12px;width:248px;max-height:calc(100% - 24px);box-sizing:border-box;overflow:auto;padding:12px 14px;background:#f6f3ecf2;border-radius:6px;display:grid;gap:8px}
 #panel label{display:grid;grid-template-columns:76px 1fr;align-items:center;gap:8px}
 #panel select,#panel input{width:100%;min-width:0;box-sizing:border-box;font:inherit;accent-color:#6d5a36}
+.home{position:sticky;top:-12px;z-index:1;display:flex;align-items:center;gap:7px;margin:-12px -14px 0;padding:10px 14px 6px;background:#f6f3ec;color:inherit;font-weight:600;text-decoration:none}
+.home:hover{text-decoration:underline}
+.home:focus-visible{outline:2px solid #6d5a36;outline-offset:-2px}
 #panel p{margin:0;color:#565146}
 #panel fieldset{border:0;border-top:1px solid #cfc8b8;margin:0;padding:8px 0 0;display:grid;gap:4px}
 #panel legend{padding:0 6px 0 0;font-weight:600}

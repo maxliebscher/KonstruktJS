@@ -10,6 +10,8 @@ a{color:inherit;text-decoration:none}
 .brand{font:600 25px/1 Georgia,serif;letter-spacing:-1.3px}
 .brand img{width:30px;margin-right:10px}
 .brand span,#folio{color:var(--rust)}
+.brand .github{margin-left:9px;opacity:.75}
+.brand:hover .github{opacity:1}
 .studio{white-space:nowrap;font-weight:600}
 .studio:hover{text-decoration:underline}
 nav{height:100%;overflow:auto;scrollbar-width:none;gap:clamp(4px,1vw,20px)}
@@ -102,7 +104,7 @@ select{font-weight:500;min-width:140px;padding:8px 26px 8px 10px;border:1px soli
   .brand{font-size:18px}
   .brand img{width:21px}
   nav{order:initial;flex:1;justify-content:normal}
-  .studio,#caption,#folio{display:none}
+  #caption,#folio{display:none}
   .tools,section{top:10px}
   h1{font-size:25px}
   footer{min-height:58px;padding-block:8px;flex-direction:row}

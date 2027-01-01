@@ -12,12 +12,17 @@ button,nav,.brand,.tools{background:#fffcf0f5;box-shadow:0 3px 20px #0001;border
 nav,.tools{padding:4px;color:var(--ink)}
 button{font:600 13px/1.2 'Segoe UI',system-ui,sans-serif;background:none;border:0;cursor:pointer;height:36px;min-width:36px;gap:6px;box-shadow:none;padding:0 9px}
 svg{fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;width:19px;height:19px}
-button:hover,a.brand:hover{background:#e5e9d9}
+button:hover{background:#e5e9d9}
 button[aria-pressed]{transition:none}
 button[aria-pressed=true],button[aria-pressed=true]:hover{color:white;background:var(--pine)}
 button:focus-visible,a:focus-visible{outline:3px solid #df9865;outline-offset:3px}
-.brand{font:600 23px Georgia,serif;letter-spacing:-1.3px;padding:8px 18px 8px 13px}
-.brand img{width:26px;height:27px;margin:0 6px 0 11px}
+.brand{font:600 23px Georgia,serif;letter-spacing:-1.3px}
+.brand{display:flex;align-items:center;gap:5px;padding:5px 15px 5px 6px}
+.brand a{min-height:32px;border-radius:20px}
+.brand .back{width:34px}
+.brand a:hover{color:#955127}
+.brand .github{width:15px;height:15px;margin-left:8px;opacity:.75}
+.brand img{width:26px;height:27px;margin:0 6px 0 2px}
 .brand span{color:#955127}
 #gate{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--bottom) + 60px);padding:0 19px;background:var(--paper);color:var(--ink);box-shadow:0 3px 20px #0002;z-index:2}
 #gate:disabled{background:#364d3bea;color:white;cursor:default}
@@ -56,18 +61,20 @@ output{position:fixed;inset:0;background:#f3f2e7;display:grid;place-items:center
   #stops{justify-content:flex-start;scroll-snap-type:x proximity;max-width:calc(100vw - var(--pad) * 2 - 84px);overflow:auto;scrollbar-width:none}
   #stops button{padding:0 12px;scroll-snap-align:center}
   .brand{font-size:20px;height:42px}
-  .brand img{width:24px;margin-left:6px}
+  .brand img{width:24px}
   h1{margin-top:5px;margin-bottom:8px}
 }
 @media (max-width:620px){
   #stops button:not(.near){display:none}
   #stops button{padding:0 10px}
-  #stops{justify-content:center}
+  nav{width:min(330px,calc(100vw - var(--pad) * 2))}
+  #stops{flex:1;justify-content:space-around}
 }
 @media (max-width:365px){
   #stops button{padding:0 7px;font-size:12px}
   #motion{padding:0 5px}
-  .brand{font-size:18px;padding-left:9px;padding-right:12px}
+  .brand{font-size:17px;padding-right:10px;gap:0}
+  .brand .github{margin-left:5px}
 }
 @media (max-height:520px) {
   main{padding-bottom:14px;padding-top:50px}
