@@ -411,7 +411,7 @@ async function init(){
       return result.toDataURL('image/png').split(',')[1]
     }
     nav.remove()
-    document.querySelector('a').remove()
+    document.querySelector('.home').remove()
     window.shot=view
   }
   controls.addEventListener('change',invalidate)

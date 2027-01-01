@@ -8,13 +8,15 @@
 body{margin:0;background:#cddde2;color:#fff;font:14px system-ui}
 canvas{display:block}
 nav{position:absolute;top:14px;left:14px;display:flex;flex-wrap:wrap;gap:6px;max-width:95%}
-select,button{background:#202f2ee8;color:inherit;border:1px solid #ffffff50;border-radius:4px;padding:.55em;font:inherit;cursor:pointer}
+nav a{display:flex;align-items:center;gap:7px;font-weight:600;text-decoration:none}
+:focus-visible{outline:2px solid #e8d4a9;outline-offset:2px}
+select,button,nav a{background:#202f2ee8;color:inherit;border:1px solid #ffffff50;border-radius:4px;padding:.55em;font:inherit;cursor:pointer}
 button[aria-pressed=true]{background:#e8d4a9;color:#22322d}
 </style>
 <script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/","konstruktjs/castle":"./src/castle/index.js"}}</script>
 </head>
 <body>
-<nav><select aria-label="Site"><option>Regular pentagon</option><option>Hexagon with ravelins</option><option>Irregular town fortress</option></select>
+<nav><a href="https://github.com/maxliebscher/KonstruktJS" title="KonstruktJS on GitHub" aria-label="KonstruktJS on GitHub">KonstruktJS<svg class="github" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" width="16" height="16"><path d="M9 21c-4.4 1.4-4.4-2.2-6.2-2.7M15.2 22v-3.5c0-1 .1-1.6-.5-2.3 3.3-.4 6.6-1.7 6.6-7.3 0-1.6-.5-2.8-1.4-3.8.2-.6.5-2.1-.2-3.8 0 0-1.2-.4-4 1.5a15 15 0 0 0-7.4 0C5.5.9 4.3 1.3 4.3 1.3c-.7 1.7-.4 3.2-.2 3.8-.9 1-1.4 2.2-1.4 3.8 0 5.6 3.3 6.9 6.6 7.3-.6.7-.5 1.3-.5 2.3V22"/></svg></a><select aria-label="Site"><option>Regular pentagon</option><option>Hexagon with ravelins</option><option>Irregular town fortress</option></select>
 <button>Air</button><button>Glacis</button><button>Eye level</button><button>Rampart</button><button>Salient</button><button>Parade</button><button>Street</button><button>Battery</button><button>Covered way</button></nav>
 <script type="module" src="./demo/starFort.js"></script>
 </body></html>

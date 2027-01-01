@@ -6,11 +6,14 @@
 <style>
 body{margin:0;background:#f2f1e7;color:#244d3b;font:16px system-ui}
 canvas{display:block;width:100vw;height:100dvh;touch-action:none}
-a{position:absolute;top:20px;left:20px;padding:12px 16px;color:inherit;background:#fffffff0;border-radius:12px}
+nav{position:absolute;top:20px;left:20px;display:flex;gap:18px;padding:12px 16px;background:#fffffff0;border-radius:12px}
+a{display:flex;align-items:center;gap:7px;color:inherit}
+.home{font-weight:600;text-decoration:none}
+.home:hover{text-decoration:underline}
 output{position:absolute;right:20px;bottom:15px;font-size:13px;font-weight:600}
 </style>
 <script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/webgpu":"./node_modules/three/build/three.webgpu.js","three/addons/":"./node_modules/three/examples/jsm/","konstruktjs":"./src/index.js"}}</script>
 </head><body>
-<a href="./">← KonstruktJS studio</a><canvas></canvas><output></output>
+<nav aria-label="KonstruktJS"><a class="home" href="https://github.com/maxliebscher/KonstruktJS" title="KonstruktJS on GitHub" aria-label="KonstruktJS on GitHub">KonstruktJS<svg class="github" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" width="16" height="16"><path d="M9 21c-4.4 1.4-4.4-2.2-6.2-2.7M15.2 22v-3.5c0-1 .1-1.6-.5-2.3 3.3-.4 6.6-1.7 6.6-7.3 0-1.6-.5-2.8-1.4-3.8.2-.6.5-2.1-.2-3.8 0 0-1.2-.4-4 1.5a15 15 0 0 0-7.4 0C5.5.9 4.3 1.3 4.3 1.3c-.7 1.7-.4 3.2-.2 3.8-.9 1-1.4 2.2-1.4 3.8 0 5.6 3.3 6.9 6.6 7.3-.6.7-.5 1.3-.5 2.3V22"/></svg></a><a href="./">← Studio</a></nav><canvas></canvas><output></output>
 <script type="module" src="./demo/minimal.js"></script>
 </body></html>

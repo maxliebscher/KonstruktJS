@@ -8,14 +8,18 @@ header{bottom:auto;top:0;align-items:center;padding-top:max(env(safe-area-inset-
 button,a,.level{font:inherit;color:inherit;pointer-events:auto}
 button,a{display:inline-flex;align-items:center;justify-content:center;cursor:pointer;background:none;text-decoration:none;border:none}
 .brand,.tools,.walk button{display:flex;align-items:center;color:var(--ink);background:var(--paper);border-radius:40px;box-shadow:0 2px 18px #131c161a}
-.brand{font:600 23px/1.1 Georgia,serif;letter-spacing:-1.3px;padding:9px 18px 9px 14px}
-.brand img{width:26px;margin:0 8px 0 12px}
+.brand{font:600 23px/1.1 Georgia,serif;letter-spacing:-1.3px;padding:5px 15px 5px 6px;gap:5px;pointer-events:auto}
+.brand a{min-height:34px;border-radius:20px}
+.brand .back{width:34px}
+.brand a:hover{color:#994e27}
+.brand .github{width:15px;height:15px;margin-left:8px;opacity:.75}
+.brand img{width:26px;margin:0 8px 0 2px}
 .brand span{color:#994e27}
 .tools{padding:4px;gap:3px;pointer-events:auto}
 button{font-weight:600;gap:8px;min-height:36px;font-size:13px;border-radius:22px;padding:0 12px}
 svg{fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;width:19px;height:19px}
 #expand{min-width:36px;padding:0 9px}
-.tools button:hover,.brand:hover,.walk button:hover{background:#e2ead7}
+.tools button:hover,.walk button:hover{background:#e2ead7}
 .tools button[aria-pressed=true],#walk[aria-pressed=true]{background:#244e3e;color:white}
 button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 main{padding-top:120px;padding-bottom:var(--bottom);background:linear-gradient(transparent,#07181551 43%,#061914a1 76%,#061914bf)}
@@ -80,9 +84,11 @@ aside div:nth-child(3) i{background:#9cd8ff}
 }
 @media(max-width:700px){
   :root{--pad:17px;--bottom:max(19px,calc(env(safe-area-inset-bottom) + 12px))}
-  .brand{font-size:19px;padding:8px 13px 8px 9px}
-  .brand img{width:22px;margin:0 5px 0 6px}
-  .brand svg{width:16px}
+  .brand{font-size:19px;padding:3px 12px 3px 4px;gap:1px}
+  .brand img{width:22px;margin:0 5px 0 2px}
+  .brand .back{width:30px}
+  .brand .back svg{width:16px}
+  .brand .github{margin-left:6px}
   .tools{padding:3px;gap:0}
   .tools span{display:none}
   .tools button,#expand{padding:0;min-width:35px;min-height:33px}
