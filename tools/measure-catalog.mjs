@@ -90,24 +90,17 @@ export function measurements(timed = false) {
 
 function comparison(rows, original) {
   const lines = [
-    '', '## Cost of the original twenty', '',
-    'These totals use the [twenty highest triangle counts before optimization](../tests/catalog-shapes.json) at revision `3ca5377`. The [near geometry test](../tests/catalog-cost.test.js) keeps that set fixed even if the ranking changes.',
-    'Figures compare the original build with the current one.', '',
+    '', '## Cost of the fixed test set', '',
+    'These totals use the twenty highest triangle counts in [the fixed test set](../tests/catalog-shapes.json). The [geometry test](../tests/catalog-cost.test.js) keeps the selection fixed even if the catalogue ranking changes.', '',
     '| Detail | Draw calls | Triangles | Buffer bytes |',
     '| --- | ---: | ---: | ---: |'
   ]
   const selected = rows.filter(row => original[row.kind])
-  if (selected.length !== 20) throw new Error('Expected the original twenty catalogue entries')
+  if (selected.length !== 20) throw new Error('Expected twenty entries in the fixed test set')
   for (const low of [false, true]) {
-    const pair = (key, previous) => {
-      const a = selected.reduce((sum, { kind }) => sum + original[kind][previous], 0)
-      const b = selected.reduce((sum, { levels }) => sum + levels.at(low ? -1 : 0)[key], 0)
-      const change = (b / a - 1) * 100
-      return a === b ? b.toLocaleString('en-US') + ' (unchanged)' :
-        a.toLocaleString('en-US') + ' to ' + b.toLocaleString('en-US') + ' (' + change.toFixed(1) + '%)'
-    }
-    lines.push('| ' + [low ? 'Low' : 'Full', pair('calls', low ? 'lowCalls' : 'calls'),
-      pair('triangles', low ? 'low' : 'triangles'), pair('bytes', low ? 'lowBytes' : 'bytes')].join(' | ') + ' |')
+    const totals = ['calls', 'triangles', 'bytes'].map(key =>
+      selected.reduce((sum, { levels }) => sum + levels.at(low ? -1 : 0)[key], 0).toLocaleString('en-US'))
+    lines.push('| ' + [low ? 'Low' : 'Full', ...totals].join(' | ') + ' |')
   }
   return lines
 }

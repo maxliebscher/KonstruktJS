@@ -120,15 +120,14 @@ Build classes are **estimates** based on generated triangles plus 12 per planned
 | `table` | full / low | 1 / 1 | 204 / 204 | 1 / 1 | 19176 / 19176 | S / S |
 | `sandbox` | full / low | 2 / 2 | 132 / 132 | 2 / 2 | 12408 / 12408 | S / S |
 
-## Cost of the original twenty
+## Cost of the fixed test set
 
-These totals use the [twenty highest triangle counts before optimization](../tests/catalog-shapes.json) at revision `3ca5377`. The [near geometry test](../tests/catalog-cost.test.js) keeps that set fixed even if the ranking changes.
-Figures compare the original build with the current one.
+These totals use the twenty highest triangle counts in [the fixed test set](../tests/catalog-shapes.json). The [geometry test](../tests/catalog-cost.test.js) keeps the selection fixed even if the catalogue ranking changes.
 
 | Detail | Draw calls | Triangles | Buffer bytes |
 | --- | ---: | ---: | ---: |
-| Full | 48 (unchanged) | 1,005,302 (unchanged) | 75,813,728 to 55,996,132 (-26.1%) |
-| Low | 47 to 46 (-2.1%) | 267,702 to 194,010 (-27.5%) | 21,611,088 to 10,814,428 (-50.0%) |
+| Full | 48 | 1,005,302 | 55,996,132 |
+| Low | 46 | 194,010 | 10,814,428 |
 
 ## Prepared placements
 

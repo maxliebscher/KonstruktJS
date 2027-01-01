@@ -58,7 +58,7 @@ The years are a rough guide to what people could buy, not a statement about a pa
 
 ## Paint the rooms in a worker
 
-Painting takes one to one and a half seconds on a desktop processor and would hold the page for that long. `konstruktjs/rooms` has the painter without Three.
+Paint the panels in a worker to keep the page responsive. The painter in `konstruktjs/rooms` runs without Three.js.
 
 ```js
 import { loadRoomPanels } from 'konstruktjs/rooms'

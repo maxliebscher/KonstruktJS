@@ -405,20 +405,20 @@ Each link opens an editable example. Use the leaf button to hide the garden, **E
 | Studio example | Planned parts | Triangles | Low detail | Mesh batches |
 | --- | ---: | ---: | ---: | ---: |
 | Pergola | 160 | 2,528 | Same | 2 |
-| Arch bridge | 198 | 13,312 | 3,528 | 3 |
+| Arch bridge | 198 | 13,264 | 3,528 | 3 |
 | Suspension bridge | 210 | 26,964 | 4,776 | 3 |
 | Double yard gate and fence | 136 | 2,268 | 1,612 | 2 |
 | Courtyard wall | 148 | 16,954 | 6,016 | 2 |
 | Estate fence | 354 | 15,912 | 2,508 | 2 |
-| Vineyard wall | 471 | 55,436 | 7,480 | 1 |
+| Vineyard wall | 464 | 54,540 | 7,368 | 1 |
 | Terrace stairs | 300 | 5,712 | 2,928 | 2 |
-| Garden rotunda | 30 | 40,536 | 13,068 | 2 |
+| Garden rotunda | 30 | 40,536 | 9,612 | 2 |
 | Pool with slatted cover | 251 | 7,556 | 3,728 | 4 |
-| Brushwood hedge | 1,769 | 114,348 | 37,686 | 2 |
+| Brushwood hedge | 1,769 | 114,348 | 29,982 | 2 |
 
 The [fallen capital and machines](docs/ancient-remains.md#geometry) have three detail levels. The studio’s six-metre Corinthian capital uses one stone batch and 132,772, 52,286 or 19,052 triangles. [Open the capital](https://maxliebscher.github.io/KonstruktJS/?kind=fallenCapital) to inspect the two leaf courses or fit a timber platform to the abacus.
 
-Counts cover the selected structure. The studio reports the separate cost of the scene and shadow passes. In a game, use `prepareStructure` to share a model across a row of plots with the same terrain profile. Each material batch needs one draw per pass, even with multiple instances. [Placement, picking and collision boxes](docs/placement.md)
+Counts use the [default catalogue settings](docs/measurements.md) for each structure. The studio reports the separate cost of the scene and shadow passes. In a game, use `prepareStructure` to share a model across a row of plots with the same terrain profile. Each material batch needs one draw per pass, even with multiple instances. [Placement, picking and collision boxes](docs/placement.md)
 
 The studio, gardens and gorge render on demand. Interaction and optional animation are capped at 30 fps. The library itself starts no render loop.
 
@@ -431,7 +431,7 @@ npm ci
 npm run dev
 ```
 
-Open [the studio](http://127.0.0.1:4878/), [Sandstone Gorge](http://127.0.0.1:4878/gorge.html), [the brook garden](http://127.0.0.1:4878/garden.html), [the rose walk](http://127.0.0.1:4878/courtyard.html), [the Elbe terrace](http://127.0.0.1:4878/courtyard.html?site=terrace) or the [minimal scene](http://127.0.0.1:4878/example.html). If port 4878 is busy, use the local address printed by the server. All demo assets are local. To install your own version in another project, run `npm pack` here and install the resulting tarball alongside Three.js.
+Open the address printed by the server for the studio. On the same server, use `/gorge.html` for Sandstone Gorge, `/garden.html` for the brook garden, `/courtyard.html` for the rose walk, `/courtyard.html?site=terrace` for the Elbe terrace or `/example.html` for the minimal scene. All demo assets are local. To install your own version in another project, run `npm pack` here and install the resulting tarball alongside Three.js.
 
 | Command | Result |
 | --- | --- |
@@ -444,7 +444,7 @@ Open [the studio](http://127.0.0.1:4878/), [Sandstone Gorge](http://127.0.0.1:48
 | `node tools/qa.mjs --dist --exports` | Compares every exported GLB with its source geometry after a build. |
 | `npm run check:renderers` | Draws every generator and selected field-study models in WebGLRenderer and WebGPURenderer, checks assembly, reverse seeks and silhouettes, and reports the active backend. |
 | `npm run check:pages` | Serves the built site under the repository path and checks the published examples locally in Chrome. |
-| `node --max-old-space-size=2500 tools/rooms-photos.mjs` | Saves ten 1080p views of [the window street](http://127.0.0.1:4878/rooms.html) in `test-results/rooms/`. Add `--gl` for the WebGL 2 fallback. |
+| `node --max-old-space-size=2500 tools/rooms-photos.mjs` | Saves ten 1080p views of the window street (`/rooms.html`) in `test-results/rooms/`. Add `--gl` for the WebGL 2 fallback. |
 | `npm run gallery -- --collection` | Rebuilds the transparent studio thumbnails in catalogue order. Run after adding or reordering designs. |
 | `npm run gallery` | Regenerates the documentation images. Add `-- gardenPortal-preset-loschwitz` for one variant, `-- --terrace passage temple` for two garden views or `-- --gorge` for the river comparison. |
 | `npm run reel -- --preview` · `npm run reel` | Renders a contact sheet or a 1080p60 film to `test-results/`. Requires Chrome, FFmpeg and ffprobe. Use `--loop` for the README and `--poster` for the cover. After rendering, `npm run reel -- --post` makes a smaller H.264 copy. |

@@ -16,7 +16,7 @@ const release = reflectFortWater(group, fort) // optional WebGL reflection
 
 As with [castle walls](castle.md), dimensions are in metres. The plan and geometry work in Node. The optional reflection helper needs a browser canvas. Reuse the castle material dictionary between sites. Each wet site needs its own reflection helper. The fort is static. Changing detail means rebuilding, with no update loop.
 
-### Views from the visual review
+### Views
 
 ![Air view of a regular pentagon and the cleared belt](media/star-fort-air.webp)
 
@@ -77,7 +77,7 @@ The layout reserves 40 m inside the rampart and fits the core within a 125 m rad
 
 `routes` contains [x, y, z] endpoints for the open gate and, in full and low detail, one ramp and stair per curtain. The drawbridge is shown down. A ramp rises 6 m in 36 m. The stair has 32 risers. The mesh walk test samples past both landings at 21 cm intervals with a 22 cm step limit and 1.95 m of vertical clearance. These routes describe access lines, not a navigation mesh. Full-detail casemates have recessed doors. Low-detail casemates have closed backs. The guns are static props. The barracks, powder store and sentry boxes are exterior models.
 
-Full detail includes bevelled masonry beds with alternating corner stones, drain plants, reeds, palisades, wagons, woodpiles and stacks of shot. Individual joints within each course are shaded in the material. Low detail uses the same building plots, but simpler tree crowns and guns. Far skips the trees, guns and fittings. Custom material dictionaries need the new `canopy`, `leaf`, `track`, `scarp`, `grass` and `water` entries. The procedural colour and weathering shaders use Three.js WebGL material hooks.
+Full detail includes bevelled masonry beds with alternating corner stones, drain plants, reeds, palisades, wagons, woodpiles and stacks of shot. Individual joints within each course are shaded in the material. Low detail uses the same building plots, but simpler tree crowns and guns. Far skips the trees, guns and fittings. Custom material dictionaries need the `canopy`, `leaf`, `track`, `scarp`, `grass` and `water` entries. The procedural colour and weathering shaders use Three.js WebGL material hooks.
 
 Water has a procedural fallback. For reflections call `reflectFortWater(group, fort)` once on a dedicated wet fort group after `toGroup`. It swaps the water mesh for a Three.js planar reflector, rendering an extra 768 × 512 view and using a shoreline mask from the plan to suggest depth. Ripples are static. Call `release?.()` before disposing the original geometry. A dry fort returns undefined. On wet sites `fort.inlet` gives the endpoints of the counterscarp segment with the feeder opening at its midpoint. The example runs a stream from the west to that opening. The channel and its crossings are scenery, with no simulation or walk test.
 
@@ -95,4 +95,4 @@ Wet hexagon, 350 m side, dense town, ravelins and orillons, seed 1. Measured on 
 | Low | 237,486 | 21 | 659.5 ms |
 | Far | 12,568 | 18 | 33.9 ms |
 
-Chromium with SwiftShader reported 2,523,594 submitted triangles and 119 calls for a complete 540 × 330 aerial frame of the full example. This includes the landscape, shadow map, reflection and contact pass. Repeated passes count the same geometry again. These measurements do not predict frame rate on a GPU. Build once and reuse the group.
+A complete 540 × 330 aerial frame of the full example submits 2,523,594 triangles in 119 draw calls. This includes the landscape, shadow map, reflection and contact pass. Repeated passes count the same geometry again. These measurements do not predict frame rate on a GPU. Build once and reuse the group.
