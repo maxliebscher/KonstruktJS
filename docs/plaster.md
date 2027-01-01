@@ -107,14 +107,14 @@ The years are rough, for picking a plausible finish. **≈** marks an approximat
 
 Measured on a front of 6 × 4.6 m with two windows and one corner. Triangles are near / far; `update(camera)` changes over at `near`, 9 m by default.
 
-| `detail` | Textures, one finish | With lost render | Triangles, coarse render | Triangles, diamond blocks | Baking a finish |
-| --- | --- | --- | --- | --- | --- |
-| `'ultra'` | 42.8 MB | 44.1 MB | 257,000 / 28 | 2,700 / 28 | 2 to 4 s |
-| `'high'` | 10.8 MB | 12.1 MB | 63,900 / 28 | 2,600 / 28 | 0.8 to 1.9 s |
-| `'medium'` | 2.8 MB | 4.1 MB | 28,400 / 28 | 2,600 / 28 | 0.2 to 0.7 s |
-| `'low'` | 0.8 MB | 1.1 MB | 11,400 / 28 | 2,600 / 28 | 0.1 to 0.4 s |
+| `detail` | Textures, one finish | With lost render | Triangles, coarse render | Triangles, diamond blocks |
+| --- | --- | --- | --- | --- |
+| `'ultra'` | 42.8 MB | 44.1 MB | 257,000 / 28 | 2,700 / 28 |
+| `'high'` | 10.8 MB | 12.1 MB | 63,900 / 28 | 2,600 / 28 |
+| `'medium'` | 2.8 MB | 4.1 MB | 28,400 / 28 | 2,600 / 28 |
+| `'low'` | 0.8 MB | 1.1 MB | 11,400 / 28 | 2,600 / 28 |
 
-A wall takes one draw call for its face, one for its reveals and one for near edges, twice that with shadows. With `loss` the bare wall adds one more near the camera. Each further finish in a shared set adds 21, 5.3, 1.3 or 0.3 MB. `high` also traces relief and its small shadows within 7 m of the camera, `ultra` within 12 m in finer steps, for stills and close views; the other two keep pattern, joints, ageing and colour. Use `high` for walls the visitor walks along, `low` for a town. Coarse edges cost the most triangles: raise `edge: { cell: 0.02 }` or lower `near`. The baking time is for one processor core; bake while loading. Frame rates on graphics cards were not measured.
+A wall takes one draw call for its face, one for its reveals and one for near edges, twice that with shadows. With `loss` the bare wall adds one more near the camera. Each further finish in a shared set adds 21, 5.3, 1.3 or 0.3 MB. `high` also traces relief and its small shadows within 7 m of the camera, `ultra` within 12 m in finer steps, for stills and close views; the other two keep pattern, joints, ageing and colour. Use `high` for walls the visitor walks along, `low` for a town. Coarse edges cost the most triangles: raise `edge: { cell: 0.02 }` or lower `near`. Bake the finish while loading.
 
 ## Limits
 

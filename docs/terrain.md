@@ -67,8 +67,6 @@ For a boardwalk, the planner surveys both rims, the centre, intermediate lanes a
 
 ## Roads and paths
 
-The road, plaza and path kinds are kept as they are. No new paving or ground kinds are added to this library: it covers what stands on the ground.
-
 ```js
 import { buildStructure, createWalkSurface } from 'konstruktjs'
 
@@ -248,7 +246,7 @@ const junction = buildStructure('roadJunction', [{x:-4.8,z:0},{x:4.8,z:0}], {
 const [first, second] = junction.plan.junction.branches
 ```
 
-Each branch reports its own `origin`, `crown`, `transition`, angle and side. Snapping and placement use both axes. With the default `arms:3` the original single branch and its three connectors are unchanged.
+Each branch reports its own `origin`, `crown`, `transition`, angle and side. Snapping and placement use both axes. The default `arms: 3` gives one branch and three connectors.
 
 ## Vaults and sluices
 

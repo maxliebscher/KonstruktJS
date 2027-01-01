@@ -156,7 +156,7 @@ function overlap(a, b) {
   return intersection / union
 }
 
-// Frozen on 3ca5377, before any changes to the mesh writers or detail levels.
+// Keep the reference shapes fixed so a change in catalogue ranking cannot hide a regression.
 for (const [kind, before] of Object.entries(original)) {
   test(kind + ' preserves full-detail bounds, material areas and four projected silhouettes', () => {
     const model = recipe(kind)()
