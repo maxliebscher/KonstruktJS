@@ -1,10 +1,11 @@
-import { Box3, Group, InstancedMesh, Matrix4, Vector3 } from 'three'
+import { Box3, Group, Matrix4, Vector3 } from 'three'
 import { placeMachine } from './machines/motion.js'
 import { placeShip } from './river/motion.js'
 import { apertures } from './apertures.js'
 import { axisLimits } from './workshop/index.js'
 import { buildStructure, detailLevels } from './structure.js'
 import { checkMatrix } from './rigid.js'
+import { disposeBatches, placeBatches } from './repeated.js'
 
 const point = p => ({x:p.x,y:p.y,z:p.z})
 const vector = p => new Vector3(p.x,p.y,p.z)
@@ -334,6 +335,7 @@ export function describePose(plan, matrix=new Matrix4(), include=()=>true, displ
 // template per terrain profile. No transformed copy of the vertex data is made.
 export function prepareStructure(kind, points, options={}, sampleGround) {
   const path=structuredClone(points), opts=structuredClone(options), cache=new Map(), live=new Set()
+  const sections=new Map()
   let released=false
   const get=detail=>{
     if(released)throw new Error('This prototype has been disposed.')
@@ -361,20 +363,11 @@ export function prepareStructure(kind, points, options={}, sampleGround) {
     const group=new Group()
     group.name=kind+'-'+detail
     source.updateMatrixWorld(true)
-    for(const obj of source.children) {
-      const mesh=new InstancedMesh(obj.geometry,obj.material,rows.length)
-      mesh.name=obj.name
-      mesh.castShadow=obj.castShadow
-      mesh.receiveShadow=obj.receiveShadow
-      rows.forEach(({matrix},i)=>mesh.setMatrixAt(i,new Matrix4().multiplyMatrices(matrix,obj.matrixWorld)))
-      mesh.instanceMatrix.needsUpdate=true
-      mesh.computeBoundingSphere()
-      group.add(mesh)
-    }
+    placeBatches(source,plan,rows,group,sections)
     const owned=group.children.slice()
     const result={group,plan,detail,ids:rows.map(r=>r.id),
       bounds:new Box3().setFromObject(group),
-      stats:{instances:rows.length,batches:stats.batches,triangles:rows.length*stats.triangles},
+      stats:{instances:rows.length,batches:owned.length,triangles:rows.length*stats.triangles},
       describe(index,include) {
         if(!live.has(result))throw new Error('This batch has been disposed.')
         const row=rows[index]
@@ -399,6 +392,7 @@ export function prepareStructure(kind, points, options={}, sampleGround) {
       if(released)return
       released=true
       for(const batch of live)batch.dispose()
+      disposeBatches(sections)
       for(const model of cache.values())model.dispose()
       cache.clear()
     }}

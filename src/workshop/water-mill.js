@@ -350,14 +350,15 @@ function house(model, s, f) {
 
 function hangDoor(model, s, plane, x0, x1, floorY, top, joistTop, inset) {
   piece(model, 'door-threshold', 'wood', oak, plane, box(x0, x1, joistTop, floorY), 0, -wall)
+  const face = i => -.055 - (i % 2 ? .008 : 0) - inset
   for (let i = 0; i < 4; i++) {
     const x = k => x0 + (x1 - x0) * k / 4
-    piece(model, 'door-board', 'wood', board, plane, box(x(i), x(i + 1), floorY + .004, top), -.055 - (i % 2 ? .008 : 0) - inset, -.1 - inset,
+    piece(model, 'door-board', 'wood', board, plane, box(x(i), x(i + 1), floorY + .004, top), face(i), -.1 - inset,
       { grain: 'y', tone: tones(s.seed, i + 700, .1) })
   }
   for (const y of [floorY + .35, top - .4])
     piece(model, 'door-hinge', 'metal', iron, plane, box(x0 + .02, x0 + .78, y, y + .055), -.047 - inset, -.055 - inset)
-  piece(model, 'door-handle', 'metal', iron, plane, box(x1 - .19, x1 - .13, floorY + .95, floorY + 1.12), -.025 - inset, -.055 - inset)
+  piece(model, 'door-handle', 'metal', iron, plane, box(x1 - .19, x1 - .13, floorY + .95, floorY + 1.12), -.025 - inset, face(3))
 }
 
 
@@ -432,7 +433,11 @@ function roof(model, s, f) {
       for (let k = 0; k < columns + 1; k += size) {
         const laid = []
         const lay = (from, to, n) => {
-          const outline = trim(box(Math.max(0, from), Math.min(B, to), y0, y1), .02)
+          // A whole number of eight-tile groups leaves no end cut on
+          // unshifted courses. Do not emit a zero-width box at the verge.
+          const a = Math.max(0, from), b = Math.min(B, to)
+          if (b - a < 1e-6) return
+          const outline = trim(box(a, b, y0, y1), .02)
           if (outline.length > 2) laid.push([outline, n])
         }
         if (model.full) for (let i = k; i < Math.min(columns + 1, k + size); i++) {

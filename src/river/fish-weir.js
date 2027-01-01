@@ -67,21 +67,24 @@ function panel(m, f, name, anchors, start, end, key) {
     stops.push({ ...post, socket: terminal, s: s + (i === 0 ? .045 : i === count ? -.045 : 0) })
   }
   const drift = roll(.012, .033), rows = [], ids = new Map()
+  // Bundle vertically only. A round bundle also thickens the plan view and
+  // pushes every switch outwards at the posts, closing the narrow throat.
+  const diameter = m.full ? .032 : .24
   const woven = {
     low: !m.full, contacts: [],
     rod(id, role, points, r, options) {
       // At distance one thicker bundle follows the contact points of
       // several adjacent rods. All stakes and socket positions stay put.
       const deep = m.full && points.every(p => p.y < waterY - .09)
-      const stride = m.full ? (deep ? 2 : 1) : 3
-      const line = stride === 1 ? points : points.filter((p, i) => i % stride === 0)
+      const line = deep ? points.filter((p, i) => i % 2 === 0) : points
       const part = strand(m, 'brushwood', options.color, line, 2 * r, { material: 'wood', stripe: false,
-        sides: m.full && !deep ? 5 : 4, radial: up, info: options.data })
+        sides: m.full && !deep ? 5 : 4, radial: up, heightScale: m.full ? 1 : .49 * options.pitch / r, info: options.data })
       ids.set(id, part.id)
       rows.push(part.id)
     }
   }
-  weave(woven, { name, stops, length, height: high - bottom, diameter: m.full ? .032 : .084, panel: true,
+  weave(woven, { name, stops, length, height: high - bottom, diameter, width: .032, panel: true,
+    divisions: m.full ? undefined : [0, .25, .75, 1],
     base: s => bottom + drift * Math.sin(2 * tau * s / length),
     position: (s, offset, y) => {
       const p = track.frame(s)

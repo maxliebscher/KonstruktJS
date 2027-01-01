@@ -1,8 +1,10 @@
 import { DataTexture, RepeatWrapping, LinearFilter, LinearMipmapLinearFilter, Color } from 'three'
+import { finishMaterial } from './resources.js'
 
 const tau = Math.PI * 2
 // Untinted colours, shared by all sets so that a second set does not tint a tinted colour.
 const originals = new WeakMap()
+const surfaces = new Map()
 const smooth = t => t*t*(3-2*t)
 const lerp = (a,b,t) => a+(b-a)*t
 function periodicNoise(seed) {
@@ -70,21 +72,34 @@ function surface(name, size, noise) {
 export function createFinishes({size=512,seed=7}={}) {
   if (![128,256,512,1024].includes(size)) throw new RangeError('Choose 128, 256, 512 or 1024 texels.')
   if (!Number.isInteger(seed)) throw new TypeError('Expected an integer grain seed.')
-  const noise = periodicNoise(seed)
-  const textures = new Map()
+  const textures = new Map(), borrowed = new Set()
+  let noise
+  function texture(finish) {
+    const key = [seed, size, finish].join('/')
+    if (!textures.has(key)) {
+      let entry = surfaces.get(key)
+      if (!entry) {
+        entry = { map: surface(finish, size, noise ??= periodicNoise(seed)), users: 0 }
+        surfaces.set(key, entry)
+      }
+      entry.users++
+      textures.set(key, entry)
+    }
+    return textures.get(key).map
+  }
   return {
     apply(group, {wood=0xffffff,stone=0xffffff,relief=1}={}) {
       if (!Number.isFinite(relief) || relief < 0) throw new RangeError('Relief must be finite and non-negative.')
       group.traverse(mesh=>{
         if (!mesh.isMesh || !mesh.geometry.attributes.uv) return
-        const m=mesh.material, role=m.name
+        const role=mesh.material.name
         if (!['wood','stone','endgrain'].includes(role)) return
+        const m=finishMaterial(mesh, borrowed)
         const finish=role==='stone' && m.userData.finish==='limestone' ? 'limestone' : role
-        if (!textures.has(finish)) textures.set(finish,surface(finish,size,noise))
         if (!originals.has(m)) originals.set(m,m.color.clone())
         const rock=role==='stone'
         m.color.copy(originals.get(m)).multiply(new Color(rock ? stone : wood)).multiplyScalar(rock?1.12:1.28)
-        m.map=m.bumpMap=m.roughnessMap=textures.get(finish)
+        m.map=m.bumpMap=m.roughnessMap=texture(finish)
         m.bumpScale=(finish==='stone' ? .016 : .004)*relief
         m.roughness=rock?1:.88
         m.needsUpdate=true
@@ -92,8 +107,15 @@ export function createFinishes({size=512,seed=7}={}) {
       return group
     },
     dispose() {
-      for (const texture of textures.values()) texture.dispose()
+      for (const material of borrowed) material.dispose()
+      borrowed.clear()
+      for (const [key, entry] of textures) {
+        if (--entry.users) continue
+        surfaces.delete(key)
+        entry.map.dispose()
+      }
       textures.clear()
+      noise = undefined
     }
   }
 }
