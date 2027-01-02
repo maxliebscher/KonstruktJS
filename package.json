@@ -89,11 +89,7 @@
     "src",
     "docs/*.md",
     "docs/SPLIT-RAIL-LICENSE.txt",
-    "THIRD_PARTY.md",
-    "demo/minimal.js",
-    "demo/elbe.js",
-    "demo/playground.js",
-    "demo/pool-water.js"
+    "THIRD_PARTY.md"
   ],
   "scripts": {
     "dev": "node tools/server.mjs",
@@ -122,5 +118,8 @@
     "typescript": "5.9.3",
     "wateryjs": "https://codeload.github.com/maxliebscher/WateryJS/tar.gz/0a1d5e12cc7a63490e03d7fa4d8d19f2d94758ac",
     "weedsjs": "https://codeload.github.com/maxliebscher/WeedsJS/tar.gz/ffd691e7a6c3a971dd07d5c565cfee4055730a9a"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }
